@@ -1,0 +1,444 @@
+# Hand-written starting state (docs/10 §3): the golden world. Fields equal to their defaults are omitted.
+incident:
+  id: incident:pair
+  item: item:sample_erb7
+  scene: loc:cold_store
+  window_from: 120
+  window_to: 240
+minds: {}
+world:
+  actors:
+    char:brandt:
+      abilities:
+      - ability_id: medical_scan
+      - ability_id: sedate
+      - ability_id: stabilise
+      access:
+      - medical
+      controller: script
+      id: char:brandt
+      location: loc:mess
+      name: Felix Brandt
+      seat_order: 4
+      skills:
+        medical: 3
+        persuasion: 3
+      traits:
+        ambition: 0.5
+        assertiveness: 0.4
+        caution: 0.6
+        credulity: 0.5
+        empathy: 0.6
+        honesty: 0.3
+        loyalty: 0.4
+        perceptiveness: 0.7
+        vindictiveness: 0.3
+        volatility: 0.2
+    char:hale:
+      abilities:
+      - ability_id: eavesdrop
+        uses_left: 3
+      - ability_id: overlooked
+      - ability_id: read_research_logs
+      access:
+      - cold_store
+      - science
+      controller: script
+      id: char:hale
+      location: loc:quarters
+      name: June Hale
+      seat_order: 6
+      skills:
+        science: 2
+        technical: 2
+      traits:
+        ambition: 0.6
+        assertiveness: 0.3
+        caution: 0.6
+        credulity: 0.6
+        empathy: 0.7
+        honesty: 0.7
+        loyalty: 0.5
+        perceptiveness: 0.6
+        vindictiveness: 0.2
+        volatility: 0.4
+    char:okafor:
+      abilities:
+      - ability_id: analyse_sample
+      - ability_id: science_override
+        uses_left: 1
+      access:
+      - cold_store
+      - science
+      controller: script
+      id: char:okafor
+      location: loc:mess
+      name: Tomas Okafor
+      seat_order: 2
+      skills:
+        science: 3
+      traits:
+        ambition: 0.9
+        assertiveness: 0.7
+        caution: 0.5
+        credulity: 0.3
+        empathy: 0.2
+        honesty: 0.4
+        loyalty: 0.3
+        perceptiveness: 0.7
+        vindictiveness: 0.6
+        volatility: 0.5
+    char:player:
+      abilities:
+      - ability_id: signal_ear
+      - ability_id: bug_room
+        uses_left: 1
+      access:
+      - cold_store
+      - crew
+      - systems
+      controller: human
+      id: char:player
+      location: loc:control
+      name: Comms Officer
+      seat_order: 0
+      skills:
+        technical: 2
+      traits:
+        ambition: 0.5
+        assertiveness: 0.5
+        caution: 0.5
+        credulity: 0.5
+        empathy: 0.5
+        honesty: 0.5
+        loyalty: 0.5
+        perceptiveness: 0.5
+        vindictiveness: 0.5
+        volatility: 0.5
+    char:quinlan:
+      abilities:
+      - ability_id: search_person
+      - ability_id: guard
+      - ability_id: flag_suspect
+        uses_left: 2
+      - ability_id: audit_logs
+      access:
+      - security
+      controller: script
+      id: char:quinlan
+      item_limit: 4
+      location: loc:corridor_a
+      name: Mara Quinlan
+      seat_order: 3
+      skills:
+        combat: 3
+        persuasion: 1
+        technical: 1
+      traits:
+        ambition: 0.3
+        assertiveness: 0.7
+        caution: 0.7
+        credulity: 0.6
+        empathy: 0.4
+        honesty: 0.8
+        loyalty: 0.8
+        perceptiveness: 0.9
+        vindictiveness: 0.5
+        volatility: 0.3
+    char:reyes:
+      abilities:
+      - ability_id: pick_lock_bonus
+      - ability_id: repair
+      - ability_id: jury_rig_camera
+        uses_left: 2
+      access:
+      - engineering
+      - science
+      controller: script
+      id: char:reyes
+      location: loc:cold_store
+      name: Sol Reyes
+      seat_order: 5
+      skills:
+        combat: 1
+        stealth: 2
+        technical: 3
+      traits:
+        ambition: 0.4
+        assertiveness: 0.6
+        caution: 0.3
+        credulity: 0.4
+        empathy: 0.5
+        honesty: 0.4
+        loyalty: 0.5
+        perceptiveness: 0.5
+        vindictiveness: 0.4
+        volatility: 0.7
+    char:vahl:
+      abilities:
+      - ability_id: audit_logs
+      access:
+      - cold_store
+      - director
+      - science
+      controller: script
+      id: char:vahl
+      location: loc:mess
+      name: Ingrid Vahl
+      seat_order: 1
+      skills:
+        persuasion: 3
+        science: 1
+      traits:
+        ambition: 0.7
+        assertiveness: 0.9
+        caution: 0.7
+        credulity: 0.4
+        empathy: 0.3
+        honesty: 0.5
+        loyalty: 0.4
+        perceptiveness: 0.6
+        vindictiveness: 0.6
+        volatility: 0.2
+  cameras:
+    cam:01:
+      id: cam:01
+      label: CAM-01 CONTROL
+      location: loc:control
+    cam:02:
+      id: cam:02
+      label: CAM-02 MESS
+      location: loc:mess
+    cam:03:
+      id: cam:03
+      label: CAM-03 CORRIDOR A
+      location: loc:corridor_a
+    cam:04:
+      id: cam:04
+      label: CAM-04 LAB B
+      location: loc:lab_b
+    cam:05:
+      id: cam:05
+      label: CAM-05 COLD STORE
+      location: loc:cold_store
+    cam:06:
+      id: cam:06
+      label: CAM-06 MEDBAY
+      location: loc:medbay
+    cam:07:
+      id: cam:07
+      label: CAM-07 PLANT
+      location: loc:plant
+    cam:08:
+      id: cam:08
+      label: CAM-08 GARAGE
+      location: loc:garage
+  command:
+    commander: null
+  containers:
+    cont:brandt_locker:
+      id: cont:brandt_locker
+      location: loc:quarters
+    cont:cold_store_freezer:
+      id: cont:cold_store_freezer
+      location: loc:cold_store
+    cont:garage_toolchest:
+      id: cont:garage_toolchest
+      location: loc:garage
+    cont:hale_locker:
+      id: cont:hale_locker
+      location: loc:quarters
+    cont:lab_b_bench:
+      id: cont:lab_b_bench
+      location: loc:lab_b
+    cont:medbay_cabinet:
+      id: cont:medbay_cabinet
+      location: loc:medbay
+      required_access: medical
+    cont:okafor_locker:
+      id: cont:okafor_locker
+      location: loc:quarters
+    cont:plant_duct:
+      id: cont:plant_duct
+      location: loc:plant
+    cont:quinlan_locker:
+      id: cont:quinlan_locker
+      location: loc:quarters
+    cont:reyes_locker:
+      id: cont:reyes_locker
+      location: loc:quarters
+    cont:vahl_locker:
+      id: cont:vahl_locker
+      location: loc:quarters
+  deadline_t: 1080
+  doors:
+    door:airstrip:
+      a: loc:garage
+      b: loc:airstrip
+      id: door:airstrip
+      logged: true
+    door:cold_store:
+      a: loc:corridor_a
+      b: loc:cold_store
+      id: door:cold_store
+      logged: true
+      required_access: cold_store
+      restricted: true
+    door:control:
+      a: loc:corridor_a
+      b: loc:control
+      id: door:control
+      logged: true
+    door:garage:
+      a: loc:corridor_a
+      b: loc:garage
+      id: door:garage
+      logged: true
+    door:isolation:
+      a: loc:medbay
+      b: loc:isolation
+      cell: true
+      id: door:isolation
+      logged: true
+      required_access: security
+      restricted: true
+    door:lab_b:
+      a: loc:corridor_a
+      b: loc:lab_b
+      id: door:lab_b
+      logged: true
+      required_access: science
+    door:mast_hut:
+      a: loc:garage
+      b: loc:mast_hut
+      id: door:mast_hut
+      logged: true
+    door:medbay:
+      a: loc:corridor_a
+      b: loc:medbay
+      id: door:medbay
+      logged: true
+    door:mess:
+      a: loc:corridor_a
+      b: loc:mess
+      id: door:mess
+    door:office:
+      a: loc:corridor_a
+      b: loc:office
+      id: door:office
+      locked: true
+      logged: true
+      required_access: director
+    door:plant:
+      a: loc:corridor_a
+      b: loc:plant
+      fail_safe: true
+      id: door:plant
+      locked: true
+      logged: true
+      required_access: engineering
+    door:quarters:
+      a: loc:corridor_a
+      b: loc:quarters
+      id: door:quarters
+      logged: true
+  items:
+    item:glove_hale:
+      holder: char:reyes
+      id: item:glove_hale
+      kind: glove
+      name: Work glove
+      properties:
+      - key: owner
+        value: char:hale
+    item:keycard_brandt:
+      holder: char:brandt
+      id: item:keycard_brandt
+      kind: keycard
+      name: Brandt's keycard
+      properties:
+      - key: keycard_of
+        value: char:brandt
+    item:keycard_hale:
+      holder: char:hale
+      id: item:keycard_hale
+      kind: keycard
+      name: Hale's keycard
+      properties:
+      - key: keycard_of
+        value: char:hale
+    item:keycard_okafor:
+      holder: char:okafor
+      id: item:keycard_okafor
+      kind: keycard
+      name: Okafor's keycard
+      properties:
+      - key: keycard_of
+        value: char:okafor
+    item:keycard_player:
+      holder: char:player
+      id: item:keycard_player
+      kind: keycard
+      name: Your keycard
+      properties:
+      - key: keycard_of
+        value: char:player
+    item:keycard_quinlan:
+      holder: char:quinlan
+      id: item:keycard_quinlan
+      kind: keycard
+      name: Quinlan's keycard
+      properties:
+      - key: keycard_of
+        value: char:quinlan
+    item:keycard_reyes:
+      holder: char:reyes
+      id: item:keycard_reyes
+      kind: keycard
+      name: Reyes's keycard
+      properties:
+      - key: keycard_of
+        value: char:reyes
+    item:keycard_vahl:
+      holder: char:vahl
+      id: item:keycard_vahl
+      kind: keycard
+      name: Vahl's keycard
+      properties:
+      - key: keycard_of
+        value: char:vahl
+    item:sample_erb7:
+      holder: cont:cold_store_freezer
+      id: item:sample_erb7
+      kind: sample
+      name: ERB-7
+      properties:
+      - key: cased
+        value: 'true'
+      tags:
+      - indestructible
+    item:sedative_1:
+      holder: cont:medbay_cabinet
+      id: item:sedative_1
+      kind: sedative
+      name: Sedative syringe
+      tags:
+      - means:sedative
+    item:sedative_2:
+      holder: cont:medbay_cabinet
+      id: item:sedative_2
+      kind: sedative
+      name: Sedative syringe
+      tags:
+      - means:sedative
+    item:sidearm:
+      holder: char:quinlan
+      id: item:sidearm
+      kind: weapon
+      name: Sidearm
+      tags:
+      - lethal
+      - means:sidearm
+    item:snowcat_keys:
+      holder: char:reyes
+      id: item:snowcat_k
