@@ -1,0 +1,13 @@
+id: repair_camera
+band: protection
+cost_min: 20
+who: ability
+params: []
+preconditions:
+- { check: can_act }
+- { check: camera_broken_here }
+effects:
+- { effect: repair_camera }
+perception_scope: local
+utility: { advances: [at], risk: 0.0, tags: [helping] }
+label: "Repair the camera in {location}"

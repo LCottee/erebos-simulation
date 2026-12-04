@@ -1,0 +1,11 @@
+id: wait
+band: information
+cost_min: rules.tick_min
+who: any
+allowed_statuses: [free, detained, restrained]
+params: []
+preconditions:
+- { check: can_act }
+perception_scope: none
+utility: { advances: [], risk: 0.0 }
+label: "Wait"

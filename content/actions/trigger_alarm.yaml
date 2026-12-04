@@ -1,0 +1,18 @@
+id: trigger_alarm
+band: information
+cost_min: 5
+who: any
+params:
+- { name: choice, kind: choice, source: fixed_list, options:
+[fire, intrusion, medical] }
+preconditions:
+- { check: can_act }
+- { check: at_terminal }
+- { check: flag_is, flag: alarm_cooldown_until }
+effects:
+- { effect: set_flag, flag: alarm_cooldown_until, value:
+rules.alarm_cooldown_min }
+perception_scope: station_audio
+dramatic: true
+utility: { advances: [], risk: 0.3 }
+label: "Trigger the {choice} alarm"

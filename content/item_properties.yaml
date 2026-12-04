@@ -1,0 +1,18 @@
+- { key: keycard_of, value_kind: actor, description: "Whose
+keycard this is" }
+- { key: owner, value_kind: actor, implicates: true, description:
+"A personal item that belongs to someone" }
+- { key: glove_fibres, value_kind: actor, implicates: true,
+description: "Fibres from someone's gloves" }
+- { key: tool_marks, value_kind: actor, implicates: true,
+description: "Marks from someone's tools" }
+- { key: bloodstain, value_kind: actor, implicates: true,
+description: "Someone's blood" }
+- { key: handled_by, value_kind: actor, implicates: true,
+description: "A trace left by whoever handled it" }
+- { key: bug_of, value_kind: actor, description: "This hidden
+microphone belongs to someone" }
+- { key: cased, value_kind: bool, description: "The sample is
+sealed in its case" }
+- { key: anomaly_flag, value_kind: literal, analysis_only: true,
+description: "An anomaly readout, seen only by analysis" }

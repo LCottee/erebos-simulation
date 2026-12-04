@@ -1,0 +1,16 @@
+id: expose
+band: social
+cost_min: 5
+who: any
+params:
+- { name: leverage, kind: leverage, source: own_leverage }
+- { name: text, kind: text }
+preconditions:
+- { check: can_act }
+executor: expose
+warns: accusation
+perception_scope: station_audio
+dramatic: true
+text_param: { max_length: 400 }
+utility: { advances: [secret_exposed], risk: 0.4, tags: [confront] }
+label: "Expose what {leverage} proves"

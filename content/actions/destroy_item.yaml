@@ -1,0 +1,18 @@
+id: destroy_item
+band: covert
+cost_min: 10
+who: any
+params:
+- { name: item, kind: item, source: own_inventory }
+preconditions:
+- { check: can_act }
+- { check: holds, item: $item }
+- { check: item_not_tagged, item: $item, tag: indestructible }
+effects:
+- { effect: destroy_item, item: $item, chance:
+trace.destroy_item }
+perception_scope: local
+stealthy: true
+dramatic: true
+utility: { advances: [destroyed], risk: 0.5, tags: [covert] }
+label: "Destroy {item}"

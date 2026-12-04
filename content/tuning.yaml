@@ -1,0 +1,220 @@
+rules:
+tick_min: 5
+move_min: 5
+outdoor_move_min: 10
+start_t: 360
+deadline_t: 1080
+conversation_exchange_min: 5 # D-34
+critical_to_dead_min: 30
+item_limit_default: 3
+meeting_cooldown_min: 90
+backing_expires_min: 60
+recording_retention_min: 360 # D-35, counted from the
+end of the reel
+reel_block_min: 120
+reel_warning_lead_min: 30
+max_seats: 6
+brownout_min: 15
+pick_open_ticks: 1
+pick_retry_min: 30 # a failed pick on a door
+blocks the same actor's next try
+alarm_cooldown_min: 30
+outdoor_safe_min: 30
+frostbite_impaired_min: 30
+restrain_min: 120
+stabilised_min: 60
+boarding_walk_min: 30
+help_radius_hops: 1
+help_min_affinity: -0.2
+help_min_will: 0.4 # empathy + affinity
+toward the player
+min_free_npcs: 2
+lockdown_max_min: 60
+incapacitate_min: { sedative: 60, blunt: 30, sidearm: 30 }
+sedative_impaired_min: 30
+boarding_pa_lead_min: 15
+redetain_guard_min: 60
+review_min_per_span: 10 # review_recording costs
+this per review_span_min of tape
+review_span_min: 30
+eavesdrop_min: 15 # one eavesdrop activity
+on an adjacent room
+guard_min: 60 # how long one guard
+activity lasts (I-23)
+obligation_per_favour: 0.3
+obligation_per_commitment: 0.15
+fear_decay_per_hour: 0.05
+rolls:
+min_p: 0.05
+max_p: 0.95
+search_base: 0.6
+search_per_perceptiveness: 0.3
+search_per_concealment: 0.2
+npc_search_penalty: 0.15
+notice_base: 0.5
+notice_per_perceptiveness: 0.4
+notice_per_stealth: 0.15
+overlooked_bonus: 0.1
+npc_notice_bonus: 0.1
+npc_trace_bonus: 0.15
+contest_per_point: 0.1
+means_bonus: { sedative: 2, blunt: 1, sidearm: 3 }
+critical_chance: 0.3
+pick_base: 0.5
+pick_per_technical: 0.15
+pick_card_bonus: 2 # the pick_lock_bonus card
+(Reyes)
+npc_lie_tell: 0.35
+repeat_tell_factor: 0.6
+false_tell_base: 0.05
+false_tell_per_stress: 0.2
+audit_detect_base: 0.5
+audit_detect_per_technical: 0.15
+storm_deadline_shift: 0.5
+remote_detect_factor: 0.7
+impaired_false_reading: 0.5
+flee_base: 0.75
+flee_guarded_penalty: 0.25
+resist_bonus: 2
+isolation_pick_penalty: 0.3
+trace: { take: 0.2, plant_item: 0.4, hide_item: 0.3, destroy_item:
+0.5, pick_lock: 0.5,
+steal_from: 0.3, sabotage_power: 0.6, sabotage_radio:
+0.6, jury_rig_camera: 0.3,
+forge_log: 0.4 }
+lethal:
+max_affinity: -0.6
+min_fear: 0.7
+min_volatility: 0.6
+min_stress: 0.8
+ruthless_min_ambition: 0.8
+ruthless_max_empathy: 0.3
+max_deaths_per_run: 2
+attack_cooldown_min: 60
+belief:
+assertion_weight: 0.6
+evidence_bonus: 0.2
+contradiction_factor: 0.2
+contradicted_floor: 0.1 # knowledge that
+contradicts a belief drops it to at most this
+caught_lie_confidence: 0.8
+corroboration_factor: 1.3
+max_from_hearsay: 0.95
+llm_inference_cap: 0.7
+repeat_factor: 0.25
+persuasion_factor: 0.1 # per persuasion point of
+the speaker
+gossip: { min_confidence: 0.5, min_affinity: 0.0 }
+social:
+max_conversation_delta: 0.15
+commitment_default_min: 120
+sentiment_factor: 0.05
+fear_repeat_factor: 0.5
+# An NPC answering blackmail or a called-in favour accepts when
+its score reaches accept_threshold.
+blackmail_base: 0.4 # + blackmail_fear × fear
+of the blackmailer − blackmail_vindictive × vindictiveness
+blackmail_fear: 0.5
+blackmail_vindictive: 0.4
+favour_base: 0.3 # + favour_loyalty ×
+loyalty + favour_trust × trust in the creditor
+favour_loyalty: 0.3
+favour_trust: 0.3
+accept_threshold: 0.5
+disclosure: { min_trust: 0.4, lie_below_honesty: 0.5, reveal_trust:
+0.8, reveal_fear: 0.7 }
+player_model: { ema_alpha: 0.3, max_notes: 5 }
+stress:
+per_threat: 0.15
+per_accusation: 0.1
+per_failed_action: 0.05
+per_suspect_step: 0.15
+deadline_floor_per_hour: 0.15
+anxious_above: 0.6
+decay_per_tick: 0.01
+rash_stress: 0.7
+rash_volatility: 0.5
+rash_risk_factor: 0.5
+repeat_factor: 0.5 # each repeat of the same
+stressor in an hour counts this much
+salience:
+base: { secret_discovered: 1.0, accused_self: 1.0, threatened:
+1.0, witnessed_attack: 1.0, body_found: 1.0,
+own_action_failed: 0.9, demand_received: 0.9,
+ally_contradiction: 0.8, player_arrived: 0.7,
+item_of_interest: 0.6, evasion: 0.4, routine: 0.1 }
+relevant: 1.0
+irrelevant: 0.3
+about_self: 1.5
+cognition:
+strategic_threshold: 1.2
+min_gap_min: 30
+urgent_gap_min: 10
+urgent_causes: [accused_self, secret_discovered, demand_received,
+threatened, witnessed_attack, body_found]
+followup_gap_min: 5
+followup_margin: 0.25
+followup_max_chain: 3
+intention_ttl_min: 120
+max_gap_min: 90
+reflect_every_min: 60
+max_situational_objectives: 2
+options: { max_shown: 8, max_bindings_per_def: 12 }
+utility:
+completes: 1.5
+full: 1.0
+partial: 0.5
+none: 0.1
+priority: { core: 1.0, secondary: 0.5, situational: 0.7 }
+camera_risk: 0.5
+compliance: 0.6
+vindictive_resist: 0.2
+repeat_penalty: 0.3
+intent_bonus: 0.3
+trait_weight: 0.3
+ally_compliance: 0.2
+odds: { low_below: 0.35, medium_below: 0.7 }
+memory: { w_importance: 0.5, w_recency: 0.3, w_overlap: 0.2,
+half_life_min: 120, max_retrieved: 8, importance_scale: 2.0 }
+prompt:
+belief_words: { certain: 0.85, think: 0.6, suspect: 0.35 }
+stress_words: { tense: 0.3, anxious: 0.6, desperate: 0.8 } #
+below the first: "calm" (docs/03 §4.2)
+rel_words: # one word per dimension
+(docs/03 §4.2)
+trust: { trusts: 0.6, distrusts_below: 0.3 } #
+between: "unsure of"
+affinity: { likes: 0.3, dislikes_below: -0.3 } #
+between: "neutral"
+fear: { afraid_of: 0.6, wary_of: 0.3 } #
+below: no word
+max_beliefs: 12
+talker_beliefs: 8
+talker:
+transcript_turns: 6
+input_max_chars: 400
+catchphrase_cooldown_lines: 8
+patience_base: 0.6
+patience_per_affinity: 0.3
+patience_per_exchange: 0.05
+patience_repeat: 0.15
+patience_accuse: 0.15
+leave_below: 0.3
+avoid_min: 30
+decline_cooldown_min: 30 # after the player declines
+an NPC's call
+stream_holdback_tokens: 8 # docs/03 §6.3 secret guard
+meeting:
+assembly_min: 15
+max_floor_min: 30
+nominate_threshold: 0.6
+nominate_guilty_threshold: 0.8
+guilty_verdict_belief: 0.8
+veto_trust_cost: 0.15
+quorum: 4
+max_nominations: 3
+address_min: 5
+min_adjourn_min: 15
+plead:
+base: 0.3
+per_empathy: 0.4

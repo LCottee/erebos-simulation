@@ -1,0 +1,41 @@
+id: char:brandt
+name: Felix Brandt
+public_role: Station Medic
+age_band: 40s
+voice: >
+Warm, charming, soothing. Deflects with kindness and asks how you
+are feeling.
+voice_tags: [warm, charming, evasive]
+catchphrases: ["Let's all take a breath."]
+example_lines:
+- "Nobody here is a criminal. We're all just tired."
+- "Come by the medbay later, we'll talk properly."
+- "I'd hate to see this turn into a witch hunt."
+- "You look like you haven't slept."
+stall_lines: ["Mm.", "Well."]
+exit_lines: ["I should check on the medbay.", "Let's talk again
+soon."]
+deflect_lines: ["Let's not dwell on that."]
+meeting_lines:
+belief: ["I'm sorry, but I think it was {nominee}."]
+debt: ["{nominator} has been kind to me. I'll stand with them."]
+dislike: ["I'm uneasy around {nominee}."]
+objective: ["It's for everyone's good."]
+defence: ["I was asleep. Nobody came to the medbay."]
+idle_variants: [seek_company, stay_in_cabin]
+traits: { caution: 0.6, ambition: 0.5, empathy: 0.6, loyalty: 0.4,
+credulity: 0.5,
+perceptiveness: 0.7, assertiveness: 0.4, volatility: 0.2,
+vindictiveness: 0.3, honesty: 0.3 }
+portrait_set: brandt_v1
+voice_id: brandt
+routine: [ { from: "07:00", to: "12:00", loc: "loc:medbay" } ]
+skills: { medical: 3, persuasion: 3 }
+seat_order: 4
+item_limit: 3
+access: [medical]
+abilities:
+- { ability_id: medical_scan }
+- { ability_id: sedate }
+- { ability_id: stabilise }
+starting_items: []

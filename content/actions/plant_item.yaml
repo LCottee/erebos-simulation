@@ -1,0 +1,23 @@
+id: plant_item
+band: covert
+cost_min: 5
+who: any
+allowed_statuses: [free]
+params:
+- { name: item, kind: item, source: own_inventory }
+- { name: container, kind: container, source: containers_here }
+preconditions:
+- { check: can_act }
+- { check: holds, item: $item }
+- { check: container_access, container: $container }
+effects:
+- { effect: move_item, item: $item, to: $container, concealment:
+2 }
+- { effect: trace_roll, item: $item, chance: trace.plant_item }
+perception_scope: local
+stealthy: true
+dramatic: true
+interruptible_by: [trigger_alarm, incoming_call, "@station_audio"]
+utility: { advances: [holds, at], risk: 0.5, tags: [covert],
+targets_player_if: [container_owner_is_player] }
+label: "Plant {item} in {container}"

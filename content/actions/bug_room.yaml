@@ -1,0 +1,20 @@
+id: bug_room
+band: covert
+cost_min: 15
+who: ability
+params: []
+preconditions:
+- { check: can_act }
+- { check: holds, item: item:spare_mic }
+- { check: no_own_bug }
+effects:
+- { effect: move_item, item: item:spare_mic, to: $here,
+concealment: 2 }
+- { effect: add_item_property, item: item:spare_mic, property:
+{ key: bug_of, value: $actor } }
+perception_scope: local
+stealthy: true
+dramatic: true
+uses: { ability_id: bug_room }
+utility: { advances: [knows], risk: 0.4, tags: [covert] }
+label: "Hide the spare mic in {location}"

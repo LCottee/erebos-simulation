@@ -1,0 +1,50 @@
+- { id: pick_lock_bonus, name: "Locksmith", text: "+2 when picking
+locks.", passive: true }
+- { id: jury_rig_camera, name: "Jury-rig", text: "Physically
+kill a camera with no system log.", def_id: jury_rig_camera, uses:
+2 }
+- { id: guard, name: "Guard", text: "Stand guard over someone.",
+def_id: guard }
+- { id: flag_suspect, name: "Flag suspect", text: "Put someone on
+the suspect list after presenting evidence.", def_id: flag_suspect,
+uses: 2 }
+- { id: audit_logs, name: "Audit", text: "Check a log window for
+forged records.", def_id: audit_logs }
+- { id: eavesdrop, name: "Eavesdrop", text: "Hear the public
+record of a conversation next door.", def_id: eavesdrop, uses: 3 }
+- { id: overlooked, name: "Overlooked", text: "Notice rolls
+against your stealthy actions get -0.1.", passive: true }
+- { id: signal_ear, name: "Signal ear", text: "Only you hear the
+signal.", passive: true }
+- { id: bug_room, name: "Spare mic", text: "Plant your one spare
+microphone.", def_id: bug_room, uses: 1 }
+- { id: stabilise, name: "Stabilise", text: "Turn critical into
+incapacitated.", def_id: stabilise }
+- { id: analyse_sample, name: "Analyse sample", text: "Lab B, 20
+minutes: a true readout of a sample's properties, anomaly flags
+included.", def_id: analyse_sample }
+- { id: science_override, name: "Science override", text: "Open a
+science door with no door log.", def_id: science_override, uses: 1 }
+- { id: search_person, name: "Search", text: "Search someone who
+is suspect or held, and take what they carry.", def_id:
+search_person }
+- { id: medical_scan, name: "Medical scan", text: "In the medbay,
+scan someone for impairment and exposure.", def_id: medical_scan }
+- { id: sedate, name: "Sedate", text: "Put a held patient under
+with a sedative.", def_id: sedate }
+- { id: repair, name: "Repair", text: "Bring a broken camera back
+online.", def_id: repair_camera }
+- { id: read_research_logs, name: "Research logs", text: "Read the
+sample research readouts from a terminal.", def_id:
+read_research_logs }
+- { id: cold_immunity, name: "Cold immunity", text: "You never get
+frostbite.", passive: true }
+- { id: door_override, name: "Door override", text: "Open any door
+here without a log.", def_id: door_override, uses: 1 }
+- { id: sense_sample, name: "Sense the sample", text: "Feel which
+room ERB-7 is in.", def_id: sense_sample }
+- { id: invoke_hq, name: "Invoke HQ", text: "A radio order from HQ
+names you acting commander.", def_id: invoke_hq, uses: 1 }
+- { id: broadcast_leak, name: "Broadcast leak", text: "One
+transmission to the outside about the project.", def_id:
+broadcast_leak, uses: 1 }

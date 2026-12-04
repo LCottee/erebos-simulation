@@ -1,0 +1,17 @@
+id: camera_toggle
+band: protection
+cost_min: 5
+who: any
+params:
+- { name: cameras, kind: camera, source: cameras_all }
+preconditions:
+- { check: can_act }
+- { check: at_terminal }
+- { check: has_access, tag: systems }
+effects:
+- { effect: append_log, source: terminal, text_key:
+camera_toggle }
+- { effect: set_camera }
+perception_scope: log
+utility: { advances: [camera_online], risk: 0.2, tags: [covert] }
+label: "Switch {cameras} on or off"

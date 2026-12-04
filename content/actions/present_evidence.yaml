@@ -1,0 +1,18 @@
+id: present_evidence
+band: social
+cost_min: 5
+who: any
+allowed_statuses: [free, detained, restrained]
+params:
+- { name: record, kind: record, source: own_evidence }
+preconditions:
+- { check: can_act }
+- any_of:
+- { check: in_meeting }
+- { check: in_conversation }
+check: any_of
+executor: present_evidence
+perception_scope: local
+utility: { advances: [knows, believes], risk: 0.1, tags:
+[confront] }
+label: "Show {record}{item}"

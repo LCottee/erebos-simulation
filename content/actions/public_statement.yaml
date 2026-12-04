@@ -1,0 +1,13 @@
+id: public_statement
+band: social
+cost_min: 5
+who: any
+params:
+- { name: text, kind: text }
+preconditions:
+- { check: can_act }
+executor: public_statement
+perception_scope: station_audio
+text_param: { max_length: 400 }
+utility: { advances: [believes], risk: 0.2, tags: [confront] }
+label: "Make a station-wide announcement"

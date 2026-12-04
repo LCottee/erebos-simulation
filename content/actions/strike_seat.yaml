@@ -1,0 +1,15 @@
+id: strike_seat
+band: social
+cost_min: 5
+who: commander
+params:
+- { name: target, kind: actor, source: actors_reachable }
+preconditions:
+- { check: can_act }
+- { check: on_manifest, target: $target }
+effects:
+- { effect: set_manifest, target: $target, value: false }
+perception_scope: station_audio
+dramatic: true
+utility: { advances: [command], risk: 0.3, tags: [command] }
+label: "Strike {target} from the manifest"

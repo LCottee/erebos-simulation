@@ -1,0 +1,15 @@
+id: invoke_hq
+band: social
+cost_min: 5
+who: ability
+uses: { ability_id: invoke_hq }
+params: []
+preconditions:
+- { check: can_act }
+- { check: at_terminal }
+- { check: flag_is, flag: radio_up, value: true }
+executor: invoke_hq
+perception_scope: station_audio
+dramatic: true
+utility: { advances: [command], risk: 0.3, tags: [command] }
+label: "Call HQ for an acting-command order"

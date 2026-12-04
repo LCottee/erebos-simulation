@@ -1,0 +1,14 @@
+id: vote
+band: social
+cost_min: 0
+who: player
+params:
+- { name: vote_yes, kind: bool }
+preconditions:
+- { check: can_act }
+- { check: in_meeting, statuses: [nomination, voting] }
+- { check: not_voted }
+executor: vote
+perception_scope: local
+utility: { advances: [suspicion], risk: 0.0 }
+label: "Vote {vote_yes}"

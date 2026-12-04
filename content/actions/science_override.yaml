@@ -1,0 +1,17 @@
+id: science_override
+band: protection
+cost_min: 5
+who: ability
+uses: { ability_id: science_override }
+params:
+- { name: door, kind: door, source: doors_here }
+preconditions:
+- { check: can_act }
+- { check: door_state, door: $door, value: true }
+- { check: has_access, door: $door }
+effects:
+- { effect: set_door, door: $door, locked: false }
+perception_scope: local
+stealthy: true
+utility: { advances: [at, door_locked], risk: 0.2, tags: [covert] }
+label: "Override {door} with no log"

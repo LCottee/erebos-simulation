@@ -1,0 +1,18 @@
+id: door_lock
+band: protection
+cost_min: 5
+who: any
+params:
+- { name: door, kind: door, source: doors_all }
+preconditions:
+- { check: can_act }
+- { check: at_terminal }
+- { check: has_access, door: $door }
+- { check: door_state, door: $door, value: false }
+effects:
+- { effect: set_door, door: $door, locked: true }
+- { effect: append_log, door: $door, source: terminal, text_key:
+door_locked }
+perception_scope: log
+utility: { advances: [door_locked], risk: 0.2 }
+label: "Lock {door}"

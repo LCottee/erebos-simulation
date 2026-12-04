@@ -1,0 +1,15 @@
+id: watch_feed
+band: instant
+cost_min: 0
+who: player
+params:
+- { name: cameras, kind: camera, source: cameras_all }
+preconditions:
+- { check: can_act }
+- { check: at_terminal }
+- { check: has_access, tag: systems }
+effects:
+- { effect: set_channels }
+perception_scope: none
+utility: { advances: [], risk: 0.0 }
+label: "Watch {cameras}"

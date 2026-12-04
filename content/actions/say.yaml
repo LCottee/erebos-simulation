@@ -1,0 +1,15 @@
+id: say
+band: social
+cost_min: rules.conversation_exchange_min
+who: any
+allowed_statuses: [free, detained, restrained]
+params:
+- { name: text, kind: text }
+preconditions:
+- { check: can_act }
+- { check: in_conversation }
+executor: say
+perception_scope: local
+text_param: { max_length: 400 }
+utility: { advances: [believes], risk: 0.0 }
+label: "Say something"

@@ -1,0 +1,20 @@
+id: assume_command
+band: social
+cost_min: 5
+who: any
+params:
+- { name: text, kind: text }
+preconditions:
+- { check: can_act }
+- { check: is_commander, value: false }
+- any_of:
+- { check: commander_unable }
+- { check: is_backed_successor }
+check: any_of
+effects:
+- { effect: set_command, target: $actor }
+perception_scope: station_audio
+text_param: { max_length: 300 }
+dramatic: true
+utility: { advances: [command], risk: 0.3, tags: [command] }
+label: "Assume command of the station"

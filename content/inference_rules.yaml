@@ -1,0 +1,43 @@
+- id: holding_implies_took
+when:
+- { source: observed, pattern: { predicate: has, subject: "?
+a", object: "?item" } }
+filters:
+- { filter: item_kind, item: "?item", in: [sample] }
+then: { predicate: took, subject: "?a", object: "?item",
+confidence: 0.5 }
+- id: door_log_presence
+when:
+- { source: read_log, pattern: { predicate: door_open,
+subject: "?card", object: "?loc" } }
+filters:
+- { filter: keycard_owner, item: "?card", bind: "?a" }
+then: { predicate: was_at, subject: "?a", object: "?loc",
+confidence: 0.8, time_from_source: true }
+- id: took_incident_item_implies_culprit
+when:
+- { source: believed, pattern: { predicate: took, subject: "?
+a", object: "?item" } }
+filters:
+- { filter: incident_item, item: "?item", bind: "?incident" }
+then: { predicate: is_culprit_of, subject: "?a", object: "?
+incident", confidence: 0.9 }
+- id: trace_implicates
+when:
+- { source: observed, pattern: { predicate: has_property,
+subject: "?item", object: "?a" } }
+filters:
+- { filter: implicating_property, item: "?item", bind: "?a" }
+- { filter: incident_scene_item, item: "?item", bind: "?
+incident" }
+then: { predicate: is_culprit_of, subject: "?a", object: "?
+incident", confidence: 0.5 }
+- id: at_scene_in_window_implies_culprit
+when:
+- { source: believed, pattern: { predicate: was_at, subject:
+"?a", object: "?loc" } }
+filters:
+- { filter: incident_scene, location: "?loc", overlaps_window:
+true, bind: "?incident" }
+then: { predicate: is_culprit_of, subject: "?a", object: "?
+incident", confidence: 0.6 }

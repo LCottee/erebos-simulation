@@ -1,0 +1,16 @@
+id: sabotage_radio
+band: covert
+cost_min: 10
+who: any
+params: []
+preconditions:
+- { check: can_act }
+- { check: at_location, location: loc:mast_hut }
+- { check: flag_is, flag: radio_up, value: true }
+effects:
+- { effect: set_flag, flag: radio_up, value: false }
+perception_scope: local
+stealthy: true
+dramatic: true
+utility: { advances: [radio_up], risk: 0.5, tags: [covert] }
+label: "Sabotage the radio mast"

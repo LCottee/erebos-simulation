@@ -1,0 +1,14 @@
+id: call_meeting
+band: social
+cost_min: 5
+who: any
+params: []
+preconditions:
+- { check: can_act }
+- { check: meeting_cooldown_clear }
+effects:
+- { effect: open_meeting, location: loc:mess }
+perception_scope: station_audio
+dramatic: true
+utility: { advances: [suspicion], risk: 0.2, tags: [confront] }
+label: "Call a station meeting in the mess"

@@ -1,0 +1,3 @@
+- id: act1_accusation
+act: 1
+condition: { pred: event_count, type: speech.accuse, at_least: 1 }

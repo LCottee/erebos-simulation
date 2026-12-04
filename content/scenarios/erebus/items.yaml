@@ -1,0 +1,29 @@
+- { id: item:sample_erb7, kind: sample, name: ERB-7,
+description: "A frosted metal sample case.",
+holder: cont:cold_store_freezer, properties: [ { key: cased,
+value: "true" } ], tags: [indestructible] }
+- { id: item:snowcat_keys, kind: keys, name: Snowcat keys,
+description: "A ring of heavy keys.", holder: char:reyes }
+- { id: item:sidearm, kind: weapon, name: Sidearm, description: "A
+holstered pistol.", holder: char:quinlan,
+tags: [lethal, "means:sidearm"] }
+- { id: item:glove_hale, kind: glove, name: Work glove,
+description: "A worn insulated glove.", holder: char:hale,
+properties: [ { key: owner, value: char:hale } ], remnant:
+Charred glove scraps }
+- { id: item:keycard_hale, kind: keycard, name: Hale's keycard,
+description: "A laminated keycard.", holder: char:hale,
+properties: [ { key: keycard_of, value: char:hale } ] }
+- { id: item:spare_mic, kind: microphone, name: Spare mic,
+description: "A small microphone.", holder: char:player }
+- { id: item:sedative_1, kind: sedative, name: Sedative syringe,
+description: "A capped syringe of sedative.",
+- { id: item:sedative_1, kind: sedative, name: Sedative syringe,
+description: "A capped syringe of sedative.",
+holder: cont:medbay_cabinet, tags: ["means:sedative"] }
+- { id: item:sedative_2, kind: sedative, name: Sedative syringe,
+description: "A capped syringe of sedative.",
+holder: cont:medbay_cabinet, tags: ["means:sedative"] }
+- { id: item:wrench, kind: tool, name: Pipe wrench, description:
+"A heavy steel wrench.", holder: loc:plant,
+tags: [tool, lethal, "means:blunt"] }

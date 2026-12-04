@@ -1,0 +1,12 @@
+id: pass_turn
+band: social
+cost_min: 0
+who: player
+params: []
+preconditions:
+- { check: can_act }
+- { check: in_meeting }
+executor: pass_turn
+perception_scope: none
+utility: { advances: [], risk: 0.0 }
+label: "Pass"

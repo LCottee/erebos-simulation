@@ -1,0 +1,8 @@
+- { event_type: move, kind: observation, text: "{t} - Saw
+{actor} go to {location}." }
+- { event_type: take, kind: observation, text: "{t} - Saw
+{actor} take {item}." }
+- { event_type: plant_item, kind: observation, text: "{t} - Saw
+{actor} put {item} in {container}." }
+- { event_type: converse, kind: conversation, text: "{t} -
+Talked with {target}." }

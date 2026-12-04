@@ -1,0 +1,19 @@
+id: give
+band: covert
+cost_min: 5
+who: any
+params:
+- { name: item, kind: item, source: own_inventory }
+- { name: target, kind: actor, source: actors_here }
+preconditions:
+- { check: can_act }
+- { check: holds, item: $item }
+- { check: same_room, target: $target }
+- { check: target_status, target: $target, statuses: [free,
+detained, restrained] }
+effects:
+- { effect: move_item, item: $item, to: $target, concealment:
+0 }
+perception_scope: local
+utility: { advances: [holds], risk: 0.1, tags: [helping] }
+label: "Give {item} to {target}"

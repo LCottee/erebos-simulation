@@ -1,0 +1,8 @@
+- id: synthetic
+grants:
+- { to: actor, when: { aware: "true" }, ability_id:
+cold_immunity }
+- { to: actor, when: { aware: "true" }, ability_id:
+door_override }
+- { to: actor, when: { aware: "false" }, ability_id:
+cold_immunity, locked: true }

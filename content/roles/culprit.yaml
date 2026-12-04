@@ -1,0 +1,4 @@
+- { id: role:culprit, slot: culprit, knows_hiding_place: true,
+text: "You took ERB-7 last night." }
+- { id: role:investigator, slot: investigator, abilities:
+[audit_logs], text: "Find out who took ERB-7." }

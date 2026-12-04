@@ -1,0 +1,12 @@
+id: escort
+band: movement
+cost_min: rules.tick_min
+who: any
+params:
+- { name: target, kind: actor, source: actors_here }
+preconditions:
+- { check: continuing }
+executor: escort
+perception_scope: local
+utility: { advances: [status], risk: 0.1 }
+label: "Escort {target} to isolation"

@@ -1,0 +1,17 @@
+id: analyse_sample
+band: information
+cost_min: 20
+who: ability
+params:
+- { name: item, kind: item, source: own_inventory }
+preconditions:
+- { check: can_act }
+- { check: at_location, location: loc:lab_b }
+- { check: holds, item: $item }
+- { check: skill_at_least, skill: science, at_least: 1 }
+effects:
+- { effect: grant_knowledge, item: $item, source:
+item_analysis }
+perception_scope: local
+utility: { advances: [knows], risk: 0.0 }
+label: "Analyse {item} in Lab B"

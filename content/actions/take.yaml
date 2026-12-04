@@ -1,0 +1,17 @@
+id: take
+band: covert
+cost_min: 5
+who: any
+params:
+- { name: item, kind: item, source: items_here }
+preconditions:
+- { check: can_act }
+- { check: container_access, item: $item }
+- { check: under_item_limit }
+effects:
+- { effect: move_item, item: $item, to: $actor, concealment: 0 }
+- { effect: trace_roll, item: $item, chance: trace.take }
+perception_scope: local
+dramatic: true
+utility: { advances: [holds], risk: 0.3, tags: [covert] }
+label: "Take {item}"

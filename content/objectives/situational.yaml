@@ -1,0 +1,5 @@
+- id: obj:clear_name
+kind: situational
+text: "Clear your name before the aircraft lands."
+condition:
+{ pred: suspicion, actor: self, in: [clear] }

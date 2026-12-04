@@ -1,0 +1,18 @@
+id: sedate
+band: aggression
+cost_min: 5
+who: ability
+params:
+- { name: target, kind: actor, source: actors_here }
+- { name: item, kind: item, source: own_inventory }
+preconditions:
+- { check: can_act }
+- { check: same_room, target: $target }
+- { check: target_status, target: $target, statuses:
+[restrained, detained] }
+- { check: item_tagged, item: $item, tag: "means:sedative" }
+executor: sedate
+perception_scope: local
+dramatic: true
+utility: { advances: [status], risk: 0.3, tags: [aggression] }
+label: "Sedate {target}"

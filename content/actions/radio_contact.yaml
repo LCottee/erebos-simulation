@@ -1,0 +1,16 @@
+id: radio_contact
+band: information
+cost_min: 5
+who: any
+params:
+- { name: choice, kind: choice, source: fixed_list, options:
+[hq, aircraft] }
+preconditions:
+- { check: can_act }
+- { check: at_location, location: loc:control }
+- { check: has_access, tag: systems }
+- { check: flag_is, flag: radio_up, value: true }
+executor: radio_contact
+perception_scope: local
+utility: { advances: [knows], risk: 0.0 }
+label: "Radio {choice}"

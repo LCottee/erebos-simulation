@@ -1,0 +1,16 @@
+id: review_recording
+band: information
+cost_min: window_rate:review_min_per_span
+who: any
+params:
+- { name: cameras, kind: camera, source: cameras_all }
+- { name: window, kind: window }
+preconditions:
+- { check: can_act }
+- { check: at_terminal }
+- { check: has_access, tag: systems }
+executor: review_recording
+perception_scope: none
+interruptible_by: [trigger_alarm, incoming_call, "@station_audio"]
+utility: { advances: [knows], risk: 0.0 }
+label: "Review {cameras} tape for {t_from}-{t_to}"

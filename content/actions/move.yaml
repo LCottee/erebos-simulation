@@ -1,0 +1,17 @@
+id: move
+band: movement
+cost_min: travel # rules.move_min, or
+rules.outdoor_move_min when either end is outdoor
+who: any
+allowed_statuses: [free]
+params:
+- { name: location, kind: location, source: adjacent_locations }
+preconditions:
+- { check: can_act }
+- { check: door_state, location: $location }
+effects:
+- { effect: move_actor, location: $location }
+perception_scope: local
+interruptible_by: []
+utility: { advances: [at], risk: 0.0 }
+label: "Go to {location}"

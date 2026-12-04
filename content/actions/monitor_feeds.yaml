@@ -1,0 +1,18 @@
+id: monitor_feeds
+band: information
+cost_min: param:minutes
+who: player
+params:
+- { name: cameras, kind: camera, source: cameras_all }
+- { name: minutes, kind: minutes, source: fixed_list, options:
+["15", "30", "60"] }
+preconditions:
+- { check: can_act }
+- { check: at_terminal }
+- { check: has_access, tag: systems }
+effects:
+- { effect: set_channels }
+perception_scope: none
+interruptible_by: [trigger_alarm, incoming_call, "@station_audio"]
+utility: { advances: [knows], risk: 0.0 }
+label: "Watch {cameras} for {minutes} minutes"

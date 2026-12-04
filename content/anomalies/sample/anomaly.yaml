@@ -1,0 +1,6 @@
+- id: sample
+grants:
+- { to: exposed, ability_id: sense_sample }
+item_properties:
+- { item: item:sample_erb7, property: { key: anomaly_flag,
+value: "true" } }

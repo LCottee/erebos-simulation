@@ -1,0 +1,15 @@
+- id: answer_alarm
+priority: 50
+when_event: trigger_alarm
+propose: { def_id: move, params: { location: toward:loc:mess } }
+- id: attend_meeting
+priority: 40
+propose: { def_id: move, params: { location: toward:meeting } }
+- id: board_aircraft
+priority: 30
+before_deadline: rules.boarding_walk_min
+when:
+all:
+- { pred: on_manifest, actor: self }
+- { pred: suspicion, actor: self, in: [clear, suspect] }
+propose: { def_id: move, params: { location: toward:boarding } }

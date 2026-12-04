@@ -1,0 +1,14 @@
+id: back_successor
+band: social
+cost_min: 5
+who: any
+params:
+- { name: target, kind: actor, source: actors_reachable }
+preconditions:
+- { check: can_act }
+- { check: is_security }
+- { check: target_status, target: $target, statuses: [free] }
+executor: back_successor
+perception_scope: station_audio
+utility: { advances: [command], risk: 0.3, tags: [command] }
+label: "Back {target} to take command"

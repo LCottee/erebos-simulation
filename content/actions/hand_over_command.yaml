@@ -1,0 +1,14 @@
+id: hand_over_command
+band: social
+cost_min: 5
+who: commander
+params:
+- { name: target, kind: actor, source: actors_reachable }
+preconditions:
+- { check: can_act }
+- { check: target_status, target: $target, statuses: [free] }
+effects:
+- { effect: set_command, target: $target }
+perception_scope: station_audio
+utility: { advances: [command], risk: 0.2, tags: [command] }
+label: "Hand command to {target}"

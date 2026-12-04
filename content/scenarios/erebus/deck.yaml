@@ -1,0 +1,15 @@
+- id: deck:aircraft_approach
+before_deadline_min: storyteller.aircraft_call_lead_min
+critical: true
+requires: { all: [ { pred: flag, flag: radio_up, value: true } ] }
+effects:
+- { effect: radio_incoming, party: aircraft, script_id:
+aircraft_approach }
+- id: deck:storm_front
+window: ["10:00", "15:00"]
+trigger: { min_quiet_minutes: 45 }
+effects:
+- { effect: set_flag, flag: outdoor_visibility, value: low }
+- { effect: deadline_shift, minutes: 90, chance:
+storm_deadline_shift }
+observable: [ weather_bulletin ]

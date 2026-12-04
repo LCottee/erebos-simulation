@@ -1,0 +1,18 @@
+id: nominate
+band: social
+cost_min: 0
+who: player
+params:
+- { name: target, kind: actor, source: meeting_present_any }
+- { name: charge, kind: charge, source: fixed_list, options:
+[suspect, guilty, clear, strike_seat] }
+preconditions:
+- { check: can_act }
+- { check: in_meeting, statuses: [open] }
+- { check: nomination_valid, target: $target }
+executor: nominate
+warns: accusation
+perception_scope: local
+dramatic: true
+utility: { advances: [suspicion], risk: 0.3, tags: [confront] }
+label: "Nominate {target}: {charge}"

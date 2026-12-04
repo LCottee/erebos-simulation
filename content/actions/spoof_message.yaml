@@ -1,0 +1,18 @@
+id: spoof_message
+band: social
+cost_min: 5
+who: any
+params:
+- { name: target, kind: actor, source: actors_reachable }
+- { name: successor, kind: actor, source: actors_reachable }
+- { name: text, kind: text }
+preconditions:
+- { check: can_act }
+- { check: at_terminal }
+- { check: has_admin }
+effects:
+- { effect: append_message, target: $target, kind: spoof }
+perception_scope: none
+text_param: { max_length: 400 }
+utility: { advances: [believes], risk: 0.4, tags: [covert] }
+label: "Message {target} as {successor}"

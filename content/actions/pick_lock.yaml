@@ -1,0 +1,22 @@
+id: pick_lock
+band: covert
+cost_min: 10
+who: any
+allowed_statuses: [free, detained]
+params:
+- { name: door, kind: door, source: doors_here }
+preconditions:
+- { check: can_act }
+- { check: door_state, door: $door, value: true }
+- any_of:
+- { check: has_tag_item, tag: lockpick }
+- { check: skill_at_least, skill: technical, at_least: 2 }
+check: any_of
+- { check: not_guarded }
+- { check: no_pick_retry, door: $door }
+executor: pick_lock
+perception_scope: local
+stealthy: true
+dramatic: true
+utility: { advances: [at], risk: 0.5, tags: [covert] }
+label: "Pick the lock on {door}"

@@ -1,0 +1,32 @@
+- id: obj:escape_with_sample
+kind: core
+decisive: true
+text: "Leave Erebus with ERB-7."
+condition:
+all:
+- { pred: status, actor: self, in: [departed] }
+- { pred: holds, actor: self, item: item:sample_erb7 }
+fail_if:
+any:
+- { pred: status, actor: self, in: [dead] }
+- { pred: departed_with, actor: self, item:
+item:sample_erb7, negated: true }
+- id: obj:keep_secret_until_deadline
+kind: core
+passive: true
+params: [ { name: secret, kind: secret } ]
+text: "Keep your secret until the aircraft lands."
+condition:
+not: { pred: secret_exposed, secret: $secret }
+fail_if:
+any:
+- { pred: secret_exposed, secret: $secret }
+- id: obj:take_command
+kind: core
+text: "Hold station command when the aircraft lands."
+condition:
+all:
+- { pred: commander_is, actor: self }
+fail_if:
+any:
+- { pred: status, actor: self, in: [dead] }

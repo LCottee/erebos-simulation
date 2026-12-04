@@ -1,0 +1,14 @@
+id: read_logs
+band: information
+cost_min: 5
+who: any
+params:
+- { name: window, kind: window }
+preconditions:
+- { check: can_act }
+- { check: at_terminal }
+- { check: has_access, tag: systems }
+executor: read_logs
+perception_scope: none
+utility: { advances: [knows], risk: 0.0 }
+label: "Read the station logs for {t_from}-{t_to}"
