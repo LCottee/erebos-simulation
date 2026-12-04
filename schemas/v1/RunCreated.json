@@ -1,0 +1,26 @@
+                                                                    {
+  "description": "The HTTP 202 response to creating a run; the scenario is still being generated.",
+  "properties": {
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    },
+    "status": {
+      "const": "generating",
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id",
+    "seed",
+    "status"
+  ],
+  "title": "RunCreated",
+  "type": "object"
+                                                                    }
+    

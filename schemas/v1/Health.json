@@ -1,0 +1,79 @@
+                                      {
+  "$defs": {
+    "LlamaStatus": {
+      "description": "The status of the llama-server process that runs the packaged local model.",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model Id"
+        },
+        "status": {
+          "enum": [
+            "missing",
+            "loading",
+            "ready",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "model_id",
+        "error"
+      ],
+      "title": "LlamaStatus",
+      "type": "object"
+    }
+  },
+  "description": "Response body of `GET /v1/health`: protocol version, whether the backend is ready, and the local model status.",
+  "properties": {
+    "llama": {
+      "$ref": "#/$defs/LlamaStatus"
+    },
+    "protocol": {
+      "title": "Protocol",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "starting",
+        "ready"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "protocol",
+    "status",
+    "version",
+    "llama"
+  ],
+  "title": "Health",
+  "type": "object"
+}
+  

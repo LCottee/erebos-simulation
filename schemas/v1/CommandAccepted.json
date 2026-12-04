@@ -1,0 +1,46 @@
+{
+  "description": "The HTTP 202 response to a command.\n\n`status` is `completed` for an instant action; otherwise it is `accepted` and the results follow on the stream.",
+  "properties": {
+    "action_id": {
+      "title": "Action Id",
+      "type": "string"
+    },
+    "client_cmd_id": {
+      "title": "Client Cmd Id",
+      "type": "string"
+    },
+    "cost_min": {
+      "title": "Cost Min",
+      "type": "integer"
+    },
+    "result_seq": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Result Seq"
+    },
+    "status": {
+      "enum": [
+        "accepted",
+        "completed"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "action_id",
+    "client_cmd_id",
+    "status",
+    "cost_min"
+  ],
+  "title": "CommandAccepted",
+  "type": "object"
+}
+

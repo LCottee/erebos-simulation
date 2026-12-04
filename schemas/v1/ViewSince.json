@@ -1,0 +1,2826 @@
+                                                                                      {
+  "$defs": {
+    "AbilityCard": {
+      "description": "A special ability card the player holds.",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "unlocked": {
+          "title": "Unlocked",
+          "type": "boolean"
+        },
+        "uses_left": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Uses Left"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "text",
+        "uses_left",
+        "unlocked"
+      ],
+      "title": "AbilityCard",
+      "type": "object"
+    },
+    "ActionAcceptedPayload": {
+      "description": "Sent when a command that costs game time has been accepted and started.",
+      "properties": {
+        "action_id": {
+          "title": "Action Id",
+          "type": "string"
+        },
+        "cost_min": {
+          "title": "Cost Min",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "action_id",
+        "cost_min"
+      ],
+      "title": "ActionAcceptedPayload",
+      "type": "object"
+    },
+    "ActionCompletedPayload": {
+      "description": "Sent when a command has finished.",
+      "properties": {
+        "action_id": {
+          "title": "Action Id",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "success",
+            "failure",
+            "partial",
+            "interrupted"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "action_id",
+        "t",
+        "outcome"
+      ],
+      "title": "ActionCompletedPayload",
+      "type": "object"
+    },
+    "ActionInterruptedPayload": {
+      "description": "Sent when an event interrupted a command; the minutes not yet spent are given back.",
+      "properties": {
+        "action_id": {
+          "title": "Action Id",
+          "type": "string"
+        },
+        "alert": {
+          "$ref": "#/$defs/Alert"
+        },
+        "refunded_min": {
+          "title": "Refunded Min",
+          "type": "integer"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "action_id",
+        "t",
+        "refunded_min",
+        "alert"
+      ],
+      "title": "ActionInterruptedPayload",
+      "type": "object"
+    },
+    "Affordance": {
+      "description": "One action the player can take right now.\n\nThe id has no meaning to the client and stays the same for as long as the action remains available.",
+      "properties": {
+        "cost": {
+          "$ref": "#/$defs/CostSpec"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "params": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ParamSpec"
+          },
+          "title": "Params",
+          "type": "array"
+        },
+        "preview": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preview"
+        },
+        "risk": {
+          "default": "none",
+          "enum": [
+            "none",
+            "logged",
+            "restricted",
+            "irreversible"
+          ],
+          "title": "Risk",
+          "type": "string"
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Id"
+        },
+        "verb": {
+          "title": "Verb",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "verb",
+        "label",
+        "cost"
+      ],
+      "title": "Affordance",
+      "type": "object"
+    },
+    "Alert": {
+      "description": "An alarm, PA line or perceived threat.",
+      "properties": {
+        "actor_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actor Id"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "warn",
+            "alarm",
+            "threat"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "t",
+        "severity",
+        "text"
+      ],
+      "title": "Alert",
+      "type": "object"
+    },
+    "AppendPatch": {
+      "description": "New entries for the view's append-only lists: testimony, journal, overheard lines, radio and signal logs.",
+      "properties": {
+        "journal": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/JournalEntry"
+          },
+          "title": "Journal",
+          "type": "array"
+        },
+        "overheard": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/OverheardLine"
+          },
+          "title": "Overheard",
+          "type": "array"
+        },
+        "radio_log": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RadioLine"
+          },
+          "title": "Radio Log",
+          "type": "array"
+        },
+        "signal_log": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SignalFragment"
+          },
+          "title": "Signal Log",
+          "type": "array"
+        },
+        "testimony": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/TestimonyEntry"
+          },
+          "title": "Testimony",
+          "type": "array"
+        }
+      },
+      "title": "AppendPatch",
+      "type": "object"
+    },
+    "BoardEdge": {
+      "description": "A string on the player's evidence board, connecting the entries `a` and `b`.",
+      "properties": {
+        "a": {
+          "title": "A",
+          "type": "string"
+        },
+        "b": {
+          "title": "B",
+          "type": "string"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "title": "BoardEdge",
+      "type": "object"
+    },
+    "ClockSlice": {
+      "description": "The game clock: the current time, minutes being spent in the background, and the deadline.\n\nTimes are in minutes since 00:00 on day 1; the deadline is when the relief aircraft lands.",
+      "properties": {
+        "deadline_label": {
+          "title": "Deadline Label",
+          "type": "string"
+        },
+        "deadline_t": {
+          "title": "Deadline T",
+          "type": "integer"
+        },
+        "pending_min": {
+          "title": "Pending Min",
+          "type": "integer"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "t",
+        "pending_min",
+        "deadline_t",
+        "deadline_label"
+      ],
+      "title": "ClockSlice",
+      "type": "object"
+    },
+    "CommitmentCard": {
+      "description": "A promise (commitment) between the player and someone else, as the player perceived it.",
+      "properties": {
+        "creditor_id": {
+          "title": "Creditor Id",
+          "type": "string"
+        },
+        "debtor_id": {
+          "title": "Debtor Id",
+          "type": "string"
+        },
+        "due_t": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Due T"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "kept",
+            "broken"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "debtor_id",
+        "creditor_id",
+        "text",
+        "due_t",
+        "status"
+      ],
+      "title": "CommitmentCard",
+      "type": "object"
+    },
+    "ConversationSlice": {
+      "description": "The player's open conversation.",
+      "properties": {
+        "channel": {
+          "enum": [
+            "in_person",
+            "intercom",
+            "radio"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "input_max_chars": {
+          "title": "Input Max Chars",
+          "type": "integer"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/DialogueLine"
+          },
+          "title": "Lines",
+          "type": "array"
+        },
+        "partner_id": {
+          "title": "Partner Id",
+          "type": "string"
+        },
+        "partner_name": {
+          "title": "Partner Name",
+          "type": "string"
+        },
+        "partner_patience": {
+          "anyOf": [
+            {
+              "enum": [
+                "patient",
+                "short",
+                "leaving"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Partner Patience"
+        },
+        "show_portrait": {
+          "title": "Show Portrait",
+                                                                                                "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "channel",
+        "partner_id",
+        "partner_name",
+        "show_portrait",
+        "lines",
+        "input_max_chars",
+        "partner_patience"
+      ],
+      "title": "ConversationSlice",
+      "type": "object"
+    },
+    "CostSpec": {
+      "description": "The game-time cost of an affordance: a fixed number of minutes, or a formula the client can preview.\n\nThe server recomputes the cost when the command arrives, and its value is the one that counts.",
+      "properties": {
+        "each": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Each"
+        },
+        "minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minutes"
+        },
+        "param": {
+          "anyOf": [
+            {
+              "enum": [
+                "window",
+                "minutes"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Param"
+        },
+        "per_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Per Minutes"
+        }
+      },
+      "title": "CostSpec",
+      "type": "object"
+    },
+    "DebriefSectionReadyPayload": {
+      "description": "Sent when a debrief section has finished rendering.",
+      "properties": {
+        "section_id": {
+          "title": "Section Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "section_id"
+      ],
+      "title": "DebriefSectionReadyPayload",
+      "type": "object"
+    },
+    "DemandSpec": {
+      "description": "One kind of demand the player may make, such as handing over an item, and the legal values of each field.",
+      "properties": {
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/ParamSpec"
+          },
+          "title": "Fields",
+          "type": "array"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "fields"
+      ],
+      "title": "DemandSpec",
+      "type": "object"
+    },
+    "DialogueEmotionPayload": {
+      "description": "A change of the speaker's portrait expression.",
+      "properties": {
+        "conversation_id": {
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "emotion": {
+          "title": "Emotion",
+          "type": "string"
+        },
+        "speaker_id": {
+          "title": "Speaker Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "conversation_id",
+        "speaker_id",
+        "emotion"
+      ],
+      "title": "DialogueEmotionPayload",
+      "type": "object"
+    },
+    "DialogueLine": {
+      "description": "A finished conversation line. Unlike the streamed dialogue tokens, its text is final.",
+      "properties": {
+        "channel": {
+          "title": "Channel",
+          "type": "string"
+        },
+        "conversation_id": {
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "emotion": {
+          "anyOf": [
+            {
+              "enum": [
+                "neutral",
+                "smile",
+                "frown",
+                "fear",
+                "anger",
+                "shock"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Emotion"
+        },
+        "speaker_id": {
+          "title": "Speaker Id",
+          "type": "string"
+        },
+        "taken_as": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Taken As",
+          "type": "array"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "voice_id": {
+          "title": "Voice Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "conversation_id",
+        "speaker_id",
+        "text",
+        "emotion",
+        "voice_id",
+        "channel"
+      ],
+      "title": "DialogueLine",
+      "type": "object"
+    },
+    "DialogueTokenPayload": {
+      "description": "One streamed piece of an NPC reply, so it can be shown as it is written. Not final: the `dialogue.line` is.",
+      "properties": {
+        "conversation_id": {
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "index": {
+          "title": "Index",
+          "type": "integer"
+        },
+        "speaker_id": {
+          "title": "Speaker Id",
+          "type": "string"
+        },
+        "token": {
+          "title": "Token",
+          "type": "string"
+        }
+      },
+      "required": [
+        "conversation_id",
+        "speaker_id",
+        "index",
+        "token"
+      ],
+      "title": "DialogueTokenPayload",
+      "type": "object"
+    },
+    "Dossier": {
+      "description": "Public information about a crew member.",
+      "properties": {
+        "access_public": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Access Public",
+          "type": "array"
+        },
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "public_bio": {
+          "title": "Public Bio",
+          "type": "string"
+        },
+        "public_role": {
+          "title": "Public Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor_id",
+        "name",
+        "public_role",
+        "public_bio",
+        "access_public"
+      ],
+      "title": "Dossier",
+      "type": "object"
+    },
+    "Envelope": {
+      "description": "One WebSocket message.\n\n`seq` numbers messages so a reconnecting client can catch up; it is None only for pings and dialogue tokens.",
+      "properties": {
+        "payload": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RunProgressPayload"
+            },
+            {
+              "$ref": "#/$defs/RunReadyPayload"
+            },
+            {
+              "$ref": "#/$defs/MessagePayload"
+            },
+            {
+              "$ref": "#/$defs/ViewDelta"
+            },
+            {
+              "$ref": "#/$defs/ActionAcceptedPayload"
+            },
+            {
+              "$ref": "#/$defs/LogLine"
+            },
+            {
+              "$ref": "#/$defs/FeedCue"
+            },
+            {
+              "$ref": "#/$defs/ActionCompletedPayload"
+            },
+            {
+              "$ref": "#/$defs/ActionInterruptedPayload"
+            },
+            {
+              "$ref": "#/$defs/DialogueTokenPayload"
+            },
+            {
+              "$ref": "#/$defs/DialogueLine"
+            },
+            {
+              "$ref": "#/$defs/DialogueEmotionPayload"
+            },
+            {
+              "$ref": "#/$defs/MeetingTurnPayload"
+            },
+            {
+              "$ref": "#/$defs/Nomination"
+            },
+            {
+              "$ref": "#/$defs/MeetingVotePayload"
+            },
+            {
+              "$ref": "#/$defs/MeetingResolutionPayload"
+            },
+            {
+              "$ref": "#/$defs/ReactionSlice"
+            },
+            {
+              "$ref": "#/$defs/RadioLine"
+            },
+            {
+              "$ref": "#/$defs/OverheardLine"
+            },
+            {
+              "$ref": "#/$defs/Alert"
+            },
+            {
+              "$ref": "#/$defs/RunEndedPayload"
+            },
+            {
+              "$ref": "#/$defs/DebriefSectionReadyPayload"
+            },
+            {
+              "$ref": "#/$defs/PingPayload"
+            },
+            {
+              "$ref": "#/$defs/SystemStatusPayload"
+            }
+          ],
+          "title": "Payload"
+        },
+        "seq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Seq"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        },
+                                                                                                        "type": {
+          "enum": [
+            "run.progress",
+            "run.ready",
+            "run.failed",
+            "view.delta",
+            "action.accepted",
+            "timelapse.line",
+            "feed.cue",
+            "action.completed",
+            "action.interrupted",
+            "dialogue.token",
+            "dialogue.line",
+            "dialogue.emotion",
+            "meeting.turn",
+            "meeting.nomination",
+            "meeting.vote",
+            "meeting.resolution",
+            "reaction.prompt",
+            "radio.reply",
+            "overheard.line",
+            "alert",
+            "run.ended",
+            "debrief.section_ready",
+            "system.ping",
+            "system.status",
+            "system.resync"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "seq",
+        "t",
+        "type",
+        "payload"
+      ],
+      "title": "Envelope",
+      "type": "object"
+    },
+    "EvidenceCard": {
+      "description": "An item property or medical scan reading the player established; `unreliable` if the player was impaired.",
+      "properties": {
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "t_found": {
+          "title": "T Found",
+          "type": "integer"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "unreliable": {
+          "default": false,
+          "title": "Unreliable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "detail",
+        "t_found"
+      ],
+      "title": "EvidenceCard",
+      "type": "object"
+    },
+    "FeedCue": {
+      "description": "An animation cue for a camera feed the player is watching.\n\nNever names an item; `carry_desc` only describes how a carried item looks.",
+      "properties": {
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "anim": {
+          "enum": [
+            "idle",
+            "walk",
+            "talk",
+            "gesture",
+            "sit",
+            "work",
+            "search",
+            "carry",
+            "struggle",
+            "lie_down",
+            "die"
+          ],
+          "title": "Anim",
+          "type": "string"
+        },
+        "camera": {
+          "title": "Camera",
+          "type": "string"
+        },
+        "carry_desc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Carry Desc"
+        },
+        "spot": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Spot"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "t",
+        "camera",
+        "actor_id",
+        "spot",
+        "anim"
+      ],
+      "title": "FeedCue",
+      "type": "object"
+    },
+    "FeedSlice": {
+      "description": "One security camera feed as the player last saw it.",
+      "properties": {
+        "audio": {
+          "title": "Audio",
+          "type": "boolean"
+        },
+        "camera": {
+          "title": "Camera",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        },
+        "online": {
+          "title": "Online",
+          "type": "boolean"
+        },
+        "watching": {
+          "title": "Watching",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "camera",
+        "location",
+        "online",
+        "watching",
+        "audio",
+        "label"
+      ],
+      "title": "FeedSlice",
+      "type": "object"
+    },
+    "ItemCard": {
+      "description": "An item the player holds.",
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "description"
+      ],
+      "title": "ItemCard",
+      "type": "object"
+    },
+    "JournalEntry": {
+      "description": "Something the player saw, heard or read about happening.",
+      "properties": {
+        "actor_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Actor Ids",
+          "type": "array"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "sight",
+            "feed",
+            "audio",
+            "log",
+            "recording"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "t",
+        "text",
+        "actor_ids",
+        "source"
+      ],
+      "title": "JournalEntry",
+      "type": "object"
+    },
+    "LeverageCard": {
+      "description": "Proof of someone's secret that the player holds and can use as leverage against them.",
+      "properties": {
+        "about_id": {
+          "title": "About Id",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "about_id",
+        "summary"
+      ],
+      "title": "LeverageCard",
+      "type": "object"
+    },
+    "LlamaStatus": {
+      "description": "The status of the llama-server process that runs the packaged local model.",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Error"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model Id"
+        },
+        "status": {
+          "enum": [
+            "missing",
+            "loading",
+            "ready",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "model_id",
+        "error"
+      ],
+      "title": "LlamaStatus",
+      "type": "object"
+    },
+    "LogLine": {
+      "description": "A station log line the player has read, or a time-lapse line describing an event perceived while time passed.",
+      "properties": {
+        "forged_known": {
+          "title": "Forged Known",
+          "type": "boolean"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "door",
+            "camera",
+            "terminal",
+            "radio",
+            "alarm",
+            "environment",
+            "timelapse"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "unreliable": {
+          "default": false,
+          "title": "Unreliable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "t",
+        "text",
+        "source",
+        "forged_known"
+      ],
+      "title": "LogLine",
+      "type": "object"
+    },
+    "MeetingResolutionPayload": {
+      "description": "A meeting's public outcome.",
+      "properties": {
+        "meeting_id": {
+          "title": "Meeting Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "meeting_id",
+        "text"
+      ],
+      "title": "MeetingResolutionPayload",
+      "type": "object"
+    },
+    "MeetingSlice": {
+      "description": "A station meeting as the player sees it.",
+      "properties": {
+        "awaiting_player": {
+          "anyOf": [
+            {
+              "enum": [
+                "nominate",
+                "vote",
+                "address"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Awaiting Player"
+        },
+        "floor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Floor"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "briefing",
+            "called",
+            "boarding"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        },
+        "nominated_by_me": {
+          "title": "Nominated By Me",
+          "type": "boolean"
+        },
+        "nomination": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Nomination"
+            },
+            {
+                                                                                                                      "type": "null"
+            }
+          ]
+        },
+        "passed": {
+          "items": {
+            "$ref": "#/$defs/Nomination"
+          },
+          "title": "Passed",
+          "type": "array"
+        },
+        "phase": {
+          "enum": [
+            "assembling",
+            "open",
+            "nomination",
+            "voting",
+            "resolved",
+            "ended"
+          ],
+          "title": "Phase",
+          "type": "string"
+        },
+        "present": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Present",
+          "type": "array"
+        },
+        "resolution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Resolution"
+        }
+      },
+      "required": [
+        "id",
+        "location",
+        "kind",
+        "phase",
+        "present",
+        "floor",
+        "awaiting_player",
+        "nominated_by_me",
+        "nomination",
+        "passed",
+        "resolution"
+      ],
+      "title": "MeetingSlice",
+      "type": "object"
+    },
+    "MeetingTurnPayload": {
+      "description": "Who has the floor at a meeting.",
+      "properties": {
+        "floor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Floor"
+        },
+        "meeting_id": {
+          "title": "Meeting Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "meeting_id",
+        "floor"
+      ],
+      "title": "MeetingTurnPayload",
+      "type": "object"
+    },
+    "MeetingVotePayload": {
+      "description": "One public vote.",
+      "properties": {
+        "meeting_id": {
+          "title": "Meeting Id",
+          "type": "string"
+        },
+        "voter_id": {
+          "title": "Voter Id",
+          "type": "string"
+        },
+        "yes": {
+          "title": "Yes",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "meeting_id",
+        "voter_id",
+        "yes"
+      ],
+      "title": "MeetingVotePayload",
+      "type": "object"
+    },
+    "Message": {
+      "description": "A terminal message to the player.",
+      "properties": {
+        "from_id": {
+          "title": "From Id",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "read": {
+          "title": "Read",
+          "type": "boolean"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "t",
+        "from_id",
+        "text",
+        "read"
+      ],
+      "title": "Message",
+      "type": "object"
+    },
+    "MessagePayload": {
+      "description": "A single message safe to show the player, sent with `run.failed` or `system.resync`.",
+      "properties": {
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "title": "MessagePayload",
+      "type": "object"
+    },
+    "Nomination": {
+      "description": "A public nomination at a meeting, such as a charge against someone, with its votes.\n\n`threshold` is the number of yes votes needed for it to pass.",
+      "properties": {
+        "charge": {
+          "enum": [
+            "suspect",
+            "guilty",
+            "clear",
+            "no_confidence",
+            "strike_seat"
+          ],
+          "title": "Charge",
+          "type": "string"
+        },
+        "nominator_id": {
+          "title": "Nominator Id",
+          "type": "string"
+        },
+        "nominee_id": {
+          "title": "Nominee Id",
+          "type": "string"
+        },
+        "successor_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Successor Id"
+        },
+        "threshold": {
+          "title": "Threshold",
+          "type": "integer"
+        },
+        "votes_no": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Votes No",
+          "type": "array"
+        },
+        "votes_yes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Votes Yes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "nominator_id",
+        "nominee_id",
+        "charge",
+        "successor_id",
+        "votes_yes",
+        "votes_no",
+        "threshold"
+      ],
+      "title": "Nomination",
+      "type": "object"
+    },
+    "ObjectiveCard": {
+      "description": "One of the player's own objectives, with its status as far as the player can know it.",
+      "properties": {
+        "currently_met": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Currently Met"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "core",
+            "secondary",
+            "situational"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "succeeded",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "kind",
+        "status",
+        "currently_met"
+      ],
+      "title": "ObjectiveCard",
+      "type": "object"
+    },
+    "OverheardLine": {
+      "description": "A line of a conversation between NPCs that the player overheard live, through a hidden bug, or on a recording.",
+      "properties": {
+        "conversation_id": {
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "speaker_id": {
+          "title": "Speaker Id",
+          "type": "string"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "via": {
+          "enum": [
+            "live_audio",
+            "bug",
+            "recording"
+          ],
+          "title": "Via",
+          "type": "string"
+        }
+      },
+      "required": [
+        "conversation_id",
+        "t",
+        "speaker_id",
+        "text",
+        "via"
+      ],
+      "title": "OverheardLine",
+      "type": "object"
+    },
+    "ParamOption": {
+      "description": "One legal value for a parameter, with its display label.",
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ],
+      "title": "ParamOption",
+      "type": "object"
+    },
+    "ParamSpec": {
+      "description": "One input the player must supply for an affordance, with its kind and its legal values or limits.",
+      "properties": {
+        "demand_kinds": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DemandSpec"
+          },
+          "title": "Demand Kinds",
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "id",
+            "id_list",
+            "int",
+            "bool",
+            "text",
+            "choice",
+            "demand"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "max_items": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Items"
+        },
+        "max_length": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Length"
+        },
+        "max_span": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Span"
+        },
+        "max_value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Value"
+        },
+        "min_value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Value"
+        },
+        "name": {
+          "enum": [
+            "target",
+            "item",
+            "record",
+            "location",
+            "container",
+            "door",
+            "cameras",
+            "secret",
+            "leverage",
+            "demand",
+            "charge",
+            "successor",
+            "vote_yes",
+            "minutes",
+            "t_from",
+            "t_to",
+            "text",
+            "choice",
+            "access_tag"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "options": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ParamOption"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+                                                                                                                            "title": "ParamSpec",
+      "type": "object"
+    },
+    "PingPayload": {
+      "description": "Keep-alive message carrying the latest sequence number.",
+      "properties": {
+        "seq": {
+          "title": "Seq",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seq"
+      ],
+      "title": "PingPayload",
+      "type": "object"
+    },
+    "PlayerNotes": {
+      "description": "The player's notes and evidence board. NPCs can never learn what is in them.",
+      "properties": {
+        "board": {
+          "items": {
+            "$ref": "#/$defs/BoardEdge"
+          },
+          "title": "Board",
+          "type": "array"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "board"
+      ],
+      "title": "PlayerNotes",
+      "type": "object"
+    },
+    "PlayerView": {
+      "description": "Everything the player knows, built only from the player's own perception and public facts.",
+      "properties": {
+        "affordances": {
+          "items": {
+            "$ref": "#/$defs/Affordance"
+          },
+          "title": "Affordances",
+          "type": "array"
+        },
+        "alerts": {
+          "items": {
+            "$ref": "#/$defs/Alert"
+          },
+          "title": "Alerts",
+          "type": "array"
+        },
+        "clock": {
+          "$ref": "#/$defs/ClockSlice"
+        },
+        "conversation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConversationSlice"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dossiers": {
+          "items": {
+            "$ref": "#/$defs/Dossier"
+          },
+          "title": "Dossiers",
+          "type": "array"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/EvidenceCard"
+          },
+          "title": "Evidence",
+          "type": "array"
+        },
+        "feeds": {
+          "items": {
+            "$ref": "#/$defs/FeedSlice"
+          },
+          "title": "Feeds",
+          "type": "array"
+        },
+        "journal": {
+          "items": {
+            "$ref": "#/$defs/JournalEntry"
+          },
+          "title": "Journal",
+          "type": "array"
+        },
+        "logs_read": {
+          "items": {
+            "$ref": "#/$defs/LogLine"
+          },
+          "title": "Logs Read",
+          "type": "array"
+        },
+        "me": {
+          "$ref": "#/$defs/SelfSlice"
+        },
+        "meeting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeetingSlice"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "messages": {
+          "items": {
+            "$ref": "#/$defs/Message"
+          },
+          "title": "Messages",
+          "type": "array"
+        },
+        "mode": {
+          "enum": [
+            "generating",
+            "free",
+            "resolving",
+            "in_conversation",
+            "in_meeting",
+            "reacting",
+            "ended"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "notes": {
+          "$ref": "#/$defs/PlayerNotes"
+        },
+        "occupancy": {
+          "items": {
+            "$ref": "#/$defs/Presence"
+          },
+          "title": "Occupancy",
+          "type": "array"
+        },
+        "overheard": {
+          "items": {
+            "$ref": "#/$defs/OverheardLine"
+          },
+          "title": "Overheard",
+          "type": "array"
+        },
+        "protocol": {
+          "title": "Protocol",
+          "type": "integer"
+        },
+        "radio_log": {
+          "items": {
+            "$ref": "#/$defs/RadioLine"
+          },
+          "title": "Radio Log",
+          "type": "array"
+        },
+        "reaction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReactionSlice"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reels": {
+          "items": {
+            "$ref": "#/$defs/ReelStatus"
+          },
+          "title": "Reels",
+          "type": "array"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "seq": {
+          "title": "Seq",
+          "type": "integer"
+        },
+        "signal_log": {
+          "items": {
+            "$ref": "#/$defs/SignalFragment"
+          },
+          "title": "Signal Log",
+          "type": "array"
+        },
+        "station_record": {
+          "$ref": "#/$defs/StationRecord"
+        },
+        "testimony": {
+          "items": {
+            "$ref": "#/$defs/TestimonyEntry"
+          },
+          "title": "Testimony",
+          "type": "array"
+        }
+      },
+      "required": [
+        "protocol",
+        "seq",
+        "run_id",
+        "mode",
+        "clock",
+        "me",
+        "station_record",
+        "reaction",
+        "feeds",
+        "occupancy",
+        "logs_read",
+        "messages",
+        "dossiers",
+        "evidence",
+        "testimony",
+        "journal",
+        "overheard",
+        "radio_log",
+        "signal_log",
+        "reels",
+        "affordances",
+        "conversation",
+        "meeting",
+        "alerts",
+        "notes"
+      ],
+      "title": "PlayerView",
+      "type": "object"
+    },
+    "PlayerViewPatch": {
+      "description": "A partial PlayerView: each part that is set replaces that part in full.\n\n`cleared` lists parts that became empty, and `append` adds entries to the append-only lists.",
+      "properties": {
+        "affordances": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Affordance"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Affordances"
+        },
+        "alerts": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Alert"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Alerts"
+        },
+        "append": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AppendPatch"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "cleared": {
+          "default": [],
+          "items": {
+            "enum": [
+              "reaction",
+              "conversation",
+              "meeting"
+            ],
+            "type": "string"
+          },
+          "title": "Cleared",
+          "type": "array"
+        },
+        "clock": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClockSlice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "conversation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConversationSlice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "dossiers": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Dossier"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dossiers"
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/EvidenceCard"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evidence"
+        },
+        "feeds": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/FeedSlice"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Feeds"
+        },
+        "logs_read": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/LogLine"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Logs Read"
+        },
+        "me": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SelfSlice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "meeting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeetingSlice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "messages": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Message"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Messages"
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "generating",
+                "free",
+                "resolving",
+                "in_conversation",
+                "in_meeting",
+                "reacting",
+                "ended"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mode"
+        },
+                                                                                                                                    "occupancy": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Presence"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Occupancy"
+        },
+        "reaction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReactionSlice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reels": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ReelStatus"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reels"
+        },
+        "station_record": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StationRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "PlayerViewPatch",
+      "type": "object"
+    },
+    "Presence": {
+      "description": "Where the player last perceived someone; `live` is true while that person is in the player's room.",
+      "properties": {
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "channel": {
+          "enum": [
+            "sight",
+            "audio",
+            "feed"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "live": {
+          "title": "Live",
+          "type": "boolean"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        },
+        "spot": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Spot"
+        },
+        "t_seen": {
+          "title": "T Seen",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "actor_id",
+        "location",
+        "spot",
+        "t_seen",
+        "channel",
+        "live"
+      ],
+      "title": "Presence",
+      "type": "object"
+    },
+    "RadioLine": {
+      "description": "A scripted radio reply from outside the station: headquarters or the relief aircraft.",
+      "properties": {
+        "party": {
+          "enum": [
+            "hq",
+            "aircraft"
+          ],
+          "title": "Party",
+          "type": "string"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "t",
+        "party",
+        "text"
+      ],
+      "title": "RadioLine",
+      "type": "object"
+    },
+    "ReactionOption": {
+      "description": "One way to react to an attack, with a word for its odds of success.",
+      "properties": {
+        "choice": {
+          "enum": [
+            "flee",
+            "resist",
+            "call_for_help",
+            "plead"
+          ],
+          "title": "Choice",
+          "type": "string"
+        },
+        "odds": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Odds",
+          "type": "string"
+        }
+      },
+      "required": [
+        "choice",
+        "odds"
+      ],
+      "title": "ReactionOption",
+      "type": "object"
+    },
+    "ReactionSlice": {
+      "description": "An attack on the player waiting for the player's reaction.",
+      "properties": {
+        "action": {
+          "enum": [
+            "kill",
+            "incapacitate",
+            "restrain",
+            "detain"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "attacker_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attacker Id"
+        },
+        "flee_destinations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Flee Destinations",
+          "type": "array"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/ReactionOption"
+          },
+          "title": "Options",
+          "type": "array"
+        }
+      },
+      "required": [
+        "attacker_id",
+        "action",
+        "location",
+        "options",
+        "flee_destinations"
+      ],
+      "title": "ReactionSlice",
+      "type": "object"
+    },
+    "ReelStatus": {
+      "description": "A camera's recording reel: the time span it covers and when it will be overwritten.",
+      "properties": {
+        "camera": {
+          "title": "Camera",
+          "type": "string"
+        },
+        "overwrites_t": {
+          "title": "Overwrites T",
+          "type": "integer"
+        },
+        "t_from": {
+          "title": "T From",
+          "type": "integer"
+        },
+        "t_to": {
+          "title": "T To",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "camera",
+        "t_from",
+        "t_to",
+        "overwrites_t"
+      ],
+      "title": "ReelStatus",
+      "type": "object"
+    },
+    "RunEndedPayload": {
+      "description": "Why and when the run ended.",
+      "properties": {
+        "reason": {
+          "enum": [
+            "deadline",
+            "stranded",
+            "you_died",
+            "player_departed",
+            "decisive_objective",
+            "station_collapse"
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reason",
+        "t"
+      ],
+      "title": "RunEndedPayload",
+      "type": "object"
+    },
+    "RunProgressPayload": {
+      "description": "Scenario generation progress, worded so it reveals nothing about the hidden scenario.",
+      "properties": {
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "phase": {
+          "title": "Phase",
+          "type": "string"
+        }
+      },
+      "required": [
+        "phase",
+        "detail"
+      ],
+      "title": "RunProgressPayload",
+      "type": "object"
+    },
+    "RunReadyPayload": {
+      "description": "The first view of a new run, shown with the opening briefing.",
+      "properties": {
+        "view": {
+          "$ref": "#/$defs/PlayerView"
+        }
+      },
+      "required": [
+        "view"
+      ],
+      "title": "RunReadyPayload",
+      "type": "object"
+    },
+    "SecretCard": {
+      "description": "One of the player's own secrets.",
+      "properties": {
+        "exposed": {
+          "title": "Exposed",
+          "type": "boolean"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "exposed"
+      ],
+      "title": "SecretCard",
+      "type": "object"
+    },
+    "SelfSlice": {
+      "description": "The player's own state: location, inventory, secrets, objectives, abilities and social obligations.",
+      "properties": {
+        "abilities": {
+          "items": {
+            "$ref": "#/$defs/AbilityCard"
+          },
+          "title": "Abilities",
+          "type": "array"
+        },
+        "access": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Access",
+          "type": "array"
+        },
+        "briefing": {
+          "title": "Briefing",
+          "type": "string"
+        },
+        "commitments": {
+          "items": {
+            "$ref": "#/$defs/CommitmentCard"
+          },
+          "title": "Commitments",
+          "type": "array"
+        },
+        "favours_owed_to_me": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Favours Owed To Me",
+          "type": "array"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "impaired": {
+          "title": "Impaired",
+          "type": "boolean"
+        },
+        "inventory": {
+          "items": {
+            "$ref": "#/$defs/ItemCard"
+          },
+          "title": "Inventory",
+          "type": "array"
+        },
+        "leverage": {
+          "items": {
+            "$ref": "#/$defs/LeverageCard"
+          },
+          "title": "Leverage",
+          "type": "array"
+        },
+        "location": {
+          "title": "Location",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "objectives": {
+          "items": {
+            "$ref": "#/$defs/ObjectiveCard"
+          },
+          "title": "Objectives",
+          "type": "array"
+        },
+        "secrets": {
+          "items": {
+            "$ref": "#/$defs/SecretCard"
+          },
+          "title": "Secrets",
+          "type": "array"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "location",
+        "status",
+        "access",
+        "inventory",
+        "secrets",
+        "objectives",
+        "abilities",
+        "leverage",
+        "favours_owed_to_me",
+        "commitments",
+        "impaired",
+        "briefing"
+      ],
+      "title": "SelfSlice",
+      "type": "object"
+    },
+                                                                                                                                        "SignalFragment": {
+      "description": "A transcript fragment of the unexplained outside signal; only in runs whose uncanny element is the signal.",
+      "properties": {
+        "frequency_label": {
+          "title": "Frequency Label",
+          "type": "string"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "t",
+        "text",
+        "frequency_label"
+      ],
+      "title": "SignalFragment",
+      "type": "object"
+    },
+    "StationRecord": {
+      "description": "The public security board: commander, suspicion levels, detainees, aircraft seat manifest and station flags.",
+      "properties": {
+        "commander_id": {
+          "title": "Commander Id",
+          "type": "string"
+        },
+        "detained": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Detained",
+          "type": "array"
+        },
+        "lockdown": {
+          "title": "Lockdown",
+          "type": "boolean"
+        },
+        "manifest": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Manifest",
+          "type": "array"
+        },
+        "martial_law": {
+          "title": "Martial Law",
+          "type": "boolean"
+        },
+        "meeting_cooldown_until": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Meeting Cooldown Until"
+        },
+        "suspicion": {
+          "items": {
+            "$ref": "#/$defs/SuspicionEntry"
+          },
+          "title": "Suspicion",
+          "type": "array"
+        },
+        "veto_used": {
+          "title": "Veto Used",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "commander_id",
+        "suspicion",
+        "detained",
+        "manifest",
+        "lockdown",
+        "martial_law",
+        "meeting_cooldown_until",
+        "veto_used"
+      ],
+      "title": "StationRecord",
+      "type": "object"
+    },
+    "SuspicionEntry": {
+      "description": "One actor's public suspicion level.",
+      "properties": {
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            "clear",
+            "suspect",
+            "guilty"
+          ],
+          "title": "Level",
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor_id",
+        "level"
+      ],
+      "title": "SuspicionEntry",
+      "type": "object"
+    },
+    "SystemStatusPayload": {
+      "description": "Sent when the local model's status changes.",
+      "properties": {
+        "llama": {
+          "$ref": "#/$defs/LlamaStatus"
+        }
+      },
+      "required": [
+        "llama"
+      ],
+      "title": "SystemStatusPayload",
+      "type": "object"
+    },
+    "TestimonyEntry": {
+      "description": "One claim as the player heard it. Never says whether it is true.\n\n`tell` is true when the speaker showed a visible sign of lying, which honest speakers sometimes show too.",
+      "properties": {
+        "about_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "About Ids",
+          "type": "array"
+        },
+        "channel": {
+          "enum": [
+            "in_person",
+            "intercom",
+            "radio",
+            "meeting",
+            "pa",
+            "message",
+            "overheard"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "claim_text": {
+          "title": "Claim Text",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "line": {
+          "title": "Line",
+          "type": "string"
+        },
+        "speaker_id": {
+          "title": "Speaker Id",
+          "type": "string"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        },
+        "tell": {
+          "title": "Tell",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "t",
+        "speaker_id",
+        "channel",
+        "line",
+        "about_ids",
+        "claim_text",
+        "tell"
+      ],
+      "title": "TestimonyEntry",
+      "type": "object"
+    },
+    "ViewDelta": {
+      "description": "A numbered change to the PlayerView; `invalidate` names parts the client should fetch again in full.",
+      "properties": {
+        "invalidate": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Invalidate",
+          "type": "array"
+        },
+        "patch": {
+          "$ref": "#/$defs/PlayerViewPatch"
+        },
+        "seq": {
+          "title": "Seq",
+          "type": "integer"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seq",
+        "t",
+        "patch"
+      ],
+      "title": "ViewDelta",
+      "type": "object"
+    }
+  },
+  "description": "Response of `GET /view?since=`: the envelopes sent after that sequence number.\n\nWhen some of them have left the replay buffer, `gap` is true and the full view is sent instead.",
+  "properties": {
+    "envelopes": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Envelope"
+      },
+      "title": "Envelopes",
+      "type": "array"
+    },
+    "gap": {
+      "title": "Gap",
+      "type": "boolean"
+    },
+    "view": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PlayerView"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "gap"
+  ],
+  "title": "ViewSince",
+  "type": "object"
+                                                                                                                                    }
+    

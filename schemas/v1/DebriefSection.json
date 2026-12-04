@@ -1,0 +1,182 @@
+{
+  "$defs": {
+    "DebriefBlock": {
+      "description": "One block of a debrief section: prose, portraits, a timeline and objective outcomes.",
+      "properties": {
+        "outcome_marks": {
+          "items": {
+            "$ref": "#/$defs/OutcomeMark"
+          },
+          "title": "Outcome Marks",
+          "type": "array"
+        },
+        "portrait_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Portrait Ids",
+          "type": "array"
+        },
+        "prose": {
+          "title": "Prose",
+          "type": "string"
+        },
+        "timeline": {
+          "items": {
+            "$ref": "#/$defs/TimelineEntry"
+          },
+          "title": "Timeline",
+          "type": "array"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "prose",
+        "portrait_ids",
+        "timeline",
+        "outcome_marks"
+      ],
+      "title": "DebriefBlock",
+      "type": "object"
+    },
+    "OutcomeMark": {
+      "description": "An objective and whether it succeeded.",
+      "properties": {
+        "status": {
+          "enum": [
+            "succeeded",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "status"
+      ],
+      "title": "OutcomeMark",
+      "type": "object"
+    },
+    "ShareCard": {
+      "description": "The content of the shareable summary image that the client draws: headline, twists and portraits.",
+      "properties": {
+        "headline": {
+          "title": "Headline",
+          "type": "string"
+        },
+        "portrait_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Portrait Ids",
+          "type": "array"
+        },
+        "twists": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Twists",
+          "type": "array"
+        }
+      },
+      "required": [
+        "headline",
+        "twists",
+        "portrait_ids"
+      ],
+      "title": "ShareCard",
+      "type": "object"
+    },
+    "TimelineEntry": {
+      "description": "One timeline line in a debrief block, with the actors and events it refers to.",
+      "properties": {
+        "actor_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Actor Ids",
+          "type": "array"
+        },
+        "event_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Event Ids",
+          "type": "array"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "t",
+        "text",
+        "actor_ids",
+        "event_ids"
+      ],
+      "title": "TimelineEntry",
+      "type": "object"
+    }
+  },
+  "description": "One debrief section and its blocks.",
+  "properties": {
+    "blocks": {
+      "items": {
+        "$ref": "#/$defs/DebriefBlock"
+      },
+      "title": "Blocks",
+      "type": "array"
+    },
+    "id": {
+      "enum": [
+        "outcome",
+        "night",
+        "anomaly",
+        "personnel",
+        "threads",
+        "you",
+        "missed",
+        "share"
+      ],
+      "title": "Id",
+      "type": "string"
+    },
+    "share": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ShareCard"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "blocks"
+  ],
+  "title": "DebriefSection",
+  "type": "object"
+}
+

@@ -1,0 +1,68 @@
+                                      {
+  "$defs": {
+    "ModelSpec": {
+      "description": "One packaged model from `models/manifest.json`.\n\n`matches` says whether the file on disk has the expected checksum.",
+      "properties": {
+        "filename": {
+          "title": "Filename",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "matches": {
+          "title": "Matches",
+          "type": "boolean"
+        },
+        "min_vram_gb": {
+          "title": "Min Vram Gb",
+          "type": "integer"
+        },
+        "model_id": {
+          "title": "Model Id",
+          "type": "string"
+        },
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "size_bytes": {
+          "title": "Size Bytes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "model_id",
+        "label",
+        "filename",
+        "sha256",
+        "size_bytes",
+        "matches",
+        "min_vram_gb"
+      ],
+      "title": "ModelSpec",
+      "type": "object"
+    }
+  },
+  "description": "Response body of `GET /v1/system/models`: the packaged models and how many bytes of them are on disk.",
+  "properties": {
+    "bytes_on_disk": {
+      "title": "Bytes On Disk",
+      "type": "integer"
+    },
+    "models": {
+      "items": {
+        "$ref": "#/$defs/ModelSpec"
+      },
+      "title": "Models",
+      "type": "array"
+    }
+  },
+  "required": [
+    "models",
+    "bytes_on_disk"
+  ],
+  "title": "ModelInventory",
+  "type": "object"
+}

@@ -1,0 +1,89 @@
+                                                                    {
+  "$defs": {
+    "RunMeta": {
+      "description": "A run's public metadata, with nothing about objectives, secrets or which uncanny element the run uses.\n\n`t` is the current game time in minutes since 00:00 on day 1.",
+      "properties": {
+        "model_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model Label"
+        },
+        "player_name": {
+          "title": "Player Name",
+          "type": "string"
+        },
+        "provider_kind": {
+          "enum": [
+            "none",
+            "remote",
+            "local"
+          ],
+          "title": "Provider Kind",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "generating",
+            "active",
+            "ended",
+            "abandoned",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "t": {
+          "title": "T",
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "seed",
+        "status",
+        "t",
+        "player_name",
+        "updated_at",
+        "provider_kind",
+        "model_label"
+      ],
+      "title": "RunMeta",
+      "type": "object"
+    }
+  },
+  "description": "Response body of `GET /v1/runs`: the run the player can continue, if there is one.",
+  "properties": {
+    "runs": {
+      "items": {
+        "$ref": "#/$defs/RunMeta"
+      },
+      "title": "Runs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "runs"
+  ],
+  "title": "RunList",
+  "type": "object"
+                                                                    }
+    

@@ -1,0 +1,368 @@
+                                      {
+  "$defs": {
+    "Affordance": {
+      "description": "One action the player can take right now.\n\nThe id has no meaning to the client and stays the same for as long as the action remains available.",
+      "properties": {
+        "cost": {
+          "$ref": "#/$defs/CostSpec"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "params": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ParamSpec"
+          },
+          "title": "Params",
+          "type": "array"
+        },
+        "preview": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preview"
+        },
+        "risk": {
+          "default": "none",
+          "enum": [
+            "none",
+            "logged",
+            "restricted",
+            "irreversible"
+          ],
+          "title": "Risk",
+          "type": "string"
+        },
+        "target_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Id"
+        },
+        "verb": {
+          "title": "Verb",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "verb",
+        "label",
+        "cost"
+      ],
+      "title": "Affordance",
+      "type": "object"
+    },
+    "CostSpec": {
+      "description": "The game-time cost of an affordance: a fixed number of minutes, or a formula the client can preview.\n\nThe server recomputes the cost when the command arrives, and its value is the one that counts.",
+      "properties": {
+        "each": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Each"
+        },
+        "minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minutes"
+        },
+        "param": {
+          "anyOf": [
+            {
+              "enum": [
+                "window",
+                "minutes"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Param"
+        },
+        "per_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Per Minutes"
+        }
+      },
+      "title": "CostSpec",
+      "type": "object"
+    },
+    "DemandSpec": {
+      "description": "One kind of demand the player may make, such as handing over an item, and the legal values of each field.",
+      "properties": {
+        "fields": {
+          "items": {
+            "$ref": "#/$defs/ParamSpec"
+          },
+          "title": "Fields",
+          "type": "array"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "fields"
+      ],
+      "title": "DemandSpec",
+      "type": "object"
+    },
+    "ErrorDetail": {
+      "description": "A stable error code and a message safe to show the player.\n\n`affordances` lists the actions available now when the one the player chose is no longer offered.",
+      "properties": {
+        "action_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Action Id"
+        },
+        "affordances": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Affordance"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Affordances"
+        },
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ErrorDetail",
+      "type": "object"
+    },
+    "ParamOption": {
+      "description": "One legal value for a parameter, with its display label.",
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "label"
+      ],
+      "title": "ParamOption",
+      "type": "object"
+    },
+    "ParamSpec": {
+      "description": "One input the player must supply for an affordance, with its kind and its legal values or limits.",
+      "properties": {
+        "demand_kinds": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/DemandSpec"
+          },
+          "title": "Demand Kinds",
+          "type": "array"
+        },
+        "kind": {
+          "enum": [
+            "id",
+            "id_list",
+            "int",
+            "bool",
+            "text",
+            "choice",
+            "demand"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "max_items": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Items"
+        },
+        "max_length": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Length"
+        },
+        "max_span": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Span"
+        },
+        "max_value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Value"
+        },
+        "min_value": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Value"
+        },
+        "name": {
+          "enum": [
+            "target",
+            "item",
+            "record",
+            "location",
+            "container",
+            "door",
+            "cameras",
+            "secret",
+            "leverage",
+            "demand",
+            "charge",
+            "successor",
+            "vote_yes",
+            "minutes",
+            "t_from",
+            "t_to",
+            "text",
+            "choice",
+            "access_tag"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "options": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/ParamOption"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "ParamSpec",
+      "type": "object"
+    }
+  },
+  "description": "The body of every error response.",
+  "properties": {
+    "error": {
+      "$ref": "#/$defs/ErrorDetail"
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "title": "ErrorBody",
+  "type": "object"
+                                      }
+    

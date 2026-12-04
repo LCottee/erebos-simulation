@@ -1,3 +1,964 @@
 {
-
-}
+  "protocol": 1,
+  "seq": 28,
+  "run_id": "run:fixture",
+  "mode": "in_conversation",
+  "clock": {
+    "t": 380,
+    "pending_min": 0,
+    "deadline_t": 1080,
+    "deadline_label": "18:00"
+  },
+  "me": {
+    "id": "char:player",
+    "name": "Ash",
+    "location": "loc:mess",
+    "status": "free",
+    "access": [
+      "cold_store",
+      "crew",
+      "systems"
+    ],
+    "inventory": [
+      {
+        "id": "item:keycard_player",
+        "name": "Your keycard",
+        "kind": "keycard",
+        "description": "A laminated keycard."
+      },
+      {
+        "id": "item:spare_mic",
+        "name": "Spare mic",
+        "kind": "microphone",
+        "description": "A small microphone."
+      }
+    ],
+    "secrets": [
+      {
+        "id": "secret:erased",
+        "text": "You erased about 40 minutes of camera footage last night for a personal reason.",
+        "exposed": false
+      }
+    ],
+    "objectives": [
+      {
+        "id": "obj:ensure_sample_destroyed",
+        "text": "Make sure ERB-7 is destroyed before the aircraft lands.",
+        "kind": "core",
+        "status": "open",
+        "currently_met": null
+      }
+    ],
+    "abilities": [
+      {
+        "id": "signal_ear",
+        "name": "Signal ear",
+        "text": "Only you hear the signal.",
+        "uses_left": null,
+        "unlocked": true
+      },
+      {
+        "id": "bug_room",
+        "name": "Spare mic",
+        "text": "Plant your one spare microphone.",
+        "uses_left": 1,
+        "unlocked": true
+      }
+    ],
+    "leverage": [],
+    "favours_owed_to_me": [],
+    "commitments": [],
+    "impaired": false,
+    "briefing": "Morning report. A research sample is unaccounted for. The relief aircraft lands at 18:00. Find out what happened before it does."
+  },
+  "station_record": {
+    "commander_id": "char:vahl",
+    "suspicion": [
+      {
+        "actor_id": "char:brandt",
+        "level": "clear"
+      },
+      {
+        "actor_id": "char:hale",
+        "level": "clear"
+      },
+      {
+        "actor_id": "char:okafor",
+        "level": "clear"
+      },
+      {
+        "actor_id": "char:player",
+        "level": "clear"
+      },
+      {
+        "actor_id": "char:quinlan",
+        "level": "clear"
+      },
+      {
+        "actor_id": "char:reyes",
+        "level": "clear"
+      },
+      {
+        "actor_id": "char:vahl",
+        "level": "clear"
+      }
+    ],
+    "detained": [],
+    "manifest": [
+      "char:player",
+      "char:vahl",
+      "char:okafor",
+      "char:quinlan",
+      "char:reyes",
+      "char:hale"
+    ],
+    "lockdown": false,
+    "martial_law": false,
+    "meeting_cooldown_until": null,
+    "veto_used": false
+  },
+  "reaction": null,
+  "feeds": [
+    {
+      "camera": "cam:01",
+      "location": "loc:control",
+      "online": true,
+      "watching": false,
+      "audio": false,
+      "label": "CAM-01 CONTROL"
+    },
+    {
+      "camera": "cam:02",
+      "location": "loc:mess",
+      "online": true,
+      "watching": false,
+      "audio": false,
+      "label": "CAM-02 MESS"
+    },
+    {
+      "camera": "cam:03",
+      "location": "loc:corridor_a",
+      "online": true,
+      "watching": false,
+      "audio": false,
+      "label": "CAM-03 CORRIDOR A"
+    },
+    {
+      "camera": "cam:04",
+      "location": "loc:lab_b",
+      "online": true,
+      "watching": false,
+      "audio": false,
+      "label": "CAM-04 LAB B"
+    },
+    {
+      "camera": "cam:05",
+      "location": "loc:cold_store",
+      "online": false,
+      "watching": false,
+      "audio": false,
+      "label": "CAM-05 COLD STORE"
+    },
+    {
+      "camera": "cam:06",
+      "location": "loc:medbay",
+      "online": true,
+      "watching": false,
+      "audio": false,
+      "label": "CAM-06 MEDBAY"
+    },
+    {
+      "camera": "cam:07",
+      "location": "loc:plant",
+      "online": true,
+      "watching": false,
+      "audio": false,
+      "label": "CAM-07 PLANT"
+    },
+    {
+      "camera": "cam:08",
+      "location": "loc:garage",
+      "online": true,
+      "watching": false,
+      "audio": false,
+      "label": "CAM-08 GARAGE"
+    }
+  ],
+  "occupancy": [
+    {
+      "actor_id": "char:brandt",
+      "location": "loc:mess",
+      "spot": null,
+      "t_seen": 380,
+      "channel": "sight",
+      "live": true
+    },
+    {
+      "actor_id": "char:hale",
+      "location": "loc:mess",
+      "spot": null,
+      "t_seen": 380,
+      "channel": "sight",
+      "live": true
+    },
+    {
+      "actor_id": "char:okafor",
+      "location": "loc:mess",
+      "spot": null,
+      "t_seen": 380,
+      "channel": "sight",
+      "live": true
+    },
+    {
+      "actor_id": "char:quinlan",
+      "location": "loc:corridor_a",
+      "spot": null,
+      "t_seen": 380,
+      "channel": "sight",
+      "live": false
+    },
+    {
+      "actor_id": "char:reyes",
+      "location": "loc:mess",
+      "spot": null,
+      "t_seen": 380,
+      "channel": "sight",
+      "live": true
+    },
+    {
+      "actor_id": "char:vahl",
+      "location": "loc:mess",
+      "spot": null,
+      "t_seen": 380,
+      "channel": "sight",
+      "live": true
+    }
+  ],
+  "logs_read": [],
+  "messages": [],
+  "dossiers": [
+    {
+      "actor_id": "char:brandt",
+      "name": "Felix Brandt",
+      "public_role": "Station Medic",
+      "public_bio": "Felix Brandt, Station Medic, 40s. Personnel file on record.",
+      "access_public": [
+        "medical"
+      ]
+    },
+    {
+      "actor_id": "char:hale",
+      "name": "June Hale",
+      "public_role": "Junior Research Tech",
+      "public_bio": "June Hale, Junior Research Tech, 20s. Personnel file on record.",
+      "access_public": [
+        "science",
+        "cold_store"
+      ]
+    },
+    {
+      "actor_id": "char:okafor",
+      "name": "Tomas Okafor",
+      "public_role": "Lead Scientist",
+      "public_bio": "Tomas Okafor, Lead Scientist, 40s. Personnel file on record.",
+      "access_public": [
+        "science",
+        "cold_store"
+      ]
+    },
+    {
+      "actor_id": "char:quinlan",
+      "name": "Mara Quinlan",
+      "public_role": "Security Officer",
+      "public_bio": "Mara Quinlan, Security Officer, 40s. Personnel file on record.",
+      "access_public": [
+        "security"
+      ]
+    },
+    {
+      "actor_id": "char:reyes",
+      "name": "Sol Reyes",
+      "public_role": "Engineer / Mechanic",
+      "public_bio": "Sol Reyes, Engineer / Mechanic, 30s. Personnel file on record.",
+      "access_public": [
+        "engineering"
+      ]
+    },
+    {
+      "actor_id": "char:vahl",
+      "name": "Ingrid Vahl",
+      "public_role": "Station Director",
+      "public_bio": "Ingrid Vahl, Station Director, 50s. Personnel file on record.",
+      "access_public": [
+        "science",
+        "director",
+        "cold_store"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "fact:12",
+      "kind": "item",
+      "title": "Brandt's keycard",
+      "detail": "char:brandt",
+      "t_found": 360,
+      "unreliable": false
+    },
+    {
+      "id": "fact:13",
+      "kind": "item",
+      "title": "Hale's keycard",
+      "detail": "char:hale",
+      "t_found": 360,
+      "unreliable": false
+    },
+    {
+      "id": "fact:14",
+      "kind": "item",
+      "title": "Okafor's keycard",
+      "detail": "char:okafor",
+      "t_found": 360,
+      "unreliable": false
+    },
+    {
+      "id": "fact:15",
+      "kind": "item",
+      "title": "Your keycard",
+      "detail": "char:player",
+      "t_found": 360,
+      "unreliable": false
+    },
+    {
+      "id": "fact:16",
+      "kind": "item",
+      "title": "Quinlan's keycard",
+      "detail": "char:quinlan",
+      "t_found": 360,
+      "unreliable": false
+    },
+    {
+      "id": "fact:17",
+      "kind": "item",
+      "title": "Reyes's keycard",
+      "detail": "char:reyes",
+      "t_found": 360,
+      "unreliable": false
+    },
+    {
+      "id": "fact:18",
+      "kind": "item",
+      "title": "Vahl's keycard",
+      "detail": "char:vahl",
+      "t_found": 360,
+      "unreliable": false
+    }
+  ],
+  "testimony": [],
+  "journal": [
+    {
+      "id": "evt:000042",
+      "t": 365,
+      "text": "Mara Quinlan: move Corridor A",
+      "actor_ids": [
+        "char:quinlan",
+        "loc:corridor_a"
+      ],
+      "source": "sight"
+    },
+    {
+      "id": "evt:000044",
+      "t": 365,
+      "text": "Felix Brandt: steal from June Hale, Hale's keycard",
+      "actor_ids": [
+        "char:brandt",
+        "char:hale",
+        "item:keycard_hale"
+      ],
+      "source": "sight"
+    },
+    {
+      "id": "evt:000046",
+      "t": 365,
+      "text": "June Hale: give Sol Reyes, Work glove",
+      "actor_ids": [
+        "char:hale",
+        "char:reyes",
+        "item:glove_hale"
+      ],
+      "source": "sight"
+    },
+    {
+      "id": "evt:000051",
+      "t": 365,
+      "text": "Ash: converse Felix Brandt",
+      "actor_ids": [
+        "char:player",
+        "char:brandt"
+      ],
+      "source": "sight"
+    },
+    {
+      "id": "evt:000061",
+      "t": 370,
+      "text": "Ash: say Felix Brandt",
+      "actor_ids": [
+        "char:player",
+        "char:brandt"
+      ],
+      "source": "sight"
+    },
+    {
+      "id": "evt:000063",
+      "t": 370,
+      "text": "Felix Brandt: say Ash",
+      "actor_ids": [
+        "char:brandt",
+        "char:player"
+      ],
+      "source": "sight"
+    },
+    {
+      "id": "evt:000072",
+      "t": 375,
+      "text": "Ash: say Felix Brandt",
+      "actor_ids": [
+        "char:player",
+        "char:brandt"
+      ],
+      "source": "sight"
+    },
+    {
+      "id": "evt:000074",
+      "t": 375,
+      "text": "Felix Brandt: say Ash",
+      "actor_ids": [
+        "char:brandt",
+        "char:player"
+      ],
+      "source": "sight"
+    },
+    {
+      "id": "evt:000076",
+      "t": 375,
+      "text": "Ash: end conversation Felix Brandt",
+      "actor_ids": [
+        "char:player",
+        "char:brandt"
+      ],
+      "source": "sight"
+    },
+    {
+      "id": "evt:000081",
+      "t": 380,
+      "text": "Ash: wait",
+      "actor_ids": [
+        "char:player"
+      ],
+      "source": "sight"
+    },
+    {
+      "id": "evt:000086",
+      "t": 380,
+      "text": "Tomas Okafor: converse Ash",
+      "actor_ids": [
+        "char:okafor",
+        "char:player"
+      ],
+      "source": "sight"
+    },
+    {
+      "id": "evt:000088",
+      "t": 380,
+      "text": "June Hale: converse Felix Brandt",
+      "actor_ids": [
+        "char:hale",
+        "char:brandt"
+      ],
+      "source": "sight"
+    }
+  ],
+  "overheard": [],
+  "radio_log": [],
+  "signal_log": [],
+  "reels": [
+    {
+      "camera": "cam:01",
+      "t_from": 0,
+      "t_to": 120,
+      "overwrites_t": 480
+    },
+    {
+      "camera": "cam:01",
+      "t_from": 120,
+      "t_to": 240,
+      "overwrites_t": 600
+    },
+    {
+      "camera": "cam:01",
+      "t_from": 240,
+      "t_to": 360,
+      "overwrites_t": 720
+    },
+    {
+      "camera": "cam:01",
+      "t_from": 360,
+      "t_to": 480,
+      "overwrites_t": 840
+    },
+    {
+      "camera": "cam:02",
+      "t_from": 0,
+      "t_to": 120,
+      "overwrites_t": 480
+    },
+    {
+      "camera": "cam:02",
+      "t_from": 120,
+      "t_to": 240,
+      "overwrites_t": 600
+    },
+    {
+      "camera": "cam:02",
+      "t_from": 240,
+      "t_to": 360,
+      "overwrites_t": 720
+    },
+    {
+      "camera": "cam:02",
+      "t_from": 360,
+      "t_to": 480,
+      "overwrites_t": 840
+    },
+    {
+      "camera": "cam:03",
+      "t_from": 0,
+      "t_to": 120,
+      "overwrites_t": 480
+    },
+    {
+      "camera": "cam:03",
+      "t_from": 120,
+      "t_to": 240,
+      "overwrites_t": 600
+    },
+    {
+      "camera": "cam:03",
+      "t_from": 240,
+      "t_to": 360,
+      "overwrites_t": 720
+    },
+    {
+      "camera": "cam:03",
+      "t_from": 360,
+      "t_to": 480,
+      "overwrites_t": 840
+    },
+    {
+      "camera": "cam:04",
+      "t_from": 0,
+      "t_to": 120,
+      "overwrites_t": 480
+    },
+    {
+      "camera": "cam:04",
+      "t_from": 120,
+      "t_to": 240,
+      "overwrites_t": 600
+    },
+    {
+      "camera": "cam:04",
+      "t_from": 240,
+      "t_to": 360,
+      "overwrites_t": 720
+    },
+    {
+      "camera": "cam:04",
+      "t_from": 360,
+      "t_to": 480,
+      "overwrites_t": 840
+    },
+    {
+      "camera": "cam:05",
+      "t_from": 0,
+      "t_to": 120,
+      "overwrites_t": 480
+    },
+    {
+      "camera": "cam:05",
+      "t_from": 120,
+      "t_to": 240,
+      "overwrites_t": 600
+    },
+    {
+      "camera": "cam:05",
+      "t_from": 240,
+      "t_to": 360,
+      "overwrites_t": 720
+    },
+    {
+      "camera": "cam:05",
+      "t_from": 360,
+      "t_to": 480,
+      "overwrites_t": 840
+    },
+    {
+      "camera": "cam:06",
+      "t_from": 0,
+      "t_to": 120,
+      "overwrites_t": 480
+    },
+    {
+      "camera": "cam:06",
+      "t_from": 120,
+      "t_to": 240,
+      "overwrites_t": 600
+    },
+    {
+      "camera": "cam:06",
+      "t_from": 240,
+      "t_to": 360,
+      "overwrites_t": 720
+    },
+    {
+      "camera": "cam:06",
+      "t_from": 360,
+      "t_to": 480,
+      "overwrites_t": 840
+    },
+    {
+      "camera": "cam:07",
+      "t_from": 0,
+      "t_to": 120,
+      "overwrites_t": 480
+    },
+    {
+      "camera": "cam:07",
+      "t_from": 120,
+      "t_to": 240,
+      "overwrites_t": 600
+    },
+    {
+      "camera": "cam:07",
+      "t_from": 240,
+      "t_to": 360,
+      "overwrites_t": 720
+    },
+    {
+      "camera": "cam:07",
+      "t_from": 360,
+      "t_to": 480,
+      "overwrites_t": 840
+    },
+    {
+      "camera": "cam:08",
+      "t_from": 0,
+      "t_to": 120,
+      "overwrites_t": 480
+    },
+    {
+      "camera": "cam:08",
+      "t_from": 120,
+      "t_to": 240,
+      "overwrites_t": 600
+    },
+    {
+      "camera": "cam:08",
+      "t_from": 240,
+      "t_to": 360,
+      "overwrites_t": 720
+    },
+    {
+      "camera": "cam:08",
+      "t_from": 360,
+      "t_to": 480,
+      "overwrites_t": 840
+    }
+  ],
+  "affordances": [
+    {
+      "id": "aff:43027792b8c9f4e9",
+      "verb": "give",
+      "label": "Give Your keycard to Felix Brandt",
+      "target_id": "char:brandt",
+      "cost": {
+        "minutes": 5,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [],
+      "preview": null,
+      "risk": "logged"
+    },
+    {
+      "id": "aff:9a7c43f026066062",
+      "verb": "give",
+      "label": "Give Your keycard to June Hale",
+      "target_id": "char:hale",
+      "cost": {
+        "minutes": 5,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [],
+      "preview": null,
+      "risk": "logged"
+    },
+    {
+      "id": "aff:2de52ef76a21767b",
+      "verb": "give",
+      "label": "Give Your keycard to Tomas Okafor",
+      "target_id": "char:okafor",
+      "cost": {
+        "minutes": 5,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [],
+      "preview": null,
+      "risk": "logged"
+    },
+    {
+      "id": "aff:35eb88b6b1dd6a47",
+      "verb": "give",
+      "label": "Give Your keycard to Sol Reyes",
+      "target_id": "char:reyes",
+      "cost": {
+        "minutes": 5,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [],
+      "preview": null,
+      "risk": "logged"
+    },
+    {
+      "id": "aff:34dcad93114d7e32",
+      "verb": "give",
+      "label": "Give Your keycard to Ingrid Vahl",
+      "target_id": "char:vahl",
+      "cost": {
+        "minutes": 5,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [],
+      "preview": null,
+      "risk": "logged"
+    },
+    {
+      "id": "aff:f2d16fec912c0d66",
+      "verb": "give",
+      "label": "Give Spare mic to Felix Brandt",
+      "target_id": "char:brandt",
+      "cost": {
+        "minutes": 5,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [],
+      "preview": null,
+      "risk": "logged"
+    },
+    {
+      "id": "aff:44451c7604206948",
+      "verb": "give",
+      "label": "Give Spare mic to June Hale",
+      "target_id": "char:hale",
+      "cost": {
+        "minutes": 5,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [],
+      "preview": null,
+      "risk": "logged"
+    },
+    {
+      "id": "aff:540129b2cc6771dd",
+      "verb": "give",
+      "label": "Give Spare mic to Tomas Okafor",
+      "target_id": "char:okafor",
+      "cost": {
+        "minutes": 5,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [],
+      "preview": null,
+      "risk": "logged"
+    },
+    {
+      "id": "aff:55553edd9954078a",
+      "verb": "give",
+      "label": "Give Spare mic to Sol Reyes",
+      "target_id": "char:reyes",
+      "cost": {
+        "minutes": 5,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [],
+      "preview": null,
+      "risk": "logged"
+    },
+    {
+      "id": "aff:78a1cee88de87a5d",
+      "verb": "give",
+      "label": "Give Spare mic to Ingrid Vahl",
+      "target_id": "char:vahl",
+      "cost": {
+        "minutes": 5,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [],
+      "preview": null,
+      "risk": "logged"
+    },
+    {
+      "id": "aff:519eaee711344ef1",
+      "verb": "present_evidence",
+      "label": "Show Your keycard",
+      "target_id": "item:keycard_player",
+      "cost": {
+        "minutes": 5,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [],
+      "preview": null,
+      "risk": "logged"
+    },
+    {
+      "id": "aff:7b52c265e52e1bd4",
+      "verb": "present_evidence",
+      "label": "Show Spare mic",
+      "target_id": "item:spare_mic",
+      "cost": {
+        "minutes": 5,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [],
+      "preview": null,
+      "risk": "logged"
+    },
+    {
+      "id": "aff:2f94e38faafdeb7b",
+      "verb": "say",
+      "label": "Say something",
+      "target_id": null,
+      "cost": {
+        "minutes": 5,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [
+        {
+          "name": "text",
+          "kind": "text",
+          "options": [],
+          "demand_kinds": [],
+          "max_span": null,
+          "min_value": null,
+          "max_value": null,
+          "max_length": 400,
+          "max_items": null,
+          "required": true
+        }
+      ],
+      "preview": null,
+      "risk": "none"
+    },
+    {
+      "id": "aff:9ae67ca358fdab94",
+      "verb": "end_conversation",
+      "label": "End the conversation",
+      "target_id": null,
+      "cost": {
+        "minutes": 0,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [],
+      "preview": null,
+      "risk": "none"
+    },
+    {
+      "id": "aff:5efca78ba16064ee",
+      "verb": "clarify",
+      "label": "That is not what I meant (…)",
+      "target_id": null,
+      "cost": {
+        "minutes": 0,
+        "per_minutes": null,
+        "param": null,
+        "each": null
+      },
+      "params": [
+        {
+          "name": "choice",
+          "kind": "choice",
+          "options": [
+            {
+              "value": "0",
+              "label": "0"
+            },
+            {
+              "value": "1",
+              "label": "1"
+            },
+            {
+              "value": "2",
+              "label": "2"
+            },
+            {
+              "value": "3",
+              "label": "3"
+            }
+          ],
+          "demand_kinds": [],
+          "max_span": null,
+          "min_value": null,
+          "max_value": null,
+          "max_length": null,
+          "max_items": null,
+          "required": true
+        }
+      ],
+      "preview": null,
+      "risk": "none"
+    }
+  ],
+    "conversation": {
+    "id": "conv:2",
+    "channel": "in_person",
+    "partner_id": "char:okafor",
+    "partner_name": "Tomas Okafor",
+    "show_portrait": true,
+    "lines": [],
+    "input_max_chars": 400,
+    "partner_patience": "patient"
+  },
+  "meeting": null,
+  "alerts": [],
+  "notes": {
+    "text": "",
+    "board": []
+  }
+  }

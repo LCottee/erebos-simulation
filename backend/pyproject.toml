@@ -1,0 +1,150 @@
+[project]
+name = "hidden-agenda"
+version = "0.1.0"
+description = "Authoritative simulation backend for Hidden Agenda"
+requires-python = ">=3.12"
+
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "pydantic>=2.8",
+  "pydantic-settings>=2.4",
+  "sqlalchemy>=2.0",
+  "alembic>=1.13",
+  "pyyaml>=6.0",
+  "numpy>=2.0",
+  "httpx>=0.27",
+]
+
+[dependency-groups]
+dev = [
+  "ruff>=0.6",
+  "mypy>=1.11",
+  "pytest>=8.0",
+  "import-linter>=2.0",
+  "types-PyYAML>=6.0",
+  "pyinstaller>=6.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+[tool.hatch.build.targets.wheel]
+packages = ["hidden_agenda"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "UP", "B", "A", "SIM", "RET", "ARG", "PTH", "C90",
+          "D", "ANN", "PL", "TID", "ERA", "T20", "RUF"]
+preview = true
+explicit-preview-rules = true
+extend-select = [
+  "PLC0415",   # import-outside-top-level
+  "PLC2701",   # import-private-name
+  "PLR1702",   # too-many-nested-blocks (preview; enforces max-nested-blocks below)
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-nested-blocks = 3
+max-branches = 10
+max-statements = 40
+max-returns = 5
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"dataclasses".msg = "Use a pydantic BaseModel."
+"typing.TypedDict".msg = "Use a pydantic BaseModel."
+"typing.NamedTuple".msg = "Use a pydantic BaseModel."
+"collections.namedtuple".msg = "Use a pydantic BaseModel."
+"random".msg = "Use the named numpy Generator from RunContext (docs/02 §7)."
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "ANN", "PLR2004", "PLC2701"]
+"hidden_agenda/tools/play.py" = ["T20"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+packages = ["hidden_agenda"]
+python_version = "3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["live: needs a real model; excluded by default"]
+addopts = "-m 'not live'"
+
+[tool.importlinter]
+root_package = "hidden_agenda"
+
+[[tool.importlinter.contracts]]
+name = "agents and director never see the simulation"
+type = "forbidden"
+source_modules = ["hidden_agenda.agents", "hidden_agenda.director"]
+forbidden_modules = ["hidden_agenda.sim"]
+
+[[tool.importlinter.contracts]]
+name = "core imports nothing from the package"
+type = "forbidden"
+source_modules = ["hidden_agenda.core"]
+forbidden_modules = [
+  "hidden_agenda.api", "hidden_agenda.sim", "hidden_agenda.epistemics", "hidden_agenda.social",
+  "hidden_agenda.agents", "hidden_agenda.runtime", "hidden_agenda.objectives", "hidden_agenda.scenario",
+  "hidden_agenda.director", "hidden_agenda.debrief", "hidden_agenda.llm", "hidden_agenda.persistence",
+  "hidden_agenda.content_schemas", "hidden_agenda.tools",
+]
+
+[[tool.importlinter.contracts]]
+name = "rules, perception, epistemics and objectives never call the model or the API"
+type = "forbidden"
+source_modules = [
+  "hidden_agenda.sim.rules", "hidden_agenda.sim.perception", "hidden_agenda.epistemics",
+  "hidden_agenda.objectives",
+]
+forbidden_modules = ["hidden_agenda.llm", "hidden_agenda.api"]
+
+[[tool.importlinter.contracts]]
+name = "epistemics stays below the simulation"
+type = "forbidden"
+source_modules = ["hidden_agenda.epistemics", "hidden_agenda.content_schemas"]
+forbidden_modules = [
+  "hidden_agenda.sim", "hidden_agenda.social", "hidden_agenda.objectives", "hidden_agenda.agents",
+  "hidden_agenda.llm", "hidden_agenda.api", "hidden_agenda.runtime",
+]
+
+[[tool.importlinter.contracts]]
+name = "sim never reaches up"
+type = "forbidden"
+source_modules = ["hidden_agenda.sim"]
+forbidden_modules = [
+  "hidden_agenda.social", "hidden_agenda.objectives", "hidden_agenda.agents", "hidden_agenda.llm",
+  "hidden_agenda.api", "hidden_agenda.debrief", "hidden_agenda.director", "hidden_agenda.runtime",
+]
+
+[[tool.importlinter.contracts]]
+name = "llm is a leaf"
+type = "forbidden"
+source_modules = ["hidden_agenda.llm"]
+forbidden_modules = [
+  "hidden_agenda.sim", "hidden_agenda.epistemics", "hidden_agenda.social", "hidden_agenda.objectives",
+  "hidden_agenda.agents", "hidden_agenda.runtime", "hidden_agenda.api",
+]
+
+[[tool.importlinter.contracts]]
+name = "player routes reach generation and the debrief only through runtime"
+type = "forbidden"
+source_modules = ["hidden_agenda.api.routes.player"]
+forbidden_modules = ["hidden_agenda.scenario", "hidden_agenda.debrief"]
+allow_indirect_imports = true

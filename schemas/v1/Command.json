@@ -1,0 +1,388 @@
+{
+  "$defs": {
+    "CommandParams": {
+      "additionalProperties": false,
+      "description": "The values the player supplies for an affordance's parameters.\n\nEach field name matches a `ParamSpec.name`; fields the affordance does not ask for stay empty.",
+      "properties": {
+        "cameras": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cameras",
+          "type": "array"
+        },
+        "charge": {
+          "anyOf": [
+            {
+              "enum": [
+                "suspect",
+                "guilty",
+                "clear",
+                "no_confidence",
+                "strike_seat"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Charge"
+        },
+        "choice": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Choice"
+        },
+        "container": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Container"
+        },
+        "demand": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DemandDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "door": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Door"
+        },
+        "item": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item"
+        },
+        "leverage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Leverage"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Location"
+        },
+        "minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minutes"
+        },
+        "record": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Record"
+        },
+        "secret": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Secret"
+        },
+        "successor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Successor"
+        },
+        "t_from": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T From"
+        },
+        "t_to": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T To"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "vote_yes": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vote Yes"
+        }
+      },
+      "title": "CommandParams",
+      "type": "object"
+    },
+    "DemandDto": {
+      "description": "A demand as the client sends it: what the player asks another character to do in a deal or a threat.\n\nSame fields as `Demand` in docs/04.",
+      "properties": {
+        "access_tag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Access Tag"
+        },
+        "charge": {
+          "anyOf": [
+            {
+              "enum": [
+                "suspect",
+                "guilty",
+                "clear",
+                "no_confidence",
+                "strike_seat"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Charge"
+        },
+        "door": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Door"
+        },
+        "item": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Item"
+        },
+        "kind": {
+          "title": "Kind",
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Location"
+        },
+        "secret": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Secret"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        },
+        "vote_yes": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Vote Yes"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "DemandDto",
+      "type": "object"
+    }
+  },
+  "description": "A player command: the id of an affordance the server offered, plus the chosen parameters.\n\nResending a command with the same `client_cmd_id` never runs it twice.",
+  "properties": {
+    "affordance_id": {
+      "title": "Affordance Id",
+      "type": "string"
+    },
+    "client_cmd_id": {
+      "title": "Client Cmd Id",
+      "type": "string"
+    },
+    "params": {
+      "$ref": "#/$defs/CommandParams",
+      "default": {
+        "cameras": [],
+        "charge": null,
+        "choice": null,
+        "container": null,
+        "demand": null,
+        "door": null,
+        "item": null,
+        "leverage": null,
+        "location": null,
+        "minutes": null,
+        "record": null,
+        "secret": null,
+        "successor": null,
+        "t_from": null,
+        "t_to": null,
+        "target": null,
+        "text": null,
+        "vote_yes": null
+      }
+    }
+  },
+  "required": [
+    "client_cmd_id",
+    "affordance_id"
+  ],
+  "title": "Command",
+  "type": "object"
+}
+

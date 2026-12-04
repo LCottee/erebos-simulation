@@ -1,0 +1,44 @@
+                                      {
+  "$defs": {
+    "BoardEdge": {
+      "description": "A string on the player's evidence board, connecting the entries `a` and `b`.",
+      "properties": {
+        "a": {
+          "title": "A",
+          "type": "string"
+        },
+        "b": {
+          "title": "B",
+          "type": "string"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "title": "BoardEdge",
+      "type": "object"
+    }
+  },
+  "description": "The player's notes and evidence board. NPCs can never learn what is in them.",
+  "properties": {
+    "board": {
+      "items": {
+        "$ref": "#/$defs/BoardEdge"
+      },
+      "title": "Board",
+      "type": "array"
+    },
+    "text": {
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "text",
+    "board"
+  ],
+  "title": "PlayerNotes",
+  "type": "object"
+}
+    

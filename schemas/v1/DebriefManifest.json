@@ -1,0 +1,64 @@
+{
+  "$defs": {
+    "DebriefSectionRef": {
+      "description": "A section listed in the debrief manifest; `ready` is false while its prose is still being written.",
+      "properties": {
+        "id": {
+          "enum": [
+            "outcome",
+            "night",
+            "anomaly",
+            "personnel",
+            "threads",
+            "you",
+            "missed",
+            "share"
+          ],
+          "title": "Id",
+          "type": "string"
+        },
+        "ready": {
+          "title": "Ready",
+          "type": "boolean"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "ready"
+      ],
+      "title": "DebriefSectionRef",
+      "type": "object"
+    }
+  },
+  "description": "The debrief's table of contents: a headline and the list of sections.",
+  "properties": {
+    "headline": {
+      "title": "Headline",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/DebriefSectionRef"
+      },
+      "title": "Sections",
+      "type": "array"
+    }
+  },
+  "required": [
+    "run_id",
+    "headline",
+    "sections"
+  ],
+  "title": "DebriefManifest",
+  "type": "object"
+}
+

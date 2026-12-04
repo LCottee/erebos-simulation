@@ -1,0 +1,34 @@
+{
+  "description": "Request body of `POST /v1/runs`, which starts a new run.",
+  "properties": {
+    "abandon_active": {
+      "default": false,
+      "title": "Abandon Active",
+      "type": "boolean"
+    },
+    "player_name": {
+      "maxLength": 24,
+      "minLength": 1,
+      "title": "Player Name",
+      "type": "string"
+    },
+    "seed": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Seed"
+    }
+  },
+  "required": [
+    "player_name"
+  ],
+  "title": "CreateRun",
+  "type": "object"
+}
+

@@ -1,0 +1,67 @@
+                                                                    {
+  "description": "Request body of `PUT /v1/system/provider`. The API key can be set here but is never sent back.",
+  "properties": {
+    "api_key": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Api Key"
+    },
+    "kind": {
+      "enum": [
+        "local",
+        "remote"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "local_model_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Local Model Id"
+    },
+    "remote_base_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Remote Base Url"
+    },
+    "remote_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Remote Model"
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "title": "ProviderUpdate",
+  "type": "object"
+                                                                    }
+    

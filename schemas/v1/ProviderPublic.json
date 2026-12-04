@@ -1,0 +1,60 @@
+                                                                    {
+  "description": "The active LLM provider as the client may see it.\n\n`key_saved` says whether an API key is stored; the key itself is never sent.",
+  "properties": {
+    "key_saved": {
+      "title": "Key Saved",
+      "type": "boolean"
+    },
+    "kind": {
+      "enum": [
+        "local",
+        "remote"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "local_model_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Local Model Id"
+    },
+    "remote_base_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Remote Base Url"
+    },
+    "remote_model": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Remote Model"
+    }
+  },
+  "required": [
+    "kind",
+    "local_model_id",
+    "remote_base_url",
+    "remote_model",
+    "key_saved"
+  ],
+  "title": "ProviderPublic",
+  "type": "object"
+                                                                    }
+    

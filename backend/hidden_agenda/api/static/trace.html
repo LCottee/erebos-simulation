@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hidden Agenda — trace</title>
+<style>
+  body { font: 13px/1.4 ui-monospace, Menlo, monospace; background: #101410; color: #b8f0b8; margin: 0; padding: 12px 18px; }
+  h1 { font-size: 16px; margin: 0 0 8px; }
+  h2 { font-size: 14px; margin: 18px 0 6px; border-bottom: 1px solid #2c4a2c; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border: 1px solid #2c4a2c; padding: 3px 6px; vertical-align: top; text-align: left; }
+  th { background: #182418; }
+  details { margin: 4px 0; }
+  summary { cursor: pointer; }
+  pre { white-space: pre-wrap; margin: 4px 0; color: #d8f8d8; }
+  .muted { color: #6a8a6a; }
+  #error { color: #ff8080; }
+  button { font: inherit; background: #182418; color: inherit; border: 1px solid #2c4a2c; padding: 2px 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Trace <span id="run" class="muted"></span> <button id="refresh">refresh</button></h1>
+<div id="error"></div>
+<h2>Truth</h2>
+<div id="truth" class="muted">Loading…</div>
+<h2>Actors</h2>
+<div id="actors"></div>
+<h2>LLM calls</h2>
+<div id="calls"></div>
+<script>
+"use strict";
+const query = new URLSearchParams(location.search);
+const runId = query.get("run_id") || "";
+const token = query.get("token") || "";
+
+function element(tag, text, attrs) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  for (const [key, value] of Object.entries(attrs || {})) node.setAttribute(key, value);
+  return node;
+}
+
+function folded(title, value) {
+  const box = element("details");
+  box.append(element("summary", title), element("pre", JSON.stringify(value, null, 2)));
+  return box;
+}
+
+function clock(t) {
+  const h = String(Math.floor(t / 60) % 24).padStart(2, "0");
+  return h + ":" + String(t % 60).padStart(2, "0");
+}
+
+async function get(path) {
+  const reply = await fetch(path + "?token=" + encodeURIComponent(token));
+  if (!reply.ok) throw new Error(path + " → " + reply.status);
+  return reply.json();
+}
+
+function showTruth(dump) {
+  const box = document.getElementById("truth");
+  box.className = "";
+  box.replaceChildren();
+  const world = dump.world;
+  const table = element("table");
+  table.append(element("tr"));
+  table.lastChild.append(element("th", "actor"), element("th", "location"), element("th", "status"), element("th", "suspicion"));
+  for (const actor of Object.values(world.actors).sort((a, b) => a.id.localeCompare(b.id))) {
+    const row = element("tr");
+    row.append(element("td", actor.name + " (" + actor.id + ")"), element("td", actor.location), element("td", actor.status), element("td", actor.suspicion));
+    table.append(row);
+  }
+  box.append(element("div", "t = " + clock(world.t) + "   deadline " + clock(world.deadline_t)), table);
+  if (dump.truth) {
+    box.append(folded("roles, secrets, evidence, night", dump.truth));
+  }
+  box.append(folded("world (full)", world));
+  return Object.keys(world.actors).sort();
+}
+
+async function showActors(ids) {
+  const box = document.getElementById("actors");
+  box.replaceChildren();
+  for (const id of ids) {
+    const mind = await get("/v1/dev/runs/" + runId + "/actors/" + encodeURIComponent(id));
+    const intention = mind.intention ? mind.intention.text || JSON.stringify(mind.intention) : "none";
+    const beliefs = mind.beliefs.slice().sort((a, b) => b.confidence - a.confidence);
+    const section = element("details");
+    section.append(element("summary", id + " — intention: " + intention + " — " + beliefs.length + " beliefs"));
+    section.append(folded("beliefs", beliefs), folded("relationships", mind.relationships), folded("knowledge", mind.knowledge));
+    box.append(section);
+  }
+}
+
+function showCalls(records) {
+  const box = document.getElementById("calls");
+  box.replaceChildren();
+  if (!records.length) {
+    box.append(element("div", "No calls recorded.", { class: "muted" }));
+    return;
+  }
+  for (const record of records.slice().reverse()) {
+    const title = record.profile + " · " + (record.actor || "-") + " · t " + clock(record.t)
+      + " · " + record.latency_ms + " ms" + (record.fallback ? " · FALLBACK " + record.fallback : "");
+    box.append(folded(title, record));
+  }
+}
+
+async function refresh() {
+  document.getElementById("error").textContent = "";
+  document.getElementById("run").textContent = runId || "(add ?run_id=…&token=… to the URL)";
+  if (!runId) return;
+  try {
+    const ids = showTruth(await get("/v1/dev/runs/" + runId + "/truth"));
+    await showActors(ids);
+    showCalls(await get("/v1/dev/runs/" + runId + "/llm"));
+  } catch (err) {
+    document.getElementById("error").textContent = String(err);
+  }
+}
+
+document.getElementById("refresh").addEventListener("click", refresh);
+refresh();
+</script>
+</body>
+</html>
+
