@@ -16,7 +16,7 @@ jobs:
       - run: uv python install 3.12
       - run: uv sync --group dev
       - name: ruff format
-        run: uv run ruff format --checkout
+        run: uv run ruff format --check
       - name: ruff lint
         run: uv run ruff check .
       - name: mypy
