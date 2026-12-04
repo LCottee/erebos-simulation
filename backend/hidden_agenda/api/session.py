@@ -567,6 +567,7 @@ class RunSession:
         if (outcome.end or interruptions) and ctx.state.world.conversation is not None:
             self.end_conversation(partner)
 
+
     def stream_meeting(self, first_new_event: int) -> None:
         """Sends the current meeting's public votes and outcome, and tells the client when the player has the floor.
 
@@ -585,4 +586,169 @@ class RunSession:
                 self.emit("meeting.resolution", MeetingResolutionPayload(meeting_id=meeting.id, text=event.text or ""))
         paused = ctx.state.world.paused_tick
         if paused is not None and paused.reason == "meeting_turn":
-            s
+            self.emit("meeting.turn", MeetingTurnPayload(meeting_id=meeting.id, floor=ctx.player_id))
+
+    def release(self, first_new_event: int) -> None:
+        """Streams new events to the client, or holds them back while a conversation is open.
+
+        Held events are sent together with the next batch once the conversation has closed.
+
+        Args:
+            first_new_event: Index in the event log of the first event not streamed yet.
+        """
+        ctx = self.run_context()
+        if ctx.state.world.conversation is not None:
+            self.held_from = first_new_event if self.held_from is None else self.held_from
+            return
+        self.stream_timelapse(first_new_event if self.held_from is None else self.held_from)
+        self.held_from = None
+
+    def stream_timelapse(self, first_new_event: int) -> None:
+        """Sends the events the player newly perceived as `timelapse.line` messages (docs/08 §8).
+
+        Then sends what those events produce: camera-feed animation cues, alerts, radio replies
+        and overheard NPC conversation lines.
+
+        Args:
+            first_new_event: Index in the event log of the first event to send.
+        """
+        ctx = self.run_context()
+        events = ctx.events[first_new_event:]
+        new_event_ids = {e.id for e in events}
+        for entry in journal(ctx):
+            if entry.id in new_event_ids:
+                self.emit("timelapse.line", LogLine(id=entry.id, t=entry.t, text=entry.text, source="timelapse", forged_known=False))
+        for cue in feed_cues(ctx, events):
+            self.emit("feed.cue", cue)
+        for alert in new_alerts(ctx, events):
+            self.emit("alert", alert)
+        for reply in radio_replies(events):
+            self.emit("radio.reply", reply)
+        for line in overheard(ctx, events):
+            self.emit("overheard.line", line)
+
+
+class RunManager:
+    """Owns the sessions loaded in this process and allows only one run in progress at a time (D-17)."""
+
+    def __init__(self, content: ContentBundle, data_dir: Path | None, protocol: ProtocolSettings, gateway: Gateway | None) -> None:
+        """Creates the manager.
+
+        Args:
+            content: The loaded game content.
+            data_dir: Folder for run databases; None keeps every run in memory only.
+            protocol: Protocol limits passed to each session.
+            gateway: The LLM gateway, or None for rule-based NPCs.
+        """
+        self.content = content
+        self.data_dir = data_dir
+        self.protocol = protocol
+        self.gateway = gateway
+        self.provider = RunProvider()
+        self.sessions: dict[str, RunSession] = {}
+
+    def active(self) -> RunSession | None:
+        """Returns the loaded run that is generating or in progress, if any."""
+        return next((s for s in self.sessions.values() if s.status in {"generating", "active"}), None)
+
+    def stored_active(self) -> RunMeta | None:
+        """Returns a run saved as in progress in `data_dir` but not loaded, such as one left behind by a restart."""
+        if self.data_dir is None or not self.data_dir.exists():
+            return None
+        for path in sorted(self.data_dir.glob("*.sqlite")):
+            run_id = f"run:{path.stem}"
+            meta = open_store(path).read_meta()
+            if run_id not in self.sessions and meta.get(STATUS_KEY) == "active":
+                return RunMeta(
+                    run_id=run_id, seed=int(meta[SEED_KEY]), status="active", t=int(meta[T_KEY]),
+                    player_name=meta[NAME_KEY], updated_at=datetime.fromisoformat(meta[UPDATED_KEY]),
+                    provider_kind=RunProvider.model_validate({"kind": meta[PROVIDER_KEY]}).kind,
+                    model_label=meta[MODEL_KEY] or None,
+                )  # fmt: skip
+        return None
+
+    def resumable(self) -> RunMeta | None:
+        """Returns the one run the continue screen offers (D-17): the loaded run in progress, else one saved on disk."""
+        loaded = self.active()
+        return loaded.meta() if loaded is not None else self.stored_active()
+
+    def path_for(self, run_id: str) -> Path | None:
+        """Returns the run's SQLite file path, creating the data folder if needed (docs/08 §5).
+
+        The file is named after the run id without its `run:` prefix. Returns None when there is no data folder.
+        """
+        if self.data_dir is None:
+            return None
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        return self.data_dir / f"{run_id.split(':', 1)[1]}.sqlite"
+
+    def get(self, run_id: str) -> RunSession:
+        """Returns the loaded session for a run id such as `run:18f3a2c4e1`.
+
+        Raises:
+            ApiError: `not_found` if no loaded run has that id.
+        """
+        session = self.sessions.get(run_id)
+        if session is None:
+            raise ApiError(404, "not_found", "Not found.")
+        return session
+
+    def create(self, seed: int | None, player_name: str, abandon_active: bool) -> RunSession:
+        """Creates a new run and starts generating its scenario in the background.
+
+        A run already in progress, loaded or saved on disk, is set to `abandoned` when
+        `abandon_active` is true.
+
+        Args:
+            seed: Scenario seed; None picks a random one.
+            player_name: The name the player chose.
+            abandon_active: Whether to abandon a run already in progress.
+
+        Raises:
+            ApiError: `run_active` if a run is in progress and `abandon_active` is false.
+        """
+        loaded_run, saved_run = self.active(), self.stored_active()
+        if (loaded_run is not None or saved_run is not None) and not abandon_active:
+            raise ApiError(CONFLICT, "run_active", "A run is already in progress.")
+        if loaded_run is not None:
+            loaded_run.status = "abandoned"
+            loaded_run.save()
+        saved_path = self.path_for(saved_run.run_id) if saved_run is not None else None
+        if saved_path is not None:
+            open_store(saved_path).write_meta({STATUS_KEY: "abandoned"})
+        run_id = f"run:{int(time.time() * 1000):x}{secrets.token_hex(5)}"
+        run_seed = seed if seed is not None else secrets.randbits(SEED_BITS)
+        session = RunSession(run_id, run_seed, player_name, self.protocol, self.gateway, self.provider)
+        self.sessions[run_id] = session
+        session.task = asyncio.create_task(session.generate(self.content, self.path_for(run_id)))
+        return session
+
+    def resume(self, run_id: str) -> RunSession:
+        """Returns the loaded session for the run, or loads the run from its latest snapshot on disk.
+
+        Raises:
+            ApiError: `not_found` if there is no such run, or `run_incompatible` if it was saved by
+                a different version of the game.
+        """
+        if run_id in self.sessions:
+            return self.sessions[run_id]
+        path = self.path_for(run_id)
+        if path is None or not path.exists():
+            raise ApiError(404, "not_found", "Not found.")
+        store = open_store(path)
+        try:
+            ctx = resume_run(self.content, store)
+        except ValueError as error:
+            raise ApiError(CONFLICT, "run_incompatible", "This run was saved by a different version.") from error
+        player_name = ctx.state.world.actors[ctx.player_id].name
+        meta = store.read_meta()
+        played_with = RunProvider.model_validate(
+            {"kind": meta.get(PROVIDER_KEY, "none"), "model_label": meta.get(MODEL_KEY) or None}
+        )
+        session = RunSession(run_id, ctx.seed, player_name, self.protocol, self.gateway, played_with)
+        session.ctx, session.store, session.status = ctx, store, "ended" if ctx.runtime.ended else "active"
+        session.seq = store.event_count()
+        session.last_view = session.view()
+        self.sessions[run_id] = session
+        return session
+            
