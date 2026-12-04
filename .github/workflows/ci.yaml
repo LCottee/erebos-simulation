@@ -12,7 +12,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/steup-uv@3
+      - uses: astral-sh/setup-uv@3
       - run: uv python install 3.12
       - run: uv sync --group dev
       - name: ruff format
