@@ -18,3 +18,7 @@ client/[Uu]ser[Ss]ettings/
 
 # Model weights are packages at build time, not committed
 models/*.gguf
+
+# PyInstaller output (tools/packaging)
+/dist/
+/build/
