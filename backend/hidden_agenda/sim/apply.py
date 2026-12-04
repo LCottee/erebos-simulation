@@ -25,18 +25,19 @@ from hidden_agenda.epistemics.models import (
 )
 from hidden_agenda.sim.models import (
     AbilityGranted,
-    ActorEscaped,
     AbilityStateSet,
     AbilityUnlocked,
     AbilityUsed,
     ActorAccess,
     ActorActivity,
+    ActorEscaped,
     ActorExposure,
     ActorImpaired,
     ActorMoved,
     ActorStatusChanged,
     ActorStress,
     ActorSuspicion,
+    AvoidSet,
     CameraBroken,
     CameraOnline,
     ChannelsSet,
@@ -44,16 +45,10 @@ from hidden_agenda.sim.models import (
     CommandChanged,
     CommitmentChanged,
     ConversationChanged,
-    AvoidSet,
     ConversationProseSet,
     ConversationRecorded,
     CooldownSet,
     DeckChanged,
-    RadioReceived,
-    SignalReceived,
-    RadioUsed,
-    PickFailed,
-    WarningRecorded,
     DirectorChanged,
     DoorLocked,
     DoorPicked,
@@ -77,14 +72,19 @@ from hidden_agenda.sim.models import (
     ObjectiveAdded,
     ObjectiveChanged,
     OrderIssued,
+    PickFailed,
+    RadioReceived,
+    RadioUsed,
     ReactionChanged,
     RecordingAdded,
     RunState,
     SearchMemoSet,
     SecretAssigned,
     SecretExposed,
+    SignalReceived,
     StateChange,
     TickPaused,
+    WarningRecorded,
     World,
 )
 
@@ -422,7 +422,9 @@ def _apply_run(world: World, change: RunChange) -> None:
             world.avoiding[change.actor] = change.until_t
         case ConversationProseSet():
             world.conversation_records = [
-                record.model_copy(update={"prose": change.prose}) if record.id == change.record_id else record
+                record.model_copy(update={"prose": change.prose})
+                if record.id == change.record_id
+                else record
                 for record in world.conversation_records
             ]
         case _:
@@ -452,7 +454,8 @@ def _apply_bookkeeping(world: World, change: RunChange) -> None:
         case SearchMemoSet():
             memo = change.memo
             kept = [
-                existing for existing in world.searched
+                existing
+                for existing in world.searched
                 if (existing.searcher, existing.item) != (memo.searcher, memo.item)
             ]
             world.searched = [*kept, memo]
@@ -488,7 +491,11 @@ def apply_mind_change(minds: Minds, change: StateChange) -> None:
             minds.assertions.append(change.assertion)
             minds.told.setdefault(change.assertion.speaker, []).extend(change.told_entries)
         case MemoryAdded():
-            kept = [memory for memory in minds.memories.get(change.actor, []) if memory.id not in change.forget]
+            kept = [
+                memory
+                for memory in minds.memories.get(change.actor, [])
+                if memory.id not in change.forget
+            ]
             minds.memories[change.actor] = [*kept, change.memory]
         case _:
             _apply_social(minds, change)
@@ -525,10 +532,11 @@ def _apply_relationship(minds: Minds, change: RelationshipDelta | RelationshipLa
     relationship = minds.relationships.setdefault(change.a, {}).setdefault(change.b, Relationship())
     if isinstance(change, RelationshipLabel):
         relationship.labels = (
-            relationship.labels | {change.label} if change.present else relationship.labels - {change.label}
+            relationship.labels | {change.label}
+            if change.present
+            else relationship.labels - {change.label}
         )
         return
     lowest = -1.0 if change.dim == "affinity" else 0.0
     value = getattr(relationship, change.dim) + change.delta
     setattr(relationship, change.dim, min(1.0, max(lowest, value)))
-    

@@ -10,4 +10,3 @@ from tests.builders import content
 def bundle() -> ContentBundle:
     """Provides the real content bundle loaded from `content/`."""
     return content()
-      

@@ -89,7 +89,10 @@ class Synthetic:
         npcs = npc_ids(world)
         synthetic_id = npcs[int(rng.integers(len(npcs)))]
         aware = rng.random() < tuning.anomaly.synthetic_aware_p
-        return AnomalyTruth(id=self.id, details={"exists": "true", "actor": synthetic_id, "aware": str(aware).lower()})
+        return AnomalyTruth(
+            id=self.id,
+            details={"exists": "true", "actor": synthetic_id, "aware": str(aware).lower()},
+        )
 
     def tick(self, ctx: RuleContext, truth: AnomalyTruth) -> list[Event]:
         """Returns a feed glitch on the cameras in the synthetic's room if a brownout began during the last tick."""
@@ -100,11 +103,21 @@ class Synthetic:
         brownout_start_t = restore_t - rules.brownout_min
         actor = world.actors[synthetic_id]
         cameras = sorted(
-            c.id for c in world.cameras.values() if c.location == actor.location and camera_effectively_online(world, c.id)
+            c.id
+            for c in world.cameras.values()
+            if c.location == actor.location and camera_effectively_online(world, c.id)
         )
-        if not world.t - rules.tick_min <= brownout_start_t < world.t or actor.status in GONE_STATUSES or not cameras:
+        if (
+            not world.t - rules.tick_min <= brownout_start_t < world.t
+            or actor.status in GONE_STATUSES
+            or not cameras
+        ):
             return []
-        return [Event(id=PENDING_EVENT, t=world.t, type=GLITCH_EVENT, actor=synthetic_id, targets=cameras)]
+        return [
+            Event(
+                id=PENDING_EVENT, t=world.t, type=GLITCH_EVENT, actor=synthetic_id, targets=cameras
+            )
+        ]
 
 
 @register_anomaly("sample")
@@ -150,7 +163,9 @@ def shifted(traits: Traits, levels: int, tuning: Tuning) -> Traits:
     anomaly = tuning.anomaly
     return traits.model_copy(
         update={
-            "volatility": min(1.0, max(0.0, traits.volatility + levels * anomaly.exposure_volatility)),
+            "volatility": min(
+                1.0, max(0.0, traits.volatility + levels * anomaly.exposure_volatility)
+            ),
             "empathy": min(1.0, max(0.0, traits.empathy + levels * anomaly.exposure_empathy)),
         }
     )
@@ -169,9 +184,15 @@ def exposure_events(ctx: RuleContext, actor: Actor, loose: list[str]) -> list[Ev
     level, minutes = actor.exposure_level, actor.exposure_minutes
     if level == 0 and any(world.items[i].holder == actor.id for i in loose):
         level = 1
-    elif 0 < level < anomaly.exposure_max_level and any(item_location(world, i) == actor.location for i in loose):
+    elif 0 < level < anomaly.exposure_max_level and any(
+        item_location(world, i) == actor.location for i in loose
+    ):
         minutes += tick
-        level, minutes = (level + 1, minutes - anomaly.exposure_room_min) if minutes >= anomaly.exposure_room_min else (level, minutes)
+        level, minutes = (
+            (level + 1, minutes - anomaly.exposure_room_min)
+            if minutes >= anomaly.exposure_room_min
+            else (level, minutes)
+        )
     gained = level - actor.exposure_level
     changes: list[StateChange] = []
     if (level, minutes) != (actor.exposure_level, actor.exposure_minutes):
@@ -210,17 +231,26 @@ class Signal:
         if schedule is None:
             return []
         heard = sorted(
-            a.id for a in world.actors.values() if a.status not in GONE_STATUSES and has_ability(world, a.id, schedule.heard_with)
+            a.id
+            for a in world.actors.values()
+            if a.status not in GONE_STATUSES and has_ability(world, a.id, schedule.heard_with)
         )
         return [
             Event(
-                id=PENDING_EVENT, t=world.t, type=SIGNAL_EVENT,
-                changes=[SignalReceived(entry=SignalEntry(
-                    t=world.t, text=transmission.lines[truth.details["origin"]],
-                    frequency_label=schedule.frequency_label, heard_by=heard,
-                ))],
+                id=PENDING_EVENT,
+                t=world.t,
+                type=SIGNAL_EVENT,
+                changes=[
+                    SignalReceived(
+                        entry=SignalEntry(
+                            t=world.t,
+                            text=transmission.lines[truth.details["origin"]],
+                            frequency_label=schedule.frequency_label,
+                            heard_by=heard,
+                        )
+                    )
+                ],
             )  # fmt: skip
             for transmission in schedule.transmissions
             if world.t - tick < clock_minutes(transmission.at) <= world.t
         ]
-  

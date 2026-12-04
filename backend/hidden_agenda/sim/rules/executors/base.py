@@ -23,4 +23,3 @@ def register_executor(name: str) -> Callable[[ExecutorFn], ExecutorFn]:
         return executor
 
     return wrap
-  

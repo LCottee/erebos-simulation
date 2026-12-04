@@ -35,7 +35,9 @@ def chosen_option(decision: StrategicDecision, shown: list[ActionOption]) -> Act
     return shown[index] if index < len(shown) else None
 
 
-def known_proposition(ref: PropositionRef | None, known_ids: set[str], predicates: set[str]) -> Proposition | None:
+def known_proposition(
+    ref: PropositionRef | None, known_ids: set[str], predicates: set[str]
+) -> Proposition | None:
     """Converts a statement written by the model into a `Proposition`, if the NPC could have meant it.
 
     Returns None when there is no statement, or it names an entity the NPC does not know or a
@@ -89,4 +91,3 @@ def to_proposal(
         causes=[],
         source="strategic",
     )
-        

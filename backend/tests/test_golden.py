@@ -110,4 +110,3 @@ def test_log_does_not_depend_on_hash_seed() -> None:
         hashes.add(completed.stdout.strip())
 
     assert hashes == {log_hash(run_to_end())}
-    

@@ -16,7 +16,6 @@ from hidden_agenda.content_schemas.models import CheckSpec
 from hidden_agenda.core.models import KnownWorld, Proposal, Relationship
 from hidden_agenda.sim.demands import demand_fits
 from hidden_agenda.sim.derived import (
-    owed_favour,
     bugs_in,
     cell_door,
     door_between,
@@ -25,6 +24,7 @@ from hidden_agenda.sim.derived import (
     guard_of,
     inventory,
     meeting_present,
+    owed_favour,
 )
 from hidden_agenda.sim.models import AbilityState, RuleContext
 from hidden_agenda.sim.rules.common import resolve_token
@@ -160,7 +160,9 @@ def in_conversation(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bo
     """Checks that the actor is part of the player's open conversation, as the player or the partner."""
     del spec
     conversation = ctx.world.conversation
-    player = next((actor.id for actor in ctx.world.actors.values() if actor.controller == "human"), None)
+    player = next(
+        (actor.id for actor in ctx.world.actors.values() if actor.controller == "human"), None
+    )
     return conversation is not None and proposal.actor in {conversation.partner, player}
 
 
@@ -184,7 +186,9 @@ def door_state(
     return reading is None or reading == spec.value
 
 
-def way_passable(ctx: RuleContext, actor_id: str, destination: str, known: KnownWorld | None) -> bool:
+def way_passable(
+    ctx: RuleContext, actor_id: str, destination: str, known: KnownWorld | None
+) -> bool:
     """Returns whether the actor can move from its current room into an adjacent `destination` room.
 
     From a KnownWorld, a door counts as passable unless the actor last saw it locked and lacks its tag.
@@ -201,9 +205,7 @@ def way_passable(ctx: RuleContext, actor_id: str, destination: str, known: Known
 
 
 @register_check("any_of", hidden=True)
-def any_of(
-    ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None
-) -> bool:
+def any_of(ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None) -> bool:
     """Checks that at least one of the nested checks in `any_of` passes."""
     return any(run_check(ctx, proposal, nested, known) for nested in spec.any_of)
 
@@ -229,7 +231,10 @@ def evidence_names_target(ctx: RuleContext, evidence: str, target: str | None) -
         return any(prop.value == target for prop in world.items[evidence].properties)
     props = [line.prop for line in world.logs if line.id == evidence]
     fact_ids = [
-        fact_id for recording in world.recordings if recording.event_id == evidence for fact_id in recording.facts
+        fact_id
+        for recording in world.recordings
+        if recording.event_id == evidence
+        for fact_id in recording.facts
     ]
     if evidence in minds.facts:
         fact_ids.append(evidence)
@@ -284,7 +289,9 @@ def skill_at_least(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> boo
 def has_tag_item(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
     """Checks that the actor carries an intact item with the tag."""
     world = ctx.world
-    return any(spec.tag in world.items[item_id].tags for item_id in inventory(world, proposal.actor))
+    return any(
+        spec.tag in world.items[item_id].tags for item_id in inventory(world, proposal.actor)
+    )
 
 
 @register_check("target_holds", hidden=True)
@@ -420,7 +427,6 @@ def commander_unable(
     )
     return status in CANNOT_ACT_STATUSES
 
-    
 
 @register_check("is_backed_successor")
 def is_backed_successor(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
@@ -483,7 +489,12 @@ def nomination_valid(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> b
     meeting = ctx.world.meeting
     params = proposal.params
     target = resolve_token(spec.target, proposal) or ""
-    if target not in ctx.world.actors or meeting is None or proposal.actor in meeting.nominated_by or target in meeting.nominated:
+    if (
+        target not in ctx.world.actors
+        or meeting is None
+        or proposal.actor in meeting.nominated_by
+        or target in meeting.nominated
+    ):
         return False
     if len(meeting.passed) >= ctx.tuning.meeting.max_nominations:
         return False
@@ -514,7 +525,9 @@ def meeting_adjournable(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -
     """Checks that the meeting has been open for at least `meeting.min_adjourn_min` minutes."""
     del proposal, spec
     meeting = ctx.world.meeting
-    return meeting is not None and ctx.world.t - meeting.opens_t >= ctx.tuning.meeting.min_adjourn_min
+    return (
+        meeting is not None and ctx.world.t - meeting.opens_t >= ctx.tuning.meeting.min_adjourn_min
+    )
 
 
 @register_check("veto_target")
@@ -554,7 +567,9 @@ def no_cooldown(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
     """Checks that the actor is not on cooldown after a failed attack on the target (docs/04 §16)."""
     target = resolve_token(spec.target, proposal)
     return not any(
-        cooldown.attacker == proposal.actor and cooldown.target == target and cooldown.until_t > ctx.world.t
+        cooldown.attacker == proposal.actor
+        and cooldown.target == target
+        and cooldown.until_t > ctx.world.t
         for cooldown in ctx.world.attack_cooldowns
     )
 
@@ -628,7 +643,7 @@ def lethal_gate_failures(ctx: RuleContext, actor_id: str, target_id: str) -> lis
     if not (volatile or ruthless):
         failed.append("trait")
     return failed
-    
+
 
 @register_check("lethal_gates")
 def lethal_gates(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
@@ -651,7 +666,9 @@ def player_warned(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool
         return True
     if world.t < ctx.tuning.storyteller.no_attack_before_t:
         return False
-    enforcing_verdict = proposal.def_id in MEETING_VERDICT_ACTIONS and world.actors[target].suspicion == "guilty"
+    enforcing_verdict = (
+        proposal.def_id in MEETING_VERDICT_ACTIONS and world.actors[target].suspicion == "guilty"
+    )
     warning_valid_min = ctx.tuning.storyteller.warning_valid_min
     return enforcing_verdict or any(
         warning.attacker == proposal.actor and world.t - warning.t <= warning_valid_min
@@ -674,7 +691,10 @@ def has_means(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
 
 def weapon_kind_of(tags: set[str]) -> str | None:
     """Returns the weapon kind from an item's `means:<kind>` tag (e.g. `sedative`), or None if it is not a weapon."""
-    return next((tag.removeprefix(MEANS_PREFIX) for tag in sorted(tags) if tag.startswith(MEANS_PREFIX)), None)
+    return next(
+        (tag.removeprefix(MEANS_PREFIX) for tag in sorted(tags) if tag.startswith(MEANS_PREFIX)),
+        None,
+    )
 
 
 @register_check("restrain_allowed")
@@ -690,7 +710,9 @@ def restrain_allowed(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> b
     if SECURITY_TAG in actor.access or world.actors[target].status == "incapacitated":
         return True
     return any(
-        other.status == "free" and other.location == actor.location and other.id not in {actor.id, target}
+        other.status == "free"
+        and other.location == actor.location
+        and other.id not in {actor.id, target}
         for other in world.actors.values()
     )
 
@@ -728,7 +750,12 @@ def leverage_on(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
     """Checks that the leverage card in the `leverage` parameter is the actor's, unspent, and about the target."""
     card = ctx.world.leverage.get(proposal.params.leverage or "")
     target = resolve_token(spec.target, proposal)
-    return card is not None and card.holder == proposal.actor and not card.spent and card.about == target
+    return (
+        card is not None
+        and card.holder == proposal.actor
+        and not card.spent
+        and card.about == target
+    )
 
 
 @register_check("owes_favour")
@@ -749,7 +776,9 @@ def item_tagged(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
 def item_held_by(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
     """Checks that the optional `item` parameter, if set, is held by the target."""
     item_id = proposal.params.item
-    return item_id is None or ctx.world.items[item_id].holder == resolve_token(spec.target, proposal)
+    return item_id is None or ctx.world.items[item_id].holder == resolve_token(
+        spec.target, proposal
+    )
 
 
 @register_check("camera_broken_here")
@@ -835,4 +864,3 @@ def container_access(
         return True
     required = container.required_access
     return required is None or required in world.actors[proposal.actor].access
-    

@@ -101,4 +101,3 @@ def test_a_source_checkout_has_no_packaged_llama() -> None:
     """Run from source, the app root is the repository (it has `content/`) and there is no packaged llama-server."""
     assert (app_root() / "content").is_dir()
     assert packaged_llama() is None
-    

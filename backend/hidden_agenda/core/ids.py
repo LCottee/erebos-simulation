@@ -60,4 +60,3 @@ AnyId = Annotated[str, StringConstraints(pattern=ID_PATTERN)]
 
 HolderId = ActorId | LocationId | ContainerId
 IdSet = Annotated[set[str], PlainSerializer(sorted, return_type=list[str])]
-    

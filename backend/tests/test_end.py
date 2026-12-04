@@ -167,4 +167,3 @@ def test_seated_crew_walk_to_the_airstrip_before_the_landing() -> None:
         asyncio.run(advance(ctx, 5, wait))
 
     assert world.actors["char:okafor"].location == AIRSTRIP
-    

@@ -14,4 +14,3 @@ class ObjectiveOutcome(BaseModel):
     objective_id: ObjectiveId
     status: Literal["succeeded", "failed"]
     ends_run: bool
-        

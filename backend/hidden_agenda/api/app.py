@@ -17,7 +17,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import HTTPConnection
 
 from hidden_agenda.api import dev
-from hidden_agenda.api.credentials import load_saved, public_provider, run_provider, with_saved_provider
+from hidden_agenda.api.credentials import (
+    load_saved,
+    public_provider,
+    run_provider,
+    with_saved_provider,
+)
 from hidden_agenda.api.dto.errors import ErrorBody, ErrorDetail
 from hidden_agenda.api.dto.shared import Affordance
 from hidden_agenda.api.dto.system import Health, LlamaStatus
@@ -42,14 +47,21 @@ BEARER = "bearer "
 DEV_PREFIX = "/v1/dev/"
 QUERY_TOKEN = "token"
 LlamaState = Literal["missing", "loading", "ready", "error"]
-LLAMA_STATUSES: dict[str, LlamaState] = {"missing": "missing", "loading": "loading", "ready": "ready", "error": "error"}
+LLAMA_STATUSES: dict[str, LlamaState] = {
+    "missing": "missing",
+    "loading": "loading",
+    "ready": "ready",
+    "error": "error",
+}
 
 
 class AuthError(Exception):
     """Raised when a request has no bearer token or the wrong one."""
 
 
-def error_response(status: int, code: str, message: str, affordances: list[Affordance] | None = None) -> JSONResponse:
+def error_response(
+    status: int, code: str, message: str, affordances: list[Affordance] | None = None
+) -> JSONResponse:
     """Returns a JSON error response with the shared error body."""
     body = ErrorBody(error=ErrorDetail(code=code, message=message, affordances=affordances))
     return JSONResponse(status_code=status, content=body.model_dump(mode="json"))
@@ -84,18 +96,28 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
 
     def on_status(status: str, detail: str | None) -> None:
         model_id = app.state.llama.model_id
-        app.state.llama = LlamaStatus(status=LLAMA_STATUSES.get(status, "error"), model_id=model_id, error=detail)
+        app.state.llama = LlamaStatus(
+            status=LLAMA_STATUSES.get(status, "error"), model_id=model_id, error=detail
+        )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         async with httpx.AsyncClient(timeout=None, transport=transport) as client:
             saved = load_saved(settings.data_dir)
-            active_settings = with_saved_provider(settings, saved) if saved is not None else settings
+            active_settings = (
+                with_saved_provider(settings, saved) if saved is not None else settings
+            )
             setup = build_llm(active_settings, content, client, on_status)
             app.state.http, app.state.active, app.state.llm = client, active_settings, setup
             app.state.provider = public_provider(active_settings)
-            app.state.llama = LlamaStatus(status=LLAMA_STATUSES.get(setup.status, "error"), model_id=setup.model_id, error=setup.error)
-            app.state.manager = RunManager(content, settings.data_dir, settings.protocol, setup.gateway)
+            app.state.llama = LlamaStatus(
+                status=LLAMA_STATUSES.get(setup.status, "error"),
+                model_id=setup.model_id,
+                error=setup.error,
+            )
+            app.state.manager = RunManager(
+                content, settings.data_dir, settings.protocol, setup.gateway
+            )
             app.state.manager.provider = run_provider(active_settings)
             if setup.server is not None:
                 try:
@@ -110,7 +132,12 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
             if app.state.llm.server is not None:
                 await app.state.llm.server.stop()
 
-    app = FastAPI(title="Hidden Agenda", version=VERSION, dependencies=[Depends(require_token)], lifespan=lifespan)
+    app = FastAPI(
+        title="Hidden Agenda",
+        version=VERSION,
+        dependencies=[Depends(require_token)],
+        lifespan=lifespan,
+    )
     app.state.settings = settings
     app.state.content = content
     app.state.on_status = on_status
@@ -124,7 +151,9 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
     ) -> Response:
         client_protocol = request.headers.get(PROTOCOL_HEADER)
         if client_protocol is not None and client_protocol != str(PROTOCOL):
-            return error_response(CONFLICT, "protocol_mismatch", "This client speaks a different protocol version.")
+            return error_response(
+                CONFLICT, "protocol_mismatch", "This client speaks a different protocol version."
+            )
         if not app.state.ready and request.url.path != HEALTH_PATH:
             return error_response(UNAVAILABLE, "starting", "The station is starting up.")
         return await call_next(request)
@@ -153,7 +182,12 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
     @app.get(HEALTH_PATH)
     async def health() -> Health:
         llama: LlamaStatus = app.state.llama
-        return Health(protocol=PROTOCOL, status="ready" if app.state.ready else "starting", version=VERSION, llama=llama)
+        return Health(
+            protocol=PROTOCOL,
+            status="ready" if app.state.ready else "starting",
+            version=VERSION,
+            llama=llama,
+        )
 
     app.include_router(player.router)
     app.include_router(debrief.router)
@@ -161,4 +195,3 @@ def create_app(settings: Settings, transport: httpx.AsyncBaseTransport | None = 
     if settings.dev:
         app.include_router(dev.router)
     return app
-  

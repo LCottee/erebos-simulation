@@ -17,4 +17,3 @@ def hard_blocked(text: str, rules: list[ModerationRule]) -> str | None:
         if re.search(rule.pattern, text, flags=re.IGNORECASE | re.DOTALL):
             return rule.id
     return None
-        

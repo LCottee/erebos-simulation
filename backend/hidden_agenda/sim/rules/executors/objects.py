@@ -19,7 +19,9 @@ def contest(ctx: RuleContext, actor_score: int, opposing_score: int) -> bool:
     Even scores win half the time; each point of difference shifts the chance by
     `rolls.contest_per_point` (docs/04 §16).
     """
-    return ctx.rolls.chance("contest", 0.5 + ctx.tuning.rolls.contest_per_point * (actor_score - opposing_score))
+    return ctx.rolls.chance(
+        "contest", 0.5 + ctx.tuning.rolls.contest_per_point * (actor_score - opposing_score)
+    )
 
 
 def pick_chance(ctx: RuleContext, actor_id: str, door_id: str) -> float:
@@ -74,4 +76,3 @@ def steal_from(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[E
     trace = EffectSpec(effect="trace_roll", item="$item", chance=STEAL_TRACE)
     changes = move_item(ctx, proposal, take, pending) + trace_roll(ctx, proposal, trace, pending)
     return [make_event(ctx, proposal, changes, targets)]
-  

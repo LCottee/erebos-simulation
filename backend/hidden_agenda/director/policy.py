@@ -10,9 +10,9 @@ after the tick to apply every other rule. Rule labels such as "S1" and "rule 2" 
 import numpy as np
 
 from hidden_agenda.content_schemas.models import DeckCard, StorytellerTuning, Tuning
-from hidden_agenda.director.deck import card_span, choose_cards, trigger_holds
-from hidden_agenda.director.models import DirectorInputs, Directive, PendingInfo, StoryMetrics
 from hidden_agenda.core.models import UtilityTerm
+from hidden_agenda.director.deck import card_span, choose_cards, trigger_holds
+from hidden_agenda.director.models import Directive, DirectorInputs, PendingInfo, StoryMetrics
 
 HOUR_MIN = 60
 TROUBLE = {"suspect", "guilty"}
@@ -31,7 +31,11 @@ def channels_now(inputs: DirectorInputs) -> set[str]:
 
 
 def hold_one(
-    pending: PendingInfo, inputs: DirectorInputs, started: int, tuning: StorytellerTuning, rng: np.random.Generator
+    pending: PendingInfo,
+    inputs: DirectorInputs,
+    started: int,
+    tuning: StorytellerTuning,
+    rng: np.random.Generator,
 ) -> bool:
     """Decides whether to hold back one NPC's dramatic action until the player can witness it (S1).
 
@@ -43,7 +47,11 @@ def hold_one(
     Args:
         started: Number of new holds already started this tick, counted towards the hourly cap.
     """
-    if not pending.dramatic or pending.proposal.actor == inputs.player or pending.location in channels_now(inputs):
+    if (
+        not pending.dramatic
+        or pending.proposal.actor == inputs.player
+        or pending.location in channels_now(inputs)
+    ):
         return False
     if pending.holds_used:
         return pending.holds_used < tuning.max_hold_ticks
@@ -51,18 +59,24 @@ def hold_one(
     return recent < tuning.s1_holds_per_hour and float(rng.random()) >= tuning.s1_skip_p
 
 
-def pre_resolution(inputs: DirectorInputs, tuning: StorytellerTuning, rng: np.random.Generator) -> list[Directive]:
+def pre_resolution(
+    inputs: DirectorInputs, tuning: StorytellerTuning, rng: np.random.Generator
+) -> list[Directive]:
     """Returns a `hold_action` directive for each dramatic NPC proposal the player cannot see this tick (S1)."""
     directives: list[Directive] = []
     for pending in inputs.pending:
         started = sum(1 for d in directives if d.reason == NEW_HOLD)
         if hold_one(pending, inputs, started, tuning, rng):
             reason = "held again" if pending.holds_used else NEW_HOLD
-            directives.append(Directive(kind="hold_action", actor=pending.proposal.actor, reason=reason))
+            directives.append(
+                Directive(kind="hold_action", actor=pending.proposal.actor, reason=reason)
+            )
     return directives
 
 
-def gravity(metrics: StoryMetrics, inputs: DirectorInputs, tuning: StorytellerTuning) -> list[Directive]:
+def gravity(
+    metrics: StoryMetrics, inputs: DirectorInputs, tuning: StorytellerTuning
+) -> list[Directive]:
     """Draws NPCs towards the player when the player has gone too long without contact (rule 1, "player gravity").
 
     Every NPC with an open objective gets a temporary utility bonus on options that target or visit
@@ -72,11 +86,17 @@ def gravity(metrics: StoryMetrics, inputs: DirectorInputs, tuning: StorytellerTu
     only for NPCs who have warned the player.
     """
     active = {term.actor for term in inputs.state.terms if term.term.applies_to == "targets_player"}
-    with_player = {actor for actor, room in inputs.npc_locations.items() if room == inputs.player_location}
+    with_player = {
+        actor for actor, room in inputs.npc_locations.items() if room == inputs.player_location
+    }
     seat_rank = {actor: rank for rank, actor in enumerate(inputs.seat_order)}
     ranked = sorted(
         (actor for actor in inputs.npcs_with_objectives if actor not in with_player),
-        key=lambda actor: (-metrics.spotlight_debt.get(actor, 0), seat_rank.get(actor, len(seat_rank)), actor),
+        key=lambda actor: (
+            -metrics.spotlight_debt.get(actor, 0),
+            seat_rank.get(actor, len(seat_rank)),
+            actor,
+        ),
     )
     high = set(ranked[: tuning.gravity_max_npcs])
     directives: list[Directive] = []
@@ -90,12 +110,24 @@ def gravity(metrics: StoryMetrics, inputs: DirectorInputs, tuning: StorytellerTu
             UtilityTerm(applies_to="visits_player", bonus=bonus, aggression=warned),
         ]
         until = inputs.t + tuning.gravity_term_min
-        directives.append(Directive(kind="utility_terms", actor=actor, terms=terms, until_t=until, reason="player contact gap"))
+        directives.append(
+            Directive(
+                kind="utility_terms",
+                actor=actor,
+                terms=terms,
+                until_t=until,
+                reason="player contact gap",
+            )
+        )
     return directives
 
 
 def opportunity(
-    metrics: StoryMetrics, inputs: DirectorInputs, cards: dict[str, DeckCard], tuning: Tuning, rng: np.random.Generator
+    metrics: StoryMetrics,
+    inputs: DirectorInputs,
+    cards: dict[str, DeckCard],
+    tuning: Tuning,
+    rng: np.random.Generator,
 ) -> list[Directive]:
     """Deals the stagnating player one opportunity card, such as a dropped keycard (rule 2).
 
@@ -112,7 +144,9 @@ def opportunity(
     for card_id in inputs.eligible_cards:
         card = cards[card_id]
         start, end = card_span(card, inputs.deadline_t, tuning)
-        live = start <= inputs.t <= end and (card.trigger is None or trigger_holds(card.trigger, metrics))
+        live = start <= inputs.t <= end and (
+            card.trigger is None or trigger_holds(card.trigger, metrics)
+        )
         if card.audience == "player" and card_id not in dealt and live:
             eligible.append(card_id)
     if not eligible:
@@ -138,11 +172,19 @@ def act_push(inputs: DirectorInputs, tuning: StorytellerTuning) -> list[Directiv
     until = inputs.t + tuning.act_term_min
     term = UtilityTerm(applies_to="meets_act_target", bonus=tuning.act_bonus)
     directives = [
-        Directive(kind="utility_terms", actor=actor, terms=[term], until_t=until, reason="act target unmet")
+        Directive(
+            kind="utility_terms",
+            actor=actor,
+            terms=[term],
+            until_t=until,
+            reason="act target unmet",
+        )
         for actor in sorted(counts)
     ]
     seat_rank = {actor: rank for rank, actor in enumerate(inputs.seat_order)}
-    best = min(counts, key=lambda actor: (-counts[actor], seat_rank.get(actor, len(seat_rank)), actor))
+    best = min(
+        counts, key=lambda actor: (-counts[actor], seat_rank.get(actor, len(seat_rank)), actor)
+    )
     return [*directives, Directive(kind="prioritise", actor=best, reason="act target unmet")]
 
 
@@ -165,7 +207,12 @@ def live_goals(inputs: DirectorInputs, tuning: StorytellerTuning) -> list[Direct
         templates = inputs.npc_templates.get(actor, [])
         if templates:
             directives.append(
-                Directive(kind="deal_situational_objective", actor=actor, template_id=templates[0], reason="adrift")
+                Directive(
+                    kind="deal_situational_objective",
+                    actor=actor,
+                    template_id=templates[0],
+                    reason="adrift",
+                )
             )
     return directives
 
@@ -190,7 +237,13 @@ def post_tick(
 
 
 def strategic_job_priority(
-    urgent: bool, followup: bool, debt: int, salience: float, targets_player: bool, watched: bool, tuning: StorytellerTuning
+    urgent: bool,
+    followup: bool,
+    debt: int,
+    salience: float,
+    targets_player: bool,
+    watched: bool,
+    tuning: StorytellerTuning,
 ) -> float:
     """Scores an NPC's queued strategic (LLM) thinking job for when the budget cannot run them all (S11).
 

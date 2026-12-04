@@ -129,7 +129,9 @@ def parse_output[T: BaseModel](
         value = output.model_validate_json(text)
     except ValidationError as err:
         shown = err.errors()[:MAX_ERRORS_SHOWN]
-        return None, "; ".join(f"{'.'.join(map(str, error['loc']))}: {error['msg']}" for error in shown)
+        return None, "; ".join(
+            f"{'.'.join(map(str, error['loc']))}: {error['msg']}" for error in shown
+        )
     problem = check(value) if check is not None else None
     return (None, problem) if problem else (value, None)
 
@@ -303,4 +305,3 @@ class Gateway:
                 committed=not request.speculative,
             )
         )
-        

@@ -58,7 +58,9 @@ def override_voters(ctx: RunContext) -> list[str]:
     ]
 
 
-async def ask_vote(ctx: RunContext, gateway: Gateway, voter: str, nomination: Nomination) -> VoteOverride:
+async def ask_vote(
+    ctx: RunContext, gateway: Gateway, voter: str, nomination: Nomination
+) -> VoteOverride:
     """Asks one voter how it votes, with one LLM call that the coming tick waits for.
 
     The yes and no options are shown in an order drawn from the voter's own random stream, and the
@@ -72,14 +74,22 @@ async def ask_vote(ctx: RunContext, gateway: Gateway, voter: str, nomination: No
     order = [bool(index == 0) for index in ctx.rolls.agent_stream(voter).permutation(2)]
     shown = [
         ActionOption(
-            option_id=f"{VOTE_DEF}:{yes}", def_id=VOTE_DEF, params=ActionParams(vote_yes=yes),
-            label=labels["yes" if yes else "no"] + (labels["inclination"] if yes == leaning else ""),
-            success=1.0, risk=0.0, advances=[], entities=[nomination.nominee],
+            option_id=f"{VOTE_DEF}:{yes}",
+            def_id=VOTE_DEF,
+            params=ActionParams(vote_yes=yes),
+            label=labels["yes" if yes else "no"]
+            + (labels["inclination"] if yes == leaning else ""),
+            success=1.0,
+            risk=0.0,
+            advances=[],
+            entities=[nomination.nominee],
             targets_player=nomination.nominee == ctx.player_id,
         )  # fmt: skip
         for yes in order
     ]
-    view = build_knowledge_view(ctx, voter, ctx.runtime.cognition.get(voter, CognitionState()), world.t)
+    view = build_knowledge_view(
+        ctx, voter, ctx.runtime.cognition.get(voter, CognitionState()), world.t
+    )
     kit = PromptKit(ctx.content.characters[voter], ctx.tuning.prompt, ctx.tuning.odds, shown)
     names = view.names
     fields = {
@@ -88,12 +98,26 @@ async def ask_vote(ctx: RunContext, gateway: Gateway, voter: str, nomination: No
         "charge": nomination.charge,
     }
     messages = render_messages(template, view, kit, SECTIONS, fields=fields)
-    request = build_request(PROFILE, ctx.content.llm.profiles[PROFILE], P1_BLOCKING, voter, world.t, messages, StrategicDecision)
+    request = build_request(
+        PROFILE,
+        ctx.content.llm.profiles[PROFILE],
+        P1_BLOCKING,
+        voter,
+        world.t,
+        messages,
+        StrategicDecision,
+    )
     result = await gateway.call(
-        request, StrategicDecision, check=partial(invalid_choice_reason, shown=shown), timeout_s=ctx.tuning.latency.commit_cap_s
+        request,
+        StrategicDecision,
+        check=partial(invalid_choice_reason, shown=shown),
+        timeout_s=ctx.tuning.latency.commit_cap_s,
     )
     option = chosen_option(result.value, shown) if result.value is not None else None
-    return VoteOverride(voter=voter, yes=option.params.vote_yes if option and option.params.vote_yes is not None else leaning)
+    return VoteOverride(
+        voter=voter,
+        yes=option.params.vote_yes if option and option.params.vote_yes is not None else leaning,
+    )
 
 
 async def vote_overrides(ctx: RunContext, gateway: Gateway | None) -> list[VoteOverride]:
@@ -102,5 +126,8 @@ async def vote_overrides(ctx: RunContext, gateway: Gateway | None) -> list[VoteO
     current = meeting.current if meeting is not None else None
     if gateway is None or current is None:
         return []
-    return list(await asyncio.gather(*(ask_vote(ctx, gateway, voter, current) for voter in override_voters(ctx))))
-  
+    return list(
+        await asyncio.gather(
+            *(ask_vote(ctx, gateway, voter, current) for voter in override_voters(ctx))
+        )
+    )

@@ -38,7 +38,9 @@ def new_run(
         raise ContentError("; ".join(problems))
     tuning = content.tuning
     player = next(
-        actor.id for actor in sorted(world.actors.values(), key=lambda actor: actor.id) if actor.controller == "human"
+        actor.id
+        for actor in sorted(world.actors.values(), key=lambda actor: actor.id)
+        if actor.controller == "human"
     )
     rolls = make_rolls(seed, list(world.actors), tuning.rolls.min_p, tuning.rolls.max_p)
     return RunContext(
@@ -52,4 +54,3 @@ def new_run(
         incident=incident,
         scripts=scripts or [],
     )
-        

@@ -43,9 +43,9 @@ class Fact(BaseModel):
 class Claim(BaseModel):
     """A statement someone said or concluded, which may be false.
 
-`origin` is who first made it. `matches_fact` links it to the fact it agrees with; that link is truth
-and is never shown to agents.
-"""
+    `origin` is who first made it. `matches_fact` links it to the fact it agrees with; that link is truth
+    and is never shown to agents.
+    """
 
     id: ClaimId
     prop: Proposition
@@ -56,8 +56,8 @@ and is never shown to agents.
 class KnowledgeEntry(BaseModel):
     """A fact the actor perceived directly, and through which channel.
 
-`unreliable` flags a reading the actor got while impaired or that the Storyteller falsified.
-"""
+    `unreliable` flags a reading the actor got while impaired or that the Storyteller falsified.
+    """
 
     fact_id: FactId
     channel: Channel
@@ -68,9 +68,9 @@ class KnowledgeEntry(BaseModel):
 class RecordSeen(BaseModel):
     """A log line or recording entry the actor has read or reviewed.
 
-Reading a record is not knowledge, because the record may be forged. `swapped_actor`, when set, is
-the actor the reader saw in place of the record's real subject.
-"""
+    Reading a record is not knowledge, because the record may be forged. `swapped_actor`, when set, is
+    the actor the reader saw in place of the record's real subject.
+    """
 
     kind: Literal["log", "recording"]
     record_id: str
@@ -82,10 +82,10 @@ the actor the reader saw in place of the record's real subject.
 class Belief(BaseModel):
     """How confident (0..1) an actor is that a claim is true.
 
-`sources` lists who or what the belief came from (speaker ids, inference rule ids, assertion ids), so
-the debrief can trace a rumour back to where it started. `salience` is how much the belief matters
-to the actor, used to rank beliefs in its prompt.
-"""
+    `sources` lists who or what the belief came from (speaker ids, inference rule ids, assertion ids), so
+    the debrief can trace a rumour back to where it started. `salience` is how much the belief matters
+    to the actor, used to rank beliefs in its prompt.
+    """
 
     claim_id: ClaimId
     confidence: float
@@ -97,11 +97,11 @@ to the actor, used to rank beliefs in its prompt.
 class Assertion(BaseModel):
     """One actor telling a claim to one or more listeners.
 
-`sincere` says whether the speaker believed it; it is truth and never shown to agents.
-`confabulated` marks a false statement the model produced by misremembering rather than choosing to
-lie. `evidence` means an item, log or recording was presented with it. `tell` means the player saw a
-nervous tell on the speaker's portrait.
-"""
+    `sincere` says whether the speaker believed it; it is truth and never shown to agents.
+    `confabulated` marks a false statement the model produced by misremembering rather than choosing to
+    lie. `evidence` means an item, log or recording was presented with it. `tell` means the player saw a
+    nervous tell on the speaker's portrait.
+    """
 
     id: str
     speaker: ActorId
@@ -189,8 +189,8 @@ class AssertionAdded(BaseModel):
 class MemoryAdded(BaseModel):
     """Change record that adds a memory and drops the memories listed in `forget`.
 
-`forget` keeps each actor at most `memory.max_kept` memories.
-"""
+    `forget` keeps each actor at most `memory.max_kept` memories.
+    """
 
     kind: Literal["memory_added"] = "memory_added"
     actor: ActorId
@@ -201,8 +201,8 @@ class MemoryAdded(BaseModel):
 class RelationshipDelta(BaseModel):
     """Change record that moves how actor `a` feels about actor `b` on one dimension.
 
-Applying it clamps the result to the dimension's range.
-"""
+    Applying it clamps the result to the dimension's range.
+    """
 
     kind: Literal["relationship_delta"] = "relationship_delta"
     a: ActorId
@@ -241,8 +241,8 @@ class BeliefSalience(BaseModel):
 class ToldDropped(BaseModel):
     """Change record that drops one line from a speaker's own told ledger.
 
-Used when the player clarifies something they said (docs/03 §6.3).
-"""
+    Used when the player clarifies something they said (docs/03 §6.3).
+    """
 
     kind: Literal["told_dropped"] = "told_dropped"
     actor: ActorId
@@ -253,9 +253,9 @@ Used when the player clarifies something they said (docs/03 §6.3).
 class SalienceSet(BaseModel):
     """Change record that sets an actor's accumulated salience.
 
-Accumulated salience is how much has happened to an NPC that matters to it; above a threshold the
-NPC gets a strategic decision turn.
-"""
+    Accumulated salience is how much has happened to an NPC that matters to it; above a threshold the
+    NPC gets a strategic decision turn.
+    """
 
     kind: Literal["salience_set"] = "salience_set"
     actor: ActorId
@@ -290,9 +290,9 @@ class LogFact(BaseModel):
 class CulpritCap(BaseModel):
     """The Storyteller's culprit cap (handicap S4, docs/06 §A2).
 
-While it is in force, no NPC other than `exempt` may believe `culprit` is guilty (`is_culprit_of`)
-with confidence above `ceiling`, so NPCs cannot solve the mystery ahead of the player.
-"""
+    While it is in force, no NPC other than `exempt` may believe `culprit` is guilty (`is_culprit_of`)
+    with confidence above `ceiling`, so NPCs cannot solve the mystery ahead of the player.
+    """
 
     culprit: ActorId
     ceiling: float
@@ -302,10 +302,10 @@ with confidence above `ceiling`, so NPCs cannot solve the mystery ahead of the p
 class MindsInput(BaseModel):
     """Everything a minds step (inference, belief updates, relationships, memory) may read for one tick.
 
-It never contains the true world state. `events` are this tick's events as each actor perceived
-them, `known` is each actor's own picture of the world, `records_read` are log records read this
-tick, and `persuasion` is each speaker's persuasion skill level.
-"""
+    It never contains the true world state. `events` are this tick's events as each actor perceived
+    them, `known` is each actor's own picture of the world, `records_read` are log records read this
+    tick, and `persuasion` is each speaker's persuasion skill level.
+    """
 
     model_config = ConfigDict(frozen=True)
 
@@ -328,8 +328,8 @@ class MindsResult(BaseModel):
 class SecretView(BaseModel):
     """One of the actor's own secrets, as shown in its strategic decision prompt.
 
-`cover` is the cover story the actor tells instead of the truth.
-"""
+    `cover` is the cover story the actor tells instead of the truth.
+    """
 
     id: str
     text: str
@@ -341,9 +341,9 @@ class SecretView(BaseModel):
 class ObjectiveView(BaseModel):
     """One of the actor's own open objectives, as shown in its prompts.
 
-`believed_met` says whether the actor thinks the objective is already achieved, judged from its own
-knowledge; `unmet_predicates` names the condition tests it thinks still stand in the way.
-"""
+    `believed_met` says whether the actor thinks the objective is already achieved, judged from its own
+    knowledge; `unmet_predicates` names the condition tests it thinks still stand in the way.
+    """
 
     id: str
     text: str
@@ -392,4 +392,3 @@ class KnowledgeView(BaseModel):
     player_profile: PlayerProfile = PlayerProfile()
     player_record: PlayerRecord | None = None
     perceived: list[PerceivedEvent] = []
-    

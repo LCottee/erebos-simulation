@@ -38,7 +38,13 @@ def station(cassette: Cassette | None = None) -> tuple[RunContext, MockProvider,
         ctx.state.world.actors[actor].controller = "llm"
     mock = MockProvider(responders={"StrategicDecision": hold})
     provider = None if cassette is not None and cassette.replay else mock
-    return ctx, mock, Gateway(provider, cassette or Cassette(), "mock", ctx.content.llm.repair_message, parallel=2)
+    return (
+        ctx,
+        mock,
+        Gateway(
+            provider, cassette or Cassette(), "mock", ctx.content.llm.repair_message, parallel=2
+        ),
+    )
 
 
 def strategist_records(gateway: Gateway, actor: str) -> list[tuple[bool, int]]:
@@ -52,7 +58,11 @@ def strategist_records(gateway: Gateway, actor: str) -> list[tuple[bool, int]]:
 
 def strategist_calls(mock: MockProvider, actor: str) -> int:
     """Counts the strategist requests the mock provider received for the actor."""
-    return sum(1 for request in mock.calls if request.actor == actor and request.schema_name == "StrategicDecision")
+    return sum(
+        1
+        for request in mock.calls
+        if request.actor == actor and request.schema_name == "StrategicDecision"
+    )
 
 
 def test_an_unchanged_view_uses_the_speculation_without_a_second_call() -> None:
@@ -92,4 +102,3 @@ def test_replay_reproduces_a_speculating_run_without_speculating() -> None:
 
     assert any(record.committed and record.priority == 2 for record in gateway.cassette.records)
     assert [e.model_dump() for e in replay.events] == [e.model_dump() for e in live.events]
-        

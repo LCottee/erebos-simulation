@@ -6,13 +6,20 @@ NPC lies a visible tell, S7 makes impairment unfair to NPCs, S10 deals a new obj
 fails, and S11 orders NPC model calls when the budget is short.
 """
 
+from hidden_agenda.agents.options import term_applies
 from hidden_agenda.api import project
 from hidden_agenda.core.models import ActionOption, ActionParams, Proposal, Proposition, UtilityTerm
-from hidden_agenda.agents.options import term_applies
 from hidden_agenda.director.models import DirectorInputs, StoryMetrics
 from hidden_agenda.director.policy import gravity, live_goals
 from hidden_agenda.epistemics.inference import ClaimLedger
-from hidden_agenda.epistemics.models import AssertionAdded, Belief, Claim, CulpritCap, KnowledgeAdded, Minds
+from hidden_agenda.epistemics.models import (
+    AssertionAdded,
+    Belief,
+    Claim,
+    CulpritCap,
+    KnowledgeAdded,
+    Minds,
+)
 from hidden_agenda.runtime.cognition import strategic_job_order
 from hidden_agenda.runtime.committing import system_event
 from hidden_agenda.runtime.context import RunContext
@@ -27,7 +34,13 @@ from hidden_agenda.sim.rules.executors import EXECUTORS
 from hidden_agenda.sim.rules.executors.talk import spoken_claim_changes
 from tests.builders import WorldBuilder, content, proposal
 
-PLAYER, HALE, REYES, OKAFOR, VAHL = "char:player", "char:hale", "char:reyes", "char:okafor", "char:vahl"
+PLAYER, HALE, REYES, OKAFOR, VAHL = (
+    "char:player",
+    "char:hale",
+    "char:reyes",
+    "char:okafor",
+    "char:vahl",
+)
 TICK = "evt:000001"
 
 
@@ -52,7 +65,9 @@ def force_rolls(ctx: RunContext, probability: float) -> None:
 
 def dramatic(actor: str) -> Proposal:
     """Builds a strategic proposal by the actor to destroy Hale's glove, which counts as a dramatic action."""
-    return proposal(actor, "destroy_item", item="item:glove_hale").model_copy(update={"source": "strategic"})
+    return proposal(actor, "destroy_item", item="item:glove_hale").model_copy(
+        update={"source": "strategic"}
+    )
 
 
 def test_an_unseen_dramatic_proposal_is_held_and_released_after_the_maximum_hold() -> None:
@@ -91,7 +106,14 @@ def inputs(**update: object) -> DirectorInputs:
 
 def metrics(debt: dict[str, int]) -> StoryMetrics:
     """Builds act-2 story metrics with the given spotlight debt (minutes since each NPC was on screen)."""
-    return StoryMetrics(tension=0.2, player_contact_gap=100, player_stagnation=0, stagnation=0, spotlight_debt=debt, act=2)
+    return StoryMetrics(
+        tension=0.2,
+        player_contact_gap=100,
+        player_stagnation=0,
+        stagnation=0,
+        spotlight_debt=debt,
+        act=2,
+    )
 
 
 def test_gravity_is_high_for_at_most_two_npcs_and_never_for_one_already_in_the_room() -> None:
@@ -129,7 +151,11 @@ def ledger_with(subject: str) -> tuple[ClaimLedger, str]:
     """Builds a claim ledger with one "subject is the culprit" claim and Hale's 0.75 culprit cap; returns it and
     the claim id.
     """
-    claim = Claim(id="claim:c1", prop=Proposition(subject=subject, predicate="is_culprit_of", object="incident:x"), origin="inference")
+    claim = Claim(
+        id="claim:c1",
+        prop=Proposition(subject=subject, predicate="is_culprit_of", object="incident:x"),
+        origin="inference",
+    )
     cap = CulpritCap(culprit=HALE, ceiling=0.75, exempt=PLAYER)
     return ClaimLedger(minds=Minds(claims={claim.id: claim}), cap=cap), claim.id
 
@@ -151,7 +177,9 @@ def told(ctx: RunContext, speaker: str) -> AssertionAdded:
     """Has the speaker tell the player the lie that Vahl is in the garage, and returns the recorded assertion."""
     now = ctx.state.world.t
     lie = Proposition(subject=VAHL, predicate="was_at", object="loc:garage", t_from=now, t_to=now)
-    changes = spoken_claim_changes(ctx.rules(), speaker, [lie], [PLAYER], "Vahl was in the garage.", Pending())
+    changes = spoken_claim_changes(
+        ctx.rules(), speaker, [lie], [PLAYER], "Vahl was in the garage.", Pending()
+    )
     system_event(ctx, "test_spoken", changes, [])
     return next(change for change in changes if isinstance(change, AssertionAdded))
 
@@ -175,7 +203,11 @@ def test_no_lie_tell_through_a_wall() -> None:
 
 def test_an_impaired_npc_misses_an_item_and_is_not_told() -> None:
     """S7: an impaired NPC's search finds nothing and gives no sign that anything was missed."""
-    ctx = new_run(content(), WorldBuilder.start().at(HALE, "loc:mess").give("item:glove_hale", "loc:mess").build(), 1)
+    ctx = new_run(
+        content(),
+        WorldBuilder.start().at(HALE, "loc:mess").give("item:glove_hale", "loc:mess").build(),
+        1,
+    )
     ctx.state.world.actors[HALE].impaired_until_t = ctx.state.world.t + 60
     force_rolls(ctx, 1.0)
 
@@ -192,11 +224,14 @@ def test_an_impaired_player_reads_logs_marked_unreliable() -> None:
     world.actors[ctx.player_id].impaired_until_t = world.t + 60
     world.actors[ctx.player_id].location = "loc:control"
     prop = Proposition(subject=HALE, predicate="was_at", object="loc:garage", t_from=300, t_to=300)
-    world.logs.append(LogRecord(id="log:900", t=300, source="environment", prop=prop, text_key="frostbite"))
+    world.logs.append(
+        LogRecord(id="log:900", t=300, source="environment", prop=prop, text_key="frostbite")
+    )
     force_rolls(ctx, 1.0)
 
-
-    [event] = EXECUTORS["read_logs"](ctx.rules(), proposal(ctx.player_id, "read_logs", t_from=0, t_to=world.t), Pending())
+    [event] = EXECUTORS["read_logs"](
+        ctx.rules(), proposal(ctx.player_id, "read_logs", t_from=0, t_to=world.t), Pending()
+    )
     system_event(ctx, "test_read", event.changes, [])
 
     lines = project.logs_read(ctx)
@@ -211,7 +246,9 @@ def test_a_suspect_player_is_dealt_clear_name() -> None:
 
     post_tick_step(ctx, TICK)
 
-    assert "obj:clear_name" in {objective.objective_id for objective in ctx.state.world.objectives[PLAYER]}
+    assert "obj:clear_name" in {
+        objective.objective_id for objective in ctx.state.world.objectives[PLAYER]
+    }
     assert any(e.type == "director.deal_situational_objective" for e in ctx.events)
 
 
@@ -221,18 +258,22 @@ def test_new_orders_only_when_the_core_objective_fails_early() -> None:
     early = inputs(player_core_failed=True, player_templates=["clear_name_for_player"])
     late = early.model_copy(update={"t": early.deadline_t - story.live_goal_lead_min + 10})
 
-    assert [directive.template_id for directive in live_goals(early, story)] == ["clear_name_for_player"]
+    assert [directive.template_id for directive in live_goals(early, story)] == [
+        "clear_name_for_player"
+    ]
     assert live_goals(late, story) == []
 
 
 def test_cognition_jobs_are_ordered_by_priority_then_urgency() -> None:
     """S11: an urgent NPC gets its model call first, unless the Storyteller has given another NPC priority."""
     ctx = started_run((PLAYER, "loc:mess"))
-    views = {actor: build_knowledge_view(ctx, actor, CognitionState(), ctx.state.world.t) for actor in (HALE, REYES)}
+    views = {
+        actor: build_knowledge_view(ctx, actor, CognitionState(), ctx.state.world.t)
+        for actor in (HALE, REYES)
+    }
     ctx.runtime.cognition = {HALE: CognitionState(), REYES: CognitionState(urgent=True)}
 
     assert strategic_job_order(ctx, [HALE, REYES], views) == [REYES, HALE]
 
     ctx.state.world.director = ctx.state.world.director.model_copy(update={"priority": [HALE]})
     assert strategic_job_order(ctx, [HALE, REYES], views) == [HALE, REYES]
-    

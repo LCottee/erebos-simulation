@@ -18,7 +18,9 @@ def test_everyone_in_the_room_sees_a_move_out() -> None:
     assert ("char:quinlan", "sight") in seen
     assert ("char:hale", "sight") in seen
     quinlan_facts = {entry.fact_id for entry in ctx.state.minds.knowledge["char:quinlan"]}
-    assert any(ctx.state.minds.facts[fact_id].prop.predicate == "was_at" for fact_id in quinlan_facts)
+    assert any(
+        ctx.state.minds.facts[fact_id].prop.predicate == "was_at" for fact_id in quinlan_facts
+    )
 
 
 def test_observers_elsewhere_see_nothing() -> None:
@@ -66,6 +68,9 @@ def test_camera_records_and_watching_player_sees_the_feed() -> None:
     [event] = run_proposal(ctx, proposal("char:hale", "move", location="loc:corridor_a"))
 
     assert ("char:player", "feed") in {(p.actor, p.channel) for p in event.perceived_by}
-    cameras = {recording.camera for recording in ctx.state.world.recordings if recording.event_id == event.id}
+    cameras = {
+        recording.camera
+        for recording in ctx.state.world.recordings
+        if recording.event_id == event.id
+    }
     assert cameras == {"cam:02", "cam:03"}
-    

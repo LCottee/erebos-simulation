@@ -102,7 +102,12 @@ def forged_world(seed: int) -> RunContext:
     prop = Proposition(predicate="was_at", subject=REYES, object="loc:cold_store", t_from=150)
     ctx.state.world.logs = [
         LogRecord(
-            id=f"log:{index}", t=150 + index, source="door", prop=prop, text_key="door_badge", forged=True
+            id=f"log:{index}",
+            t=150 + index,
+            source="door",
+            prop=prop,
+            text_key="door_badge",
+            forged=True,
         )
         for index in range(6)
     ]
@@ -234,4 +239,3 @@ def test_watch_feed_points_the_player_channels() -> None:
     run_proposal(ctx, proposal(PLAYER, "watch_feed", cameras=["cam:02"]))
 
     assert ctx.state.world.player_channels.cameras == ["cam:02"]
-        

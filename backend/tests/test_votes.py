@@ -8,7 +8,17 @@ from hidden_agenda.sim.meeting import verdict, vote_of
 from hidden_agenda.sim.models import Meeting, Nomination
 from hidden_agenda.sim.rules.validate import validate
 from tests.builders import proposal
-from tests.test_meeting import CREW, HALE, PLAYER, QUINLAN, REYES, all_in_mess, believe_culprit, open_floor, step
+from tests.test_meeting import (
+    CREW,
+    HALE,
+    PLAYER,
+    QUINLAN,
+    REYES,
+    all_in_mess,
+    believe_culprit,
+    open_floor,
+    step,
+)
 
 VAHL, OKAFOR, BRANDT = "char:vahl", "char:okafor", "char:brandt"
 
@@ -49,7 +59,9 @@ def test_no_nomination_passes_without_quorum() -> None:
         ctx.state.world.actors[actor].status = "detained"
     meeting = floor_meeting(ctx)
 
-    [heard] = verdict(ctx.rules(), meeting, nomination([PLAYER, QUINLAN, REYES], nominee=REYES), present_count=3)
+    [heard] = verdict(
+        ctx.rules(), meeting, nomination([PLAYER, QUINLAN, REYES], nominee=REYES), present_count=3
+    )
 
     assert not heard.passed
 
@@ -60,7 +72,12 @@ def test_a_later_smaller_majority_does_not_replace_the_leader() -> None:
     first = nomination([PLAYER, QUINLAN, REYES, OKAFOR, BRANDT]).model_copy(update={"passed": True})
     meeting = floor_meeting(ctx, [first])
 
-    heard = verdict(ctx.rules(), meeting, nomination([PLAYER, QUINLAN, OKAFOR, BRANDT], nominee=REYES), present_count=7)
+    heard = verdict(
+        ctx.rules(),
+        meeting,
+        nomination([PLAYER, QUINLAN, OKAFOR, BRANDT], nominee=REYES),
+        present_count=7,
+    )
 
     assert [decided.passed for decided in heard] == [True, False]
 
@@ -71,7 +88,12 @@ def test_a_tie_with_the_leader_cancels_both() -> None:
     first = nomination([PLAYER, QUINLAN, REYES, OKAFOR]).model_copy(update={"passed": True})
     meeting = floor_meeting(ctx, [first])
 
-    heard = verdict(ctx.rules(), meeting, nomination([PLAYER, QUINLAN, OKAFOR, BRANDT], nominee=REYES), present_count=7)
+    heard = verdict(
+        ctx.rules(),
+        meeting,
+        nomination([PLAYER, QUINLAN, OKAFOR, BRANDT], nominee=REYES),
+        present_count=7,
+    )
 
     assert [decided.passed for decided in heard] == [False, False]
 
@@ -146,7 +168,12 @@ def test_a_scripted_guilty_verdict_strikes_the_seat() -> None:
     assert world.actors[HALE].suspicion == "guilty"
     assert HALE not in world.manifest
     votes = [event for event in ctx.events if event.type == "vote" and event.actor in CREW]
-    assert {vote.actor for vote in votes if vote.outcome == "success"} >= {QUINLAN, REYES, OKAFOR, BRANDT}
+    assert {vote.actor for vote in votes if vote.outcome == "success"} >= {
+        QUINLAN,
+        REYES,
+        OKAFOR,
+        BRANDT,
+    }
     assert all(vote.utility_breakdown for vote in votes if vote.actor != HALE)
 
 
@@ -167,4 +194,3 @@ def test_the_veto_cancels_a_passed_nomination_once_per_run() -> None:
     assert world.command.veto_used
     assert world.actors[HALE].suspicion == "clear"
     assert not validate(ctx.rules(), proposal(PLAYER, "veto")).ok
-    

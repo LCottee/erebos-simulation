@@ -67,4 +67,3 @@ def test_unregistered_check_is_reported(tmp_path: Path) -> None:
     root = broken_copy(tmp_path, "actions/wait.yaml", "check: can_act", "check: can_fly")
 
     assert registry_problems(load_content(root)) == ["wait: unknown check can_fly"]
-    

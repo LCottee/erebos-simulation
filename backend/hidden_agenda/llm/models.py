@@ -146,4 +146,3 @@ class ProviderConfig(BaseModel):
     model_id: str
     base_url: str | None = None
     remote_model: str | None = None
-        

@@ -15,7 +15,6 @@ from hidden_agenda.epistemics.models import KnowledgeView
 from hidden_agenda.llm.models import ChatMessage
 
 
-
 def strategist_messages(
     view: KnowledgeView, persona: ActorTemplate, content: ContentBundle, shown: list[ActionOption]
 ) -> list[ChatMessage]:
@@ -59,4 +58,3 @@ def option_proposal(
         causes=[],
         source="reactive" if source == "reactive" else "routine",
     )
-    

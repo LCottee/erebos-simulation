@@ -211,10 +211,8 @@ def test_attack_and_pick_cooldowns() -> None:
     assert check(ctx, HALE, {"check": "no_pick_retry", "door": "$door"}, door="door:office")
 
 
-
 def armed_hale_alone_with_player(t: int) -> RunContext:
-    """Starts a run at game time `t` with a stressed, hostile Hale holding the sidearm, alone with the player in Lab B.
-    """
+    """Starts a run at game time `t` with a stressed, hostile Hale holding the sidearm, alone with the player in Lab B."""
     builder = WorldBuilder.start().at(HALE, "loc:lab_b").at(PLAYER, "loc:lab_b")
     for actor in content().characters:
         if actor not in {HALE, PLAYER}:
@@ -249,4 +247,3 @@ def test_lethal_gates_name_what_fails() -> None:
     failures = lethal_gate_failures(ctx.rules(), HALE, REYES)
 
     assert {"means", "motive", "trait"} <= set(failures)
-    

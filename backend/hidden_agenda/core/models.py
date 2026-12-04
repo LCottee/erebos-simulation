@@ -100,11 +100,11 @@ class ItemProperty(BaseModel):
 class Proposition(BaseModel):
     """One structured statement, such as "Reyes was in the cold store from 01:30 to 02:30" (docs/02 §2.1).
 
-The predicate comes from the closed vocabulary in `predicates.yaml` (`was_at`, `took`,
-`is_culprit_of`...), which makes statements machine-comparable. Facts (what really happened) and
-claims (what someone says or concludes) both carry one. `t_from` and `t_to` are game minutes; a
-missing bound means "any time".
-"""
+    The predicate comes from the closed vocabulary in `predicates.yaml` (`was_at`, `took`,
+    `is_culprit_of`...), which makes statements machine-comparable. Facts (what really happened) and
+    claims (what someone says or concludes) both carry one. `t_from` and `t_to` are game minutes; a
+    missing bound means "any time".
+    """
 
     model_config = ConfigDict(frozen=True)
 
@@ -119,9 +119,9 @@ missing bound means "any time".
 class PropositionPattern(BaseModel):
     """A proposition used as a search pattern: omitted fields match anything (docs/04 §15).
 
-Subject and object may be tokens such as `self` or `$name`, or `?variables` in inference rules.
-`min_confidence` is used only when matching beliefs.
-"""
+    Subject and object may be tokens such as `self` or `$name`, or `?variables` in inference rules.
+    `min_confidence` is used only when matching beliefs.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -187,8 +187,8 @@ class TurnDecision(BaseModel):
 class Demand(BaseModel):
     """A demand one character makes of another, from a fixed list of kinds (docs/04 §6).
 
-Only the fields the kind needs are set. `by_t` is the deadline in game minutes.
-"""
+    Only the fields the kind needs are set. `by_t` is the deadline in game minutes.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -207,13 +207,15 @@ Only the fields the kind needs are set. `by_t` is the deadline in game minutes.
 class PublicLine(BaseModel):
     """One step of a conversation between NPCs as a listener hears it (docs/03 §7).
 
-It carries what was said, never whether it was sincere or what the speaker privately decided.
-"""
+    It carries what was said, never whether it was sincere or what the speaker privately decided.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     speaker: ActorId
-    act: Literal["share", "ask", "answer", "evade", "request", "offer", "threaten", "accept", "refuse"]
+    act: Literal[
+        "share", "ask", "answer", "evade", "request", "offer", "threaten", "accept", "refuse"
+    ]
     prop: Proposition | None = None
     demand: Demand | None = None
 
@@ -221,8 +223,8 @@ It carries what was said, never whether it was sincere or what the speaker priva
 class ExchangePlan(BaseModel):
     """A conversation between NPCs, already worked out, attached to the `converse` action's proposal.
 
-The action's executor turns it into events: each speaker's goal and the lines in order.
-"""
+    The action's executor turns it into events: each speaker's goal and the lines in order.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -233,8 +235,8 @@ The action's executor turns it into events: each speaker's goal and the lines in
 class ProseLine(BaseModel):
     """One line of conversation rendered as prose.
 
-Prose is written only when someone can hear it (the player, or a recording) or for the debrief.
-"""
+    Prose is written only when someone can hear it (the player, or a recording) or for the debrief.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -245,8 +247,8 @@ Prose is written only when someone can hear it (the player, or a recording) or f
 class ActionParams(BaseModel):
     """The parameter values of one action, such as its target, item or location (docs/04 §5.0).
 
-The action definition says which fields the action uses; the rest stay empty.
-"""
+    The action definition says which fields the action uses; the rest stay empty.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -277,10 +279,10 @@ The action definition says which fields the action uses; the rest stay empty.
 class ActionOption(BaseModel):
     """One legal way to take an action, with its parameters filled in, as offered to an actor.
 
-`success` and `risk` are probabilities, `advances` names the kinds of objective test it can help
-with (such as `at` or `believes`), `entities` lists the ids it involves, and `def_id` is the action
-definition it comes from.
-"""
+    `success` and `risk` are probabilities, `advances` names the kinds of objective test it can help
+    with (such as `at` or `believes`), `entities` lists the ids it involves, and `def_id` is the action
+    definition it comes from.
+    """
 
     option_id: str
     def_id: str
@@ -296,9 +298,9 @@ definition it comes from.
 class Proposal(BaseModel):
     """An action an actor wants to take. The rules validate it before anything happens.
 
-`intent_id` is the actor's private intention at the time, `rationale` its stated reason, and `source`
-which part of the game produced the proposal.
-"""
+    `intent_id` is the actor's private intention at the time, `rationale` its stated reason, and `source`
+    which part of the game produced the proposal.
+    """
 
     id: str | None = None
     actor: ActorId
@@ -313,8 +315,8 @@ which part of the game produced the proposal.
 class Intention(BaseModel):
     """An actor's private plan in one sentence, shown back to it on later turns (docs/04 §14).
 
-It is never executed: actions come only from the legal options. It expires at `expires_t`.
-"""
+    It is never executed: actions come only from the legal options. It expires at `expires_t`.
+    """
 
     id: str
     actor: ActorId
@@ -327,9 +329,9 @@ It is never executed: actions come only from the legal options. It expires at `e
 class PredicateNode(BaseModel):
     """One test in a condition tree, such as "the actor holds the item" (docs/04 §15).
 
-`pred` names the test and decides which of the other fields it reads. Entity fields hold tokens
-(`self`, `player`, `$name`) or literal ids. `in` lists accepted values for status-like tests.
-"""
+    `pred` names the test and decides which of the other fields it reads. Entity fields hold tokens
+    (`self`, `player`, `$name`) or literal ids. `in` lists accepted values for status-like tests.
+    """
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
@@ -447,10 +449,10 @@ class MeetingAct(BaseModel):
 class ConditionSource(Protocol):
     """The questions the condition evaluator can ask about the world (docs/09 §2).
 
-One implementation answers from the true state of the run, another from a single actor's
-`KnownWorld`, so the same condition can be checked as it really is or as a character believes it is.
-Methods return None when the answer is unknown to the source.
-"""
+    One implementation answers from the true state of the run, another from a single actor's
+    `KnownWorld`, so the same condition can be checked as it really is or as a character believes it is.
+    Methods return None when the answer is unknown to the source.
+    """
 
     def now(self) -> int:
         """Returns the current game time in minutes since 00:00 day 1."""
@@ -516,8 +518,8 @@ Methods return None when the answer is unknown to the source.
 class CommandState(BaseModel):
     """Who runs the station and what command powers have been used (docs/04 §9).
 
-`backed_successor` is the actor the crew has backed to take over, until `backing_expires_t`.
-"""
+    `backed_successor` is the actor the crew has backed to take over, until `backing_expires_t`.
+    """
 
     commander: ActorId | None
     backed_successor: ActorId | None = None
@@ -530,8 +532,8 @@ class CommandState(BaseModel):
 class PublicBoard(BaseModel):
     """The public security board everyone can see: command, suspicion levels, the aircraft manifest and exposed secrets.
 
-Built fresh for each view.
-"""
+    Built fresh for each view.
+    """
 
     command: CommandState
     suspicion: dict[ActorId, SuspicionLevel]
@@ -561,8 +563,8 @@ class SelfState(BaseModel):
 class PublicIncident(BaseModel):
     """What the morning briefing tells everyone about the incident (the missing sample).
 
-`window_from` and `window_to` bound, in game minutes, when it is thought to have happened.
-"""
+    `window_from` and `window_to` bound, in game minutes, when it is thought to have happened.
+    """
 
     id: IncidentId
     item: ItemId
@@ -574,9 +576,9 @@ class PublicIncident(BaseModel):
 class KnownWorld(BaseModel):
     """One actor's picture of the world: what it last perceived, which may be out of date (docs/04 §5.0).
 
-Legal actions and the actor's own condition checks read this instead of the true state, so an actor
-is never offered to take an item it has not found. Built fresh each tick and never stored.
-"""
+    Legal actions and the actor's own condition checks read this instead of the true state, so an actor
+    is never offered to take an item it has not found. Built fresh each tick and never stored.
+    """
 
     actor: ActorId
     t: int
@@ -603,8 +605,8 @@ is never offered to take an item it has not found. Built fresh each tick and nev
 class Relationship(BaseModel):
     """How one actor feels about another; A's view of B can differ from B's view of A (docs/02 §3).
 
-Trust and fear are 0..1, affinity is -1..1. `labels` are tags such as an alliance.
-"""
+    Trust and fear are 0..1, affinity is -1..1. `labels` are tags such as an alliance.
+    """
 
     trust: float = 0.5
     affinity: float = 0.0
@@ -618,10 +620,10 @@ CommitmentKind = Literal["promise", "deal", "threat", "alliance", "silence", "vo
 class Commitment(BaseModel):
     """A promise, deal, threat or demand from a debtor, who must do something, to a creditor (docs/02 §4).
 
-`terms` are conditions. An `achieve` commitment is kept once they hold before `deadline_t`; a
-`maintain` commitment is broken as soon as they stop holding. `known_broken_by` lists the actors who
-know it was broken.
-"""
+    `terms` are conditions. An `achieve` commitment is kept once they hold before `deadline_t`; a
+    `maintain` commitment is broken as soon as they stop holding. `known_broken_by` lists the actors who
+    know it was broken.
+    """
 
     id: str
     debtor: ActorId
@@ -636,8 +638,6 @@ know it was broken.
     known_broken_by: IdSet = set()
 
 
-
-
 class PlayerProfile(BaseModel):
     """One NPC's running impression of the player's style: how investigative and how confrontational (docs/02 §5)."""
 
@@ -649,8 +649,8 @@ class PlayerProfile(BaseModel):
 class PlayerRecord(BaseModel):
     """Counts of how the player has behaved (promises kept, lies caught...).
 
-Computed from the records each time a view is built, and never stored.
-"""
+    Computed from the records each time a view is built, and never stored.
+    """
 
     promises_kept: int
     promises_broken: int
@@ -662,8 +662,8 @@ Computed from the records each time a view is built, and never stored.
 class Memory(BaseModel):
     """One moment an actor remembers, with a short text summary usually filled from a template (docs/03 §5).
 
-`importance` decides which memories are kept and shown; `event_ids` are the events it came from.
-"""
+    `importance` decides which memories are kept and shown; `event_ids` are the events it came from.
+    """
 
     id: str
     actor: ActorId
@@ -679,9 +679,9 @@ class Memory(BaseModel):
 class ObjectiveState(BaseModel):
     """One objective dealt to one actor this run, and its progress (docs/04 §15).
 
-`bindings` fill the objective template's `$name` tokens. `self_aware` is False when the actor does
-not know it holds the objective.
-"""
+    `bindings` fill the objective template's `$name` tokens. `self_aware` is False when the actor does
+    not know it holds the objective.
+    """
 
     objective_id: ObjectiveId
     bindings: dict[str, str] = {}
@@ -723,9 +723,9 @@ class PublicConversationRecord(BaseModel):
 class PerceivedEvent(BaseModel):
     """An event as one actor perceived it (docs/02 §1.4).
 
-It holds only what the perceiver could observe, so the agent code may read it without seeing the
-true world state.
-"""
+    It holds only what the perceiver could observe, so the agent code may read it without seeing the
+    true world state.
+    """
 
     event_id: EventId
     perceiver: ActorId
@@ -743,16 +743,18 @@ true world state.
 class HeldAction(BaseModel):
     """A dramatic NPC action the Storyteller is delaying until the player can witness it (docs/06 §A5b).
 
-`holds_used` counts the ticks it has waited; it goes ahead when the player can see or hear it or when
-the hold limit is reached.
-"""
+    `holds_used` counts the ticks it has waited; it goes ahead when the player can see or hear it or when
+    the hold limit is reached.
+    """
 
     proposal: Proposal
     holds_used: int
 
 
 ReactionAction = Literal["kill", "incapacitate", "restrain", "detain"]
-EndReason = Literal["deadline", "stranded", "you_died", "player_departed", "decisive_objective", "station_collapse"]
+EndReason = Literal[
+    "deadline", "stranded", "you_died", "player_departed", "decisive_objective", "station_collapse"
+]
 
 
 class PendingReaction(BaseModel):
@@ -769,8 +771,8 @@ class PendingReaction(BaseModel):
 class DeckState(BaseModel):
     """Which Storyteller event deck cards have been drawn, fired, queued, dealt or lapsed this run (docs/06 §A3).
 
-`fire_at` gives the game minute each scheduled card fires.
-"""
+    `fire_at` gives the game minute each scheduled card fires.
+    """
 
     drawn: list[str] = []
     fired: list[str] = []
@@ -783,10 +785,10 @@ class DeckState(BaseModel):
 class UtilityTerm(BaseModel):
     """A bonus added to the score of an actor's matching action options.
 
-The Storyteller uses these to steer NPCs toward the player; the anomalous sample (ERB-7) uses
-`names_entity` to pull an exposed actor toward it (docs/05 §6.2). With `aggression` False the bonus
-never applies to aggressive options aimed at the player.
-"""
+    The Storyteller uses these to steer NPCs toward the player; the anomalous sample (ERB-7) uses
+    `names_entity` to pull an exposed actor toward it (docs/05 §6.2). With `aggression` False the bonus
+    never applies to aggressive options aimed at the player.
+    """
 
     applies_to: Literal["targets_player", "meets_act_target", "visits_player", "names_entity"]
     bonus: float
@@ -805,8 +807,8 @@ class ActiveTerm(BaseModel):
 class DirectorState(BaseModel):
     """The Storyteller's saved state: active terms, held actions and pacing timers (docs/06 §A5b).
 
-The Storyteller is the pacing director that steers NPCs toward the player's drama.
-"""
+    The Storyteller is the pacing director that steers NPCs toward the player's drama.
+    """
 
     terms: list[ActiveTerm] = []
     priority: list[ActorId] = []
@@ -821,4 +823,3 @@ AnyNode.model_rebuild()
 NotNode.model_rebuild()
 CountNode.model_rebuild()
 Commitment.model_rebuild()
-    

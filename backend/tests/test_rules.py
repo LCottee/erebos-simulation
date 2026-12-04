@@ -190,4 +190,3 @@ def test_search_roll_is_remembered_until_the_item_moves() -> None:
     assert len(memos(first)) == 1
     assert memos(again) == []
     assert len(memos(moved)) == 1
-    

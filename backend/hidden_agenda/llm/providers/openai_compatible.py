@@ -177,4 +177,3 @@ def chunk_usage(chunk: dict[str, object]) -> dict[str, int]:
     if not isinstance(usage, dict):
         return {}
     return {name: int(count) for name, count in usage.items() if isinstance(count, int)}
-        

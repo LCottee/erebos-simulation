@@ -18,7 +18,6 @@ from pathlib import Path
 
 import httpx
 
-from hidden_agenda.scenario.draft import clock_text
 from hidden_agenda.api.dto.commands import Command, CommandParams
 from hidden_agenda.api.dto.player import DialogueLine, Envelope, LogLine, PlayerView
 from hidden_agenda.api.providers import build_llm
@@ -27,6 +26,7 @@ from hidden_agenda.api.settings import REPO_ROOT, ProtocolSettings, Settings
 from hidden_agenda.content_schemas.loader import load_content
 from hidden_agenda.debrief.report import build_sections
 from hidden_agenda.runtime.player import player_options
+from hidden_agenda.scenario.draft import clock_text
 
 SEED_BITS = 31
 QUIT_WORDS = {"q", "quit", "exit"}
@@ -45,11 +45,15 @@ def show_view(view: PlayerView, names: dict[str, str]) -> None:
         for occupant in view.occupancy
         if occupant.location == player.location and occupant.live
     ]
-    print(f"\n[{clock_text(view.clock.t)}] {names.get(player.location, player.location)} — mode {view.mode}")
+    print(
+        f"\n[{clock_text(view.clock.t)}] {names.get(player.location, player.location)} — mode {view.mode}"
+    )
     if present:
         print("  here: " + ", ".join(present))
     if view.conversation is not None:
-        print(f"  talking to {view.conversation.partner_name} ({view.conversation.partner_patience})")
+        print(
+            f"  talking to {view.conversation.partner_name} ({view.conversation.partner_patience})"
+        )
     for number, option in enumerate(view.affordances, 1):
         text_marker = " [text]" if option.params else ""
         print(f"  {number:>2}. {option.label} ({option.cost.minutes or 0} min){text_marker}")
@@ -78,7 +82,9 @@ async def drain(queue: asyncio.Queue[Envelope], names: dict[str, str]) -> None:
 
 def print_debrief(session: RunSession) -> None:
     """Prints every section of the end-of-run debrief, with each story thread's timeline and outcomes."""
-    for section in build_sections(session.run_context(), session.notes.text, session.notes.board).values():
+    for section in build_sections(
+        session.run_context(), session.notes.text, session.notes.board
+    ).values():
         print(f"\n## {section.title}")
         for block in section.blocks:
             print(f"- {block.title}: {block.prose}")
@@ -102,7 +108,9 @@ async def turn(session: RunSession, view: PlayerView, choice: str, command_numbe
     option = view.affordances[int(choice) - 1]
     text = input("  say> ") if option.params else None
     command = Command(
-        client_cmd_id=f"cmd{command_number}", affordance_id=option.id, params=CommandParams(text=text)
+        client_cmd_id=f"cmd{command_number}",
+        affordance_id=option.id,
+        params=CommandParams(text=text),
     )
     try:
         await session.submit(command)
@@ -126,7 +134,10 @@ async def play(seed: int, name: str, content_dir: Path) -> None:
     settings = Settings(token=secrets.token_hex(16))
     async with httpx.AsyncClient(timeout=None) as client:
         llm_setup = build_llm(
-            settings, content, client, lambda status, detail: print(f"[model {status}] {detail or ''}")
+            settings,
+            content,
+            client,
+            lambda status, detail: print(f"[model {status}] {detail or ''}"),
         )
         if llm_setup.server is not None:
             await llm_setup.server.start(content.tuning.latency.llama_ready_timeout_s)
@@ -176,4 +187,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

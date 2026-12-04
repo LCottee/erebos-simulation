@@ -40,7 +40,9 @@ def lies_believed(ctx: RunContext, names: dict[str, str]) -> list[str]:
             and belief.confidence >= threshold
         ]  # fmt: skip
         if believers:
-            lines.append(f"{clock_text(assertion.t)} You told {', '.join(believers)} that {prop_line(prop, names)}. They believed it.")
+            lines.append(
+                f"{clock_text(assertion.t)} You told {', '.join(believers)} that {prop_line(prop, names)}. They believed it."
+            )
     return lines
 
 
@@ -49,7 +51,9 @@ def broken_promises(ctx: RunContext, names: dict[str, str]) -> list[str]:
     return [
         f"You broke a {commitment.kind} to {names.get(commitment.creditor, commitment.creditor)} "
         f"(due {clock_text(commitment.deadline_t)})."
-        for commitment in sorted(ctx.state.world.commitments.values(), key=lambda commitment: commitment.id)
+        for commitment in sorted(
+            ctx.state.world.commitments.values(), key=lambda commitment: commitment.id
+        )
         if commitment.debtor == ctx.player_id and commitment.status == "broken"
     ]
 
@@ -81,7 +85,12 @@ def manipulations(ctx: RunContext, names: dict[str, str]) -> list[str]:
     lines: list[str] = []
     for assertion in ctx.state.minds.assertions:
         prop = claim_of(ctx, assertion)
-        if assertion.sincere or assertion.speaker == ctx.player_id or ctx.player_id not in assertion.listeners or prop is None:
+        if (
+            assertion.sincere
+            or assertion.speaker == ctx.player_id
+            or ctx.player_id not in assertion.listeners
+            or prop is None
+        ):
             continue
         event = acted_on(ctx, prop, assertion.t)
         if event is not None:
@@ -116,7 +125,9 @@ def theory_lines(ctx: RunContext, board: list[BoardEdge], names: dict[str, str])
     ]
 
 
-def you_blocks(ctx: RunContext, notes: str, board: list[BoardEdge], names: dict[str, str]) -> list[DebriefBlock]:
+def you_blocks(
+    ctx: RunContext, notes: str, board: list[BoardEdge], names: dict[str, str]
+) -> list[DebriefBlock]:
     """Renders the You section: one block per non-empty influence list, then the theory block with the notes."""
     parts = [
         ("Lies you told that were believed", lies_believed(ctx, names)),
@@ -124,14 +135,21 @@ def you_blocks(ctx: RunContext, notes: str, board: list[BoardEdge], names: dict[
         ("How you were played", manipulations(ctx, names)),
     ]
     blocks = [
-        DebriefBlock(title=title, prose=" ".join(lines), portrait_ids=[], timeline=[], outcome_marks=[])
+        DebriefBlock(
+            title=title, prose=" ".join(lines), portrait_ids=[], timeline=[], outcome_marks=[]
+        )
         for title, lines in parts
         if lines
     ]
     theory = theory_lines(ctx, board, names)
     noted = f"Your notes: {notes}" if notes else "You left no notes."
     blocks.append(
-        DebriefBlock(title="Your theory vs the truth", prose=" ".join([*theory, noted]), portrait_ids=[], timeline=[], outcome_marks=[])
+        DebriefBlock(
+            title="Your theory vs the truth",
+            prose=" ".join([*theory, noted]),
+            portrait_ids=[],
+            timeline=[],
+            outcome_marks=[],
+        )
     )
     return blocks
-        

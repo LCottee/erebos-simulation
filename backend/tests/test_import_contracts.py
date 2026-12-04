@@ -83,4 +83,3 @@ def test_graph_sees_real_imports() -> None:
     graph = import_graph()
 
     assert "hidden_agenda.sim.apply" in graph["hidden_agenda.runtime.committing"]
-    

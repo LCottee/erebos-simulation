@@ -3,7 +3,8 @@
 Field names here are the YAML keys, so renaming a field breaks the content files. Models reject
 unknown keys, so a typo in a content file fails at startup instead of being silently ignored.
 Durations ending in `_min` are game minutes; fields named `t` or ending in `_t` are game times
-(minutes since 00:00 on day 1)."""
+(minutes since 00:00 on day 1).
+"""
 
 from typing import Literal
 
@@ -130,7 +131,8 @@ class RollsTuning(TuningModel):
 
 class LethalTuning(TuningModel):
     """Gates on lethal violence (`lethal`): the relationship and trait levels an NPC needs before it may
-    attack, plus a per-run death cap and an attack cooldown."""
+    attack, plus a per-run death cap and an attack cooldown.
+    """
 
     max_affinity: float
     min_fear: float
@@ -166,7 +168,8 @@ class GossipTuning(TuningModel):
 
 class SocialTuning(TuningModel):
     """Relationship and commitment numbers (`social`), including the scores NPCs use to accept
-    blackmail or a called-in favour."""
+    blackmail or a called-in favour.
+    """
 
     max_conversation_delta: float
     commitment_default_min: int
@@ -183,7 +186,8 @@ class SocialTuning(TuningModel):
 
 class DisclosureTuning(TuningModel):
     """Trust and fear thresholds that decide whether an NPC keeps, lies about or reveals a secret in
-    conversation (`disclosure`, docs/03 §6.1)."""
+    conversation (`disclosure`, docs/03 §6.1).
+    """
 
     min_trust: float
     lie_below_honesty: float
@@ -219,7 +223,8 @@ class StressTuning(TuningModel):
 
 class SalienceTuning(TuningModel):
     """Salience weights (`salience`): how much a new piece of knowledge matters to an NPC, by trigger type
-    and by relevance to its objectives (docs/03 §3)."""
+    and by relevance to its objectives (docs/03 §3).
+    """
 
     base: dict[str, float]
     relevant: float
@@ -229,7 +234,8 @@ class SalienceTuning(TuningModel):
 
 class CognitionTuning(TuningModel):
     """When an NPC makes a strategic model call (`cognition`): salience threshold, minimum and maximum gaps
-    between calls, follow-up calls, intention lifetime and reflection interval."""
+    between calls, follow-up calls, intention lifetime and reflection interval.
+    """
 
     strategic_threshold: float
     min_gap_min: int
@@ -278,7 +284,8 @@ class OddsTuning(TuningModel):
 
 class MemoryTuning(TuningModel):
     """NPC memory retrieval and retention (`memory`): scoring weights for importance, recency and topic
-    overlap, the recency half-life, and how many memories are kept or retrieved."""
+    overlap, the recency half-life, and how many memories are kept or retrieved.
+    """
 
     w_importance: float
     w_recency: float
@@ -345,11 +352,11 @@ class PromptTuning(TuningModel):
     talker_beliefs: int
 
 
-
 class TalkerTuning(TuningModel):
     """Settings for NPC conversations with the player (`talker`): transcript length, input limits, NPC
     patience, and how many characters of streamed speech are held back so a secret can be cut
-    before the player sees it."""
+    before the player sees it.
+    """
 
     transcript_turns: int
     input_max_chars: int
@@ -472,7 +479,8 @@ class BudgetTuning(TuningModel):
 
 class LatencyTuning(TuningModel):
     """Wall-clock time limits in seconds (`latency`) for model calls, player replies and the local
-    llama-server process. `p0` means the highest-priority request: a player conversation turn."""
+    llama-server process. `p0` means the highest-priority request: a player conversation turn.
+    """
 
     commit_cap_s: int
     colocated_commit_cap_s: int
@@ -569,7 +577,8 @@ class LockedViolenceTuning(TuningModel):
 
 class LockedModerationTuning(TuningModel):
     """Locked moderation decision (D-19): NPCs react to player text in character, and a classifier
-    blocks a small set of forbidden content."""
+    blocks a small set of forbidden content.
+    """
 
     mode: Literal["in_character"]
     classifier: Literal["rules", "rules_and_model"]
@@ -597,7 +606,8 @@ class LockedSocialTuning(TuningModel):
 class LockedTuning(TuningModel):
     """Settings fixed by the decision log (`docs/00_decisions.md`), stored under `locked` in tuning.yaml.
 
-    Most use single-value types, so changing them in YAML fails validation."""
+    Most use single-value types, so changing them in YAML fails validation.
+    """
 
     player: LockedPlayerTuning
     persistence: LockedPersistenceTuning
@@ -697,7 +707,8 @@ UtilityTag = Literal[
 
 class TimeSlot(ContentModel):
     """A named stretch of the day (such as "02:00-04:00", alias "small hours") that prompts and claims
-    use instead of raw minutes. `t_from` and `t_to` are game times."""
+    use instead of raw minutes. `t_from` and `t_to` are game times.
+    """
 
     name: str
     t_from: int
@@ -707,12 +718,12 @@ class TimeSlot(ContentModel):
 
 class PredicateDef(ContentModel):
     """One predicate (relation such as "was in" or "holds") from the fixed vocabulary that claims and
-    beliefs are written in, with the kinds of entity allowed as its subject and object."""
+    beliefs are written in, with the kinds of entity allowed as its subject and object.
+    """
 
     id: str
     subject: EntityKind
     object: EntityKind | None = None
-
 
 
 class PredicatesFile(ContentModel):
@@ -724,7 +735,8 @@ class PredicatesFile(ContentModel):
 
 class ItemPropertyDef(ContentModel):
     """A property key an item may carry (such as `glove_fibres`), what kind of value it holds, and whether
-    it implicates someone, needs lab analysis to read, or is visible to everyone."""
+    it implicates someone, needs lab analysis to read, or is visible to everyone.
+    """
 
     key: str
     value_kind: Literal["actor", "literal", "bool"]
@@ -736,7 +748,8 @@ class ItemPropertyDef(ContentModel):
 
 class InferenceWhen(ContentModel):
     """One premise of an inference rule: a pattern matched against what the actor observed, read in a
-    log or believes. Strings starting with `?` are variables bound across premises."""
+    log or believes. Strings starting with `?` are variables bound across premises.
+    """
 
     source: Literal["observed", "read_log", "believed"]
     pattern: PropositionPattern
@@ -744,7 +757,8 @@ class InferenceWhen(ContentModel):
 
 class FilterSpec(ContentModel):
     """An extra condition on an inference rule's matched variables, run by the named function in the
-    inference filter registry."""
+    inference filter registry.
+    """
 
     filter: str
     item: str | None = None
@@ -775,7 +789,8 @@ class InferenceRule(ContentModel):
 
 class RelationshipRule(ContentModel):
     """How perceiving one event type changes the perceiver's trust, affinity and fear toward the actor
-    who caused it."""
+    who caused it.
+    """
 
     id: str
     event_type: str
@@ -794,7 +809,8 @@ class ReactiveProposal(ContentModel):
 
 class ReactiveRule(ContentModel):
     """An immediate NPC response chosen by rules instead of a model call, such as fleeing an attack
-    (docs/03 §2). The highest `priority` matching rule wins."""
+    (docs/03 §2). The highest `priority` matching rule wins.
+    """
 
     id: str
     priority: int
@@ -827,7 +843,8 @@ class ParamDef(ContentModel):
 
 class CheckSpec(ContentModel):
     """One precondition of an action definition, named by `check`. Values like `$item` refer to the
-    action's bound parameters."""
+    action's bound parameters.
+    """
 
     check: str
     item: str | None = None
@@ -856,7 +873,8 @@ class CheckGroup(ContentModel):
 
 class EffectSpec(ContentModel):
     """One effect of an action definition or deck card, named by `effect`, such as moving an item. Only
-    the fields that effect uses are set."""
+    the fields that effect uses are set.
+    """
 
     effect: str
     item: str | None = None
@@ -898,7 +916,8 @@ class UsesSpec(ContentModel):
 
 class UtilitySpec(ContentModel):
     """Hints for the rule-based utility score that ranks NPC options: which objective predicates the
-    action advances, how risky it is, and tags matched against personality traits (docs/03 §4.1)."""
+    action advances, how risky it is, and tags matched against personality traits (docs/03 §4.1).
+    """
 
     advances: list[str] = []
     risk: float = 0.0
@@ -917,7 +936,19 @@ class Fulfils(ContentModel):
     bind: dict[str, str]
 
 
-FeedAnim = Literal["idle", "walk", "talk", "gesture", "sit", "work", "search", "carry", "struggle", "lie_down", "die"]
+FeedAnim = Literal[
+    "idle",
+    "walk",
+    "talk",
+    "gesture",
+    "sit",
+    "work",
+    "search",
+    "carry",
+    "struggle",
+    "lie_down",
+    "die",
+]
 
 
 class ActionDef(ContentModel):
@@ -956,7 +987,8 @@ class ActionDef(ContentModel):
 
 class AbilityDef(ContentModel):
     """A character-card ability: its text, the action definition it unlocks, and how many uses it has
-    (None means unlimited)."""
+    (None means unlimited).
+    """
 
     id: str
     name: str
@@ -993,7 +1025,8 @@ class MeetingLines(ContentModel):
 
 class ActorTemplate(ContentModel):
     """A character's fixed persona and starting setup: voice, sample lines, traits, skills, schedule,
-    access, abilities and starting items (docs/03 §10)."""
+    access, abilities and starting items (docs/03 §10).
+    """
 
     id: ActorId
     name: str
@@ -1054,7 +1087,8 @@ class AnomalyDef(ContentModel):
 
 class SignalTransmission(ContentModel):
     """One scheduled signal transmission: its clock time and the line heard for each possible origin of
-    the signal."""
+    the signal.
+    """
 
     at: str
     lines: dict[str, str]
@@ -1082,7 +1116,8 @@ class AnomalySecret(ContentModel):
 
 class RoleDef(ContentModel):
     """A role in the incident (such as culprit or accomplice): the incident slot it fills, the abilities
-    it grants, and whether its holder knows where the missing item is hidden."""
+    it grants, and whether its holder knows where the missing item is hidden.
+    """
 
     id: str
     slot: str
@@ -1093,7 +1128,8 @@ class RoleDef(ContentModel):
 
 class SecretDef(ContentModel):
     """A secret that can be dealt to a character, with its abilities, proof items and the keywords that
-    guard it in conversation (docs/05 §4.2)."""
+    guard it in conversation (docs/05 §4.2).
+    """
 
     id: SecretId
     text: str
@@ -1129,7 +1165,8 @@ class ObjectiveParam(ContentModel):
 
 class ObjectiveDef(ContentModel):
     """An objective template: its text, the condition that makes it succeed, and an optional condition
-    that makes it fail (docs/04 §15)."""
+    that makes it fail (docs/04 §15).
+    """
 
     id: ObjectiveId
     kind: Literal["core", "secondary", "situational"]
@@ -1150,7 +1187,8 @@ class ObjectiveConflict(ContentModel):
 
 class PromptTemplate(ContentModel):
     """Fixed prompt text for one kind of language-model call, such as the NPC strategist or talker
-    (docs/03 §9.1). `schema` names the JSON output schema the reply must match."""
+    (docs/03 §9.1). `schema` names the JSON output schema the reply must match.
+    """
 
     profile: str
     schema_name: str = Field(alias="schema")
@@ -1180,7 +1218,8 @@ class HardwareTier(ContentModel):
 
 class ModerationRule(ContentModel):
     """One pattern of forbidden player text that is always blocked (D-19). Matched case-insensitively
-    as a regular expression."""
+    as a regular expression.
+    """
 
     id: str
     pattern: str
@@ -1188,7 +1227,8 @@ class ModerationRule(ContentModel):
 
 class LlmFile(ContentModel):
     """The contents of `content/llm.yaml`: sampling per call kind, hardware tiers, the message sent to
-    ask a model to fix invalid JSON, and the blocked text patterns."""
+    ask a model to fix invalid JSON, and the blocked text patterns.
+    """
 
     profiles: dict[str, SamplingProfile]
     hardware: dict[str, HardwareTier]
@@ -1206,7 +1246,8 @@ class ActTarget(ContentModel):
 
 class StorytellerTemplate(ContentModel):
     """A situational objective the Storyteller may deal when its condition holds, so the player or an
-    NPC always has a live goal (docs/06 S10)."""
+    NPC always has a live goal (docs/06 S10).
+    """
 
     id: str
     condition: ConditionNode
@@ -1232,7 +1273,8 @@ class BindSpec(ContentModel):
 
 class DeckCard(ContentModel):
     """A scripted station event (event deck) or a player clue (opportunity card) the Storyteller can
-    play, with its timing, conditions and effects (docs/06 §A3)."""
+    play, with its timing, conditions and effects (docs/06 §A3).
+    """
 
     id: str
     audience: Literal["all", "player"] = "all"
@@ -1308,7 +1350,8 @@ class LocationsFile(ContentModel):
 
 class ItemDef(ContentModel):
     """An item present at the start of the run and who or what holds it. `remnant` names what is left
-    when it is destroyed; `carried_look` is how it looks when someone carries it."""
+    when it is destroyed; `carried_look` is how it looks when someone carries it.
+    """
 
     id: ItemId
     kind: str
@@ -1346,7 +1389,8 @@ class IncidentStep(ContentModel):
 
 class StepPick(ContentModel):
     """Refers to the action another step picked from its `do_one_of` list, to make this step
-    conditional on that pick."""
+    conditional on that pick.
+    """
 
     step: str
     def_id: str = Field(alias="def")
@@ -1376,7 +1420,6 @@ class EvidenceNode(ContentModel):
     by_do: dict[str, "EvidenceVariant"] = {}
 
 
-
 class EvidenceVariant(ContentModel):
     """The evidence fields to use when the step picked a particular action (keyed in `by_do`)."""
 
@@ -1399,7 +1442,8 @@ class RedHerring(ContentModel):
 
 class IncidentTemplate(ContentModel):
     """An incident template: the plan for the night's crime, with its roles, night script and the
-    evidence it leaves (docs/05 §5)."""
+    evidence it leaves (docs/05 §5).
+    """
 
     id: IncidentId
     modules: list[Literal["synthetic", "sample", "signal"]]
@@ -1413,7 +1457,8 @@ class IncidentTemplate(ContentModel):
 
 class RadioScript(ContentModel):
     """A scripted radio reply from HQ or the relief aircraft. These are content, not model-driven
-    characters (P-16)."""
+    characters (P-16).
+    """
 
     id: str
     party: Literal["hq", "aircraft"]
@@ -1477,4 +1522,3 @@ class ContentBundle(ContentModel):
 
 
 IncidentStep.model_rebuild()
-    

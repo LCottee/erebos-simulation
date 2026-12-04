@@ -18,4 +18,3 @@ class CommitmentOutcome(BaseModel):
     event_type: Literal["commitment_kept", "commitment_broken", "commitment_void"]
     causes: list[EventId]
     perceived_by: list[ActorId]
-

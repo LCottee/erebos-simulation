@@ -27,7 +27,11 @@ def bystander(session: RunSession) -> str:
     ctx = session.run_context()
     conversation = ctx.state.world.conversation
     assert conversation is not None
-    return next(actor for actor in sorted(ctx.state.world.actors) if actor not in {ctx.player_id, conversation.partner})
+    return next(
+        actor
+        for actor in sorted(ctx.state.world.actors)
+        if actor not in {ctx.player_id, conversation.partner}
+    )
 
 
 def test_conversation_ticks_are_held_until_the_conversation_ends() -> None:
@@ -37,18 +41,32 @@ def test_conversation_ticks_are_held_until_the_conversation_ends() -> None:
     submit_verb(session, "converse")
     mover = bystander(session)
     exit_to = ctx.state.world.locations[ctx.state.world.actors[mover].location].adjacent[0]
-    ctx.scripts = [ScriptStep(at_t=ctx.state.world.t + ctx.tuning.rules.tick_min, actor=mover, def_id="move", params=ActionParams(location=exit_to))]
+    ctx.scripts = [
+        ScriptStep(
+            at_t=ctx.state.world.t + ctx.tuning.rules.tick_min,
+            actor=mover,
+            def_id="move",
+            params=ActionParams(location=exit_to),
+        )
+    ]
     marker = len(session.buffer)
 
     submit_verb(session, "say", text="Did you sleep?", command_number=1)
 
-    moved = next(event for event in reversed(ctx.events) if event.type == "move" and event.actor == mover)
+    moved = next(
+        event for event in reversed(ctx.events) if event.type == "move" and event.actor == mover
+    )
     deltas = [
-        envelope.payload for envelope in list(session.buffer)[marker:] if isinstance(envelope.payload, ViewDelta)
+        envelope.payload
+        for envelope in list(session.buffer)[marker:]
+        if isinstance(envelope.payload, ViewDelta)
     ]
     assert ctx.state.world.actors[mover].location == exit_to
     assert moved.id not in timelapse_ids(session)
-    assert deltas[0].patch.clock is not None and deltas[0].patch.clock.pending_min == ctx.tuning.rules.conversation_exchange_min
+    assert (
+        deltas[0].patch.clock is not None
+        and deltas[0].patch.clock.pending_min == ctx.tuning.rules.conversation_exchange_min
+    )
     assert deltas[0].patch.mode in {None, "in_conversation"}
     assert session.view().clock.pending_min == 0
 
@@ -66,13 +84,19 @@ def test_an_alarm_during_a_conversation_ends_it_and_is_shown() -> None:
     caller = bystander(session)
     ctx.state.world.actors[caller].location = "loc:control"
     alarm_at = ctx.state.world.t + ctx.tuning.rules.tick_min
-    ctx.scripts = [ScriptStep(at_t=alarm_at, actor=caller, def_id="trigger_alarm", params=ActionParams(choice="fire"))]
+    ctx.scripts = [
+        ScriptStep(
+            at_t=alarm_at, actor=caller, def_id="trigger_alarm", params=ActionParams(choice="fire")
+        )
+    ]
 
     submit_verb(session, "say", text="Did you sleep?", command_number=1)
 
     alarm = next(e for e in ctx.events if e.type == "trigger_alarm")
     stopped = next(
-        envelope.payload for envelope in session.buffer if isinstance(envelope.payload, ActionInterruptedPayload)
+        envelope.payload
+        for envelope in session.buffer
+        if isinstance(envelope.payload, ActionInterruptedPayload)
     )
     assert ctx.state.world.conversation is None
     assert stopped.alert is not None and stopped.alert.id == alarm.id
@@ -98,4 +122,3 @@ def test_an_incapacitated_player_s_run_advances_until_the_status_clears() -> Non
     assert ctx.state.world.actors[ctx.player_id].status == "free"
     assert session.view().mode == "free"
     assert sum(envelope.type == "view.delta" for envelope in list(session.buffer)[marker:]) >= 3
-    

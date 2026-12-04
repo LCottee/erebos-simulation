@@ -66,4 +66,3 @@ class MockProvider:
         if responder is None:
             raise ProviderError(f"mock has no answer for {request.schema_name}")
         return responder(request)
-        

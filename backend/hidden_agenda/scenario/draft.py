@@ -59,4 +59,3 @@ def clock_minutes(text: str) -> int:
 def clock_text(t: int) -> str:
     """Converts a game time in minutes since 00:00 to "HH:MM"."""
     return f"{t // MINUTES_PER_HOUR:02d}:{t % MINUTES_PER_HOUR:02d}"
-  

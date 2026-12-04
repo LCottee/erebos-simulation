@@ -41,13 +41,20 @@ def offered(ctx: RunContext, actor: str) -> set[str]:
 def known_props(ctx: RunContext, actor: str) -> list[Proposition]:
     """Returns the propositions of every fact the actor knows."""
     minds = ctx.state.minds
-    return [minds.facts[fact_id].prop for fact_id in known_by(minds, actor) if fact_id in minds.facts]
+    return [
+        minds.facts[fact_id].prop for fact_id in known_by(minds, actor) if fact_id in minds.facts
+    ]
 
 
 def ability(ctx: RunContext, actor: str, ability_id: str) -> AbilityState | None:
     """Returns the actor's state for an ability, or None if the actor does not have it."""
     return next(
-        (state for state in ctx.state.world.actors[actor].abilities if state.ability_id == ability_id), None
+        (
+            state
+            for state in ctx.state.world.actors[actor].abilities
+            if state.ability_id == ability_id
+        ),
+        None,
     )
 
 
@@ -62,7 +69,9 @@ def test_a_limited_ability_is_spent_and_then_no_longer_offered() -> None:
     ctx.state.world.actors[REYES].location = "loc:garage"
     still = "jury_rig_camera" in offered(ctx, REYES)
     ctx.state.world.actors[REYES].abilities = [
-        state.model_copy(update={"uses_left": 0}) if state.ability_id == "jury_rig_camera" else state
+        state.model_copy(update={"uses_left": 0})
+        if state.ability_id == "jury_rig_camera"
+        else state
         for state in ctx.state.world.actors[REYES].abilities
     ]
 
@@ -93,12 +102,16 @@ def test_the_locksmith_card_raises_the_pick_chance() -> None:
     ctx = started_run(WorldBuilder.start().at(REYES, "loc:corridor_a"))
     with_card = pick_chance(ctx.rules(), REYES, "door:office")
     ctx.state.world.actors[REYES].abilities = [
-        state for state in ctx.state.world.actors[REYES].abilities if state.ability_id != "pick_lock_bonus"
+        state
+        for state in ctx.state.world.actors[REYES].abilities
+        if state.ability_id != "pick_lock_bonus"
     ]
     without = pick_chance(ctx.rules(), REYES, "door:office")
 
     rolls = ctx.tuning.rolls
-    assert round(with_card - without, 6) == round(rolls.pick_per_technical * rolls.pick_card_bonus, 6)
+    assert round(with_card - without, 6) == round(
+        rolls.pick_per_technical * rolls.pick_card_bonus, 6
+    )
 
 
 def test_overlooked_makes_hale_harder_to_notice() -> None:
@@ -114,12 +127,21 @@ def test_overlooked_makes_hale_harder_to_notice() -> None:
 
 def test_an_eavesdropper_next_door_hears_a_conversation() -> None:
     """Hale, eavesdropping from corridor A, hears what Brandt says in the mess."""
-    ctx = started_run(WorldBuilder.start().at(HALE, "loc:corridor_a").at(BRANDT, "loc:mess").at(VAHL, "loc:mess"))
+    ctx = started_run(
+        WorldBuilder.start().at(HALE, "loc:corridor_a").at(BRANDT, "loc:mess").at(VAHL, "loc:mess")
+    )
     params = proposal(HALE, "eavesdrop", location="loc:mess").params
     ctx.state.world.actors[HALE].activity = Activity(
         action_id="action:9", action_def_id="eavesdrop", params=params, started_t=600, ends_t=610
     )
-    said = Event(id="evt:009999", t=600, type="say", actor=BRANDT, location="loc:mess", text="Keep this quiet.")
+    said = Event(
+        id="evt:009999",
+        t=600,
+        type="say",
+        actor=BRANDT,
+        location="loc:mess",
+        text="Keep this quiet.",
+    )
 
     heard = perceive(ctx.rules(), said).perceptions
 
@@ -138,7 +160,10 @@ def test_a_secret_that_grants_an_ability_gives_it_to_its_holder_at_generation() 
     holders = {secret.holder for secret in scenario.world.secrets.values()}
     assert holders
     for holder in holders:
-        assert any(state.ability_id == "read_research_logs" for state in scenario.world.actors[holder].abilities)
+        assert any(
+            state.ability_id == "read_research_logs"
+            for state in scenario.world.actors[holder].abilities
+        )
 
 
 def test_the_sample_anomaly_lets_the_exposed_actor_sense_the_sample() -> None:
@@ -150,7 +175,9 @@ def test_the_sample_anomaly_lets_the_exposed_actor_sense_the_sample() -> None:
     exposed = scenario.truth.anomaly.details["exposed"]
     erb7 = scenario.world.items["item:sample_erb7"]
 
-    assert any(state.ability_id == "sense_sample" for state in scenario.world.actors[exposed].abilities)
+    assert any(
+        state.ability_id == "sense_sample" for state in scenario.world.actors[exposed].abilities
+    )
     assert any(prop.key == "anomaly_flag" for prop in erb7.properties)
 
 
@@ -178,24 +205,36 @@ def test_revealing_a_power_already_held_lifts_its_use_limit() -> None:
         WorldBuilder.start().build(),
         1,
     )
-    ctx.state.world.actors[HALE].abilities.append(AbilityState(ability_id="door_override", uses_left=1, unlocked=False))
+    ctx.state.world.actors[HALE].abilities.append(
+        AbilityState(ability_id="door_override", uses_left=1, unlocked=False)
+    )
     ctx.state.world.secrets["secret:informant"] = SecretState(id="secret:informant", holder=HALE)
 
-    run_proposal(ctx, proposal(HALE, "confess", secret="secret:informant", text="I am not what you think."))
+    run_proposal(
+        ctx, proposal(HALE, "confess", secret="secret:informant", text="I am not what you think.")
+    )
 
-    assert ability(ctx, HALE, "door_override") == AbilityState(ability_id="door_override", uses_left=None)
+    assert ability(ctx, HALE, "door_override") == AbilityState(
+        ability_id="door_override", uses_left=None
+    )
 
 
 def test_medical_scan_reads_exposure_privately() -> None:
     """Brandt's scan of Hale shows Hale's exposure level to Brandt only, not to Vahl in the same room."""
-    ctx = started_run(WorldBuilder.start().at(BRANDT, "loc:medbay").at(HALE, "loc:medbay").at(VAHL, "loc:medbay"))
+    ctx = started_run(
+        WorldBuilder.start().at(BRANDT, "loc:medbay").at(HALE, "loc:medbay").at(VAHL, "loc:medbay")
+    )
     ctx.state.world.actors[HALE].exposure_level = 2
 
     run_proposal(ctx, proposal(BRANDT, "medical_scan", target=HALE))
     for _ in range(3):
         step_tick(ctx, None, TickPlan(proposals=[]))
 
-    reading = [(prop.subject, prop.object) for prop in known_props(ctx, BRANDT) if prop.predicate == "scan_shows"]
+    reading = [
+        (prop.subject, prop.object)
+        for prop in known_props(ctx, BRANDT)
+        if prop.predicate == "scan_shows"
+    ]
     assert reading == [(HALE, "exposed_2")]
     assert not any(prop.predicate == "scan_shows" for prop in known_props(ctx, VAHL))
 
@@ -203,7 +242,10 @@ def test_medical_scan_reads_exposure_privately() -> None:
 def test_sedate_puts_a_restrained_patient_under_and_uses_the_dose() -> None:
     """Sedating restrained Vahl incapacitates and then impairs Vahl, and uses up the sedative."""
     ctx = started_run(
-        WorldBuilder.start().at(BRANDT, "loc:medbay").at(VAHL, "loc:medbay").give("item:sedative_1", BRANDT)
+        WorldBuilder.start()
+        .at(BRANDT, "loc:medbay")
+        .at(VAHL, "loc:medbay")
+        .give("item:sedative_1", BRANDT)
     )
     ctx.state.world.actors[VAHL].status = "restrained"
 
@@ -219,10 +261,15 @@ def test_sedate_puts_a_restrained_patient_under_and_uses_the_dose() -> None:
 def test_sedate_needs_a_held_patient() -> None:
     """Sedating someone who is not restrained is rejected."""
     ctx = started_run(
-        WorldBuilder.start().at(BRANDT, "loc:medbay").at(VAHL, "loc:medbay").give("item:sedative_1", BRANDT)
+        WorldBuilder.start()
+        .at(BRANDT, "loc:medbay")
+        .at(VAHL, "loc:medbay")
+        .give("item:sedative_1", BRANDT)
     )
 
-    assert not validate(ctx.rules(), proposal(BRANDT, "sedate", target=VAHL, item="item:sedative_1")).ok
+    assert not validate(
+        ctx.rules(), proposal(BRANDT, "sedate", target=VAHL, item="item:sedative_1")
+    ).ok
 
 
 def test_search_reveals_and_takes_what_a_suspect_carries() -> None:
@@ -232,7 +279,11 @@ def test_search_reveals_and_takes_what_a_suspect_carries() -> None:
 
     run_proposal(ctx, proposal(QUINLAN, "search_person", target=REYES, item="item:snowcat_keys"))
 
-    found = {prop.object for prop in known_props(ctx, QUINLAN) if prop.predicate == "has" and prop.subject == REYES}
+    found = {
+        prop.object
+        for prop in known_props(ctx, QUINLAN)
+        if prop.predicate == "has" and prop.subject == REYES
+    }
     assert "item:snowcat_keys" in found
     assert ctx.state.world.items["item:snowcat_keys"].holder == QUINLAN
 
@@ -250,7 +301,9 @@ def test_frostbite_impairs_after_the_safe_time_and_cold_immunity_is_spared() -> 
     rules = ctx.tuning.rules
     for actor in (HALE, REYES):
         ctx.state.world.actors[actor].outside_since_t = 600 - rules.outdoor_safe_min
-    ctx.state.world.actors[REYES].abilities.append(AbilityState(ability_id="cold_immunity", unlocked=False))
+    ctx.state.world.actors[REYES].abilities.append(
+        AbilityState(ability_id="cold_immunity", unlocked=False)
+    )
 
     step_tick(ctx, None, TickPlan(proposals=[]))
     step_tick(ctx, None, TickPlan(proposals=[]))
@@ -292,4 +345,3 @@ def test_analysis_shows_the_anomaly_flag_that_a_plain_look_does_not() -> None:
 
     seen = {prop.object for prop in known_props(ctx, OKAFOR) if prop.predicate == "has_property"}
     assert "active_growth" in seen
-        

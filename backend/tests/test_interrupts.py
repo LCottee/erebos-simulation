@@ -10,7 +10,7 @@ from hidden_agenda.core.models import ActionParams
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.models import ScriptStep
 from hidden_agenda.runtime.setup import new_run
-from hidden_agenda.runtime.turn import advance, interrupt_activity, find_interruption
+from hidden_agenda.runtime.turn import advance, find_interruption, interrupt_activity
 from hidden_agenda.runtime.views import known_by
 from hidden_agenda.sim.models import Event
 from tests.builders import WorldBuilder, content, proposal
@@ -60,7 +60,9 @@ def search(ctx: RunContext) -> tuple[int, list[Event]]:
 def found_items(ctx: RunContext) -> set[str]:
     """Returns the hidden items whose location the player now knows."""
     minds = ctx.state.minds
-    props = [minds.facts[fact_id].prop for fact_id in known_by(minds, PLAYER) if fact_id in minds.facts]
+    props = [
+        minds.facts[fact_id].prop for fact_id in known_by(minds, PLAYER) if fact_id in minds.facts
+    ]
     return {prop.subject for prop in props if prop.predicate == "is_in" and prop.subject in HIDDEN}
 
 
@@ -104,11 +106,12 @@ def test_an_activity_without_partial_results_keeps_nothing_when_interrupted() ->
         interruptions.extend([found] if found is not None else [])
         return found is not None
 
-    asyncio.run(advance(ctx, 30, command=proposal(PLAYER, "monitor_feeds", **params), stop_when=stop_when))
+    asyncio.run(
+        advance(ctx, 30, command=proposal(PLAYER, "monitor_feeds", **params), stop_when=stop_when)
+    )
     refunded = interrupt_activity(ctx, PLAYER, interruptions[0].id)
 
     assert refunded == 20
     assert ctx.events[-1].type == "action_interrupted"
     assert not any(e.type == "monitor_feeds" for e in ctx.events)
     assert ctx.state.world.actors[PLAYER].activity is None
-    

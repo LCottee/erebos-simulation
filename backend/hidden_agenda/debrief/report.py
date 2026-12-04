@@ -10,7 +10,6 @@ as one line per event. Generating thread prose during play is not implemented ye
 
 from collections import defaultdict
 
-from hidden_agenda.scenario.draft import clock_text
 from hidden_agenda.api.dto.debrief import (
     DebriefBlock,
     DebriefManifest,
@@ -28,6 +27,7 @@ from hidden_agenda.debrief.prose import strip_markers
 from hidden_agenda.debrief.threads import extract_threads
 from hidden_agenda.debrief.you import you_blocks
 from hidden_agenda.runtime.context import RunContext
+from hidden_agenda.scenario.draft import clock_text
 from hidden_agenda.sim.models import Event, IntentionSet
 
 SHARE_TWISTS = 3
@@ -106,7 +106,12 @@ def event_line(event: Event, plans: dict[str, Intention], names: dict[str, str])
 def thread_entities(thread: Thread, by_id: dict[str, Event]) -> set[str]:
     """Returns every id a thread's events mention: actors, targets and locations."""
     events = [by_id[event_id] for event_id in thread.events]
-    return {entity for event in events for entity in [event.actor, event.location, *event.targets] if entity}
+    return {
+        entity
+        for event in events
+        for entity in [event.actor, event.location, *event.targets]
+        if entity
+    }
 
 
 def ranked_threads(ctx: RunContext) -> list[Thread]:
@@ -120,7 +125,11 @@ def ranked_threads(ctx: RunContext) -> list[Thread]:
 
 
 def thread_block(
-    thread: Thread, by_id: dict[str, Event], plans: dict[str, Intention], names: dict[str, str], prose: str | None = None
+    thread: Thread,
+    by_id: dict[str, Event],
+    plans: dict[str, Intention],
+    names: dict[str, str],
+    prose: str | None = None,
 ) -> DebriefBlock:
     """Renders one thread as a timeline card.
 
@@ -135,7 +144,14 @@ def thread_block(
     for event_id in thread.events:
         event = by_id[event_id]
         text = event_line(event, plans, names)
-        timeline.append(TimelineEntry(t=event.t, text=text, actor_ids=[a for a in [event.actor] if a], event_ids=[event.id]))
+        timeline.append(
+            TimelineEntry(
+                t=event.t,
+                text=text,
+                actor_ids=[a for a in [event.actor] if a],
+                event_ids=[event.id],
+            )
+        )
         lines.append(f"{clock_text(event.t)} {text}")
     root = by_id[thread.root]
     return DebriefBlock(
@@ -150,14 +166,25 @@ def thread_block(
 def outcome_block(ctx: RunContext, names: dict[str, str]) -> DebriefBlock:
     """Renders the outcome headline (who boarded the aircraft) and where the incident's item ended up."""
     world = ctx.state.world
-    boarded = [names[a] for a in world.manifest if world.actors[a].status not in {"dead", "departed"}]
-    template = next((d.text for d in ctx.content.debrief_templates if d.section == "outcome"), "{boarded} boarded.")
-    headline = template.format_map(defaultdict(str, deadline=clock_text(world.deadline_t), boarded=", ".join(boarded) or "Nobody"))
+    boarded = [
+        names[a] for a in world.manifest if world.actors[a].status not in {"dead", "departed"}
+    ]
+    template = next(
+        (d.text for d in ctx.content.debrief_templates if d.section == "outcome"),
+        "{boarded} boarded.",
+    )
+    headline = template.format_map(
+        defaultdict(
+            str, deadline=clock_text(world.deadline_t), boarded=", ".join(boarded) or "Nobody"
+        )
+    )
     item = ctx.incident.item if ctx.incident else ""
     where = ""
     if item in world.items:
         where = f" {names.get(item, item)} ended the day in {names.get(world.items[item].holder, world.items[item].holder)}."
-    return DebriefBlock(title="Outcome", prose=headline + where, portrait_ids=[], timeline=[], outcome_marks=[])
+    return DebriefBlock(
+        title="Outcome", prose=headline + where, portrait_ids=[], timeline=[], outcome_marks=[]
+    )
 
 
 def personnel_blocks(ctx: RunContext, names: dict[str, str]) -> list[DebriefBlock]:
@@ -166,14 +193,30 @@ def personnel_blocks(ctx: RunContext, names: dict[str, str]) -> list[DebriefBloc
     blocks: list[DebriefBlock] = []
     for actor in sorted(world.actors):
         marks = [
-            OutcomeMark(text=content.objectives[o.objective_id].text, status="succeeded" if o.status == "succeeded" else "failed")
+            OutcomeMark(
+                text=content.objectives[o.objective_id].text,
+                status="succeeded" if o.status == "succeeded" else "failed",
+            )
             for o in world.objectives.get(actor, [])
         ]
         held = [s for s in world.secrets.values() if s.holder == actor]
-        secrets = [f"{content.secrets[s.id].text} ({'exposed' if s.id in world.exposed_secrets else 'kept'})" for s in held]
-        role = ", ".join(slot for slot, who in (ctx.truth.roles.items() if ctx.truth else []) if who == actor)
+        secrets = [
+            f"{content.secrets[s.id].text} ({'exposed' if s.id in world.exposed_secrets else 'kept'})"
+            for s in held
+        ]
+        role = ", ".join(
+            slot for slot, who in (ctx.truth.roles.items() if ctx.truth else []) if who == actor
+        )
         prose = " ".join([f"Role in the incident: {role}." if role else "", *secrets]).strip()
-        blocks.append(DebriefBlock(title=names[actor], prose=prose, portrait_ids=[actor], timeline=[], outcome_marks=marks))
+        blocks.append(
+            DebriefBlock(
+                title=names[actor],
+                prose=prose,
+                portrait_ids=[actor],
+                timeline=[],
+                outcome_marks=marks,
+            )
+        )
     return blocks
 
 
@@ -189,7 +232,11 @@ def missed_blocks(ctx: RunContext, names: dict[str, str]) -> list[DebriefBlock]:
     player = ctx.player_id
     seen_records = {r.record_id for r in ctx.state.minds.records_seen.get(player, [])}
     facts = ctx.state.minds.facts
-    known_subjects = {facts[k.fact_id].prop.subject for k in ctx.state.minds.knowledge.get(player, []) if k.fact_id in facts}
+    known_subjects = {
+        facts[k.fact_id].prop.subject
+        for k in ctx.state.minds.knowledge.get(player, [])
+        if k.fact_id in facts
+    }
     on_paths = {n for path in truth.paths for n in path}
     blocks: list[DebriefBlock] = []
     for node in truth.evidence:
@@ -197,9 +244,16 @@ def missed_blocks(ctx: RunContext, names: dict[str, str]) -> list[DebriefBlock]:
         if node.id in on_paths and not found:
             where = names.get(node.location or "", node.location or "the station systems")
             text = f"Evidence ({node.kind.replace('_', ' ')}) implicating {names.get(node.implicates, node.implicates)}, in {where}."
-            blocks.append(DebriefBlock(title=node.id, prose=text, portrait_ids=[node.implicates], timeline=[], outcome_marks=[]))
+            blocks.append(
+                DebriefBlock(
+                    title=node.id,
+                    prose=text,
+                    portrait_ids=[node.implicates],
+                    timeline=[],
+                    outcome_marks=[],
+                )
+            )
     return blocks
-
 
 
 def build_sections(
@@ -217,10 +271,14 @@ def build_sections(
     plans = intentions(ctx.events)
     written = prose or {}
     thread_blocks = [
-        thread_block(thread, by_id, plans, names, written.get(thread.root)) for thread in ranked_threads(ctx)
+        thread_block(thread, by_id, plans, names, written.get(thread.root))
+        for thread in ranked_threads(ctx)
     ]
     truth = ctx.truth
-    night = [TimelineEntry(t=0, text=readable(line, names), actor_ids=[], event_ids=[]) for line in (truth.night if truth else [])]
+    night = [
+        TimelineEntry(t=0, text=readable(line, names), actor_ids=[], event_ids=[])
+        for line in (truth.night if truth else [])
+    ]
     anomaly = truth.anomaly if truth else None
     anomaly_text = (
         f"Module: {anomaly.id}. "
@@ -230,18 +288,30 @@ def build_sections(
     twists = [block.title[:SHARE_TEXT_CHARS] for block in thread_blocks[:SHARE_TWISTS]]
     twists += [""] * (SHARE_TWISTS - len(twists))
     outcome = outcome_block(ctx, names)
-    portraits = sorted({p for block in thread_blocks[:SHARE_TWISTS] for p in block.portrait_ids})[:SHARE_TWISTS]
+    portraits = sorted({p for block in thread_blocks[:SHARE_TWISTS] for p in block.portrait_ids})[
+        :SHARE_TWISTS
+    ]
     blocks: dict[SectionId, list[DebriefBlock]] = {
         "outcome": [outcome],
-        "night": [DebriefBlock(title="00:00–06:00", prose="", portrait_ids=[], timeline=night, outcome_marks=[])],
-        "anomaly": [DebriefBlock(title="Anomaly", prose=anomaly_text, portrait_ids=[], timeline=[], outcome_marks=[])],
+        "night": [
+            DebriefBlock(
+                title="00:00–06:00", prose="", portrait_ids=[], timeline=night, outcome_marks=[]
+            )
+        ],
+        "anomaly": [
+            DebriefBlock(
+                title="Anomaly", prose=anomaly_text, portrait_ids=[], timeline=[], outcome_marks=[]
+            )
+        ],
         "personnel": personnel_blocks(ctx, names),
         "threads": thread_blocks,
         "you": you_blocks(ctx, notes, board, names),
         "missed": missed_blocks(ctx, names),
         "share": [],
     }
-    share = ShareCard(headline=outcome.prose[:SHARE_TEXT_CHARS], twists=twists, portrait_ids=portraits)
+    share = ShareCard(
+        headline=outcome.prose[:SHARE_TEXT_CHARS], twists=twists, portrait_ids=portraits
+    )
     return {
         section_id: DebriefSection(
             id=section_id, title=SECTION_TITLES[section_id], blocks=section_blocks,
@@ -251,7 +321,9 @@ def build_sections(
     }  # fmt: skip
 
 
-def manifest(run_id: str, sections: dict[SectionId, DebriefSection], pending: set[SectionId] | None = None) -> DebriefManifest:
+def manifest(
+    run_id: str, sections: dict[SectionId, DebriefSection], pending: set[SectionId] | None = None
+) -> DebriefManifest:
     """Returns the debrief's table of contents: the headline and each section's title and readiness.
 
     Args:
@@ -264,4 +336,3 @@ def manifest(run_id: str, sections: dict[SectionId, DebriefSection], pending: se
         for section_id, section in sections.items()
     ]
     return DebriefManifest(run_id=run_id, headline=headline, sections=refs)
-        

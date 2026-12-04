@@ -4,9 +4,10 @@ An open option is an action offered to the player with some parameters left for 
 used when there are too many possible combinations to list.
 """
 
+from hidden_agenda.runtime.player import bind_open, player_options
+
 from hidden_agenda.core.models import ActionParams, Proposition
 from hidden_agenda.runtime.context import RunContext
-from hidden_agenda.runtime.player import bind_open, player_options
 from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.runtime.turn import run_instant, run_proposal
 from hidden_agenda.sim.models import AbilityState, Leverage, SecretState
@@ -32,7 +33,11 @@ def known_facts(ctx: RunContext, actor: str) -> set[tuple[str, str | None, str |
     """Returns (predicate, subject, object) for each fact the actor knows."""
     facts = ctx.state.minds.facts
     return {
-        (facts[entry.fact_id].prop.predicate, facts[entry.fact_id].prop.subject, facts[entry.fact_id].prop.object)
+        (
+            facts[entry.fact_id].prop.predicate,
+            facts[entry.fact_id].prop.subject,
+            facts[entry.fact_id].prop.object,
+        )
         for entry in ctx.state.minds.knowledge.get(actor, [])
     }
 
@@ -43,9 +48,13 @@ def test_clarify_drops_the_players_reading_but_not_what_was_heard() -> None:
     run_proposal(ctx, proposal(PLAYER, "converse", target=HALE, choice="in_person"))
     claims = [
         Proposition(predicate="was_at", subject=PLAYER, object="loc:mess", t_from=120, t_to=240),
-        Proposition(predicate="was_at", subject=REYES, object="loc:cold_store", t_from=120, t_to=240),
+        Proposition(
+            predicate="was_at", subject=REYES, object="loc:cold_store", t_from=120, t_to=240
+        ),
     ]
-    run_proposal(ctx, proposal(PLAYER, "say", text="I was in the mess; Reyes was not.", claims=claims))
+    run_proposal(
+        ctx, proposal(PLAYER, "say", text="I was in the mess; Reyes was not.", claims=claims)
+    )
     heard = list(ctx.state.minds.assertions)
 
     run_instant(ctx, proposal(PLAYER, "clarify", choice="1"))
@@ -60,11 +69,15 @@ def test_public_statement_reaches_the_whole_station() -> None:
     ctx = together(PLAYER)
     claim = Proposition(predicate="was_at", subject=HALE, object="loc:cold_store", t_from=120)
 
-    [event] = run_proposal(ctx, proposal(PLAYER, "public_statement", text="Hale was there.", claims=[claim]))
+    [event] = run_proposal(
+        ctx, proposal(PLAYER, "public_statement", text="Hale was there.", claims=[claim])
+    )
 
     [assertion] = ctx.state.minds.assertions
     assert set(assertion.listeners) >= {HALE, REYES}
-    assert {perception.channel for perception in event.perceived_by if perception.actor != PLAYER} == {"station_audio"}
+    assert {
+        perception.channel for perception in event.perceived_by if perception.actor != PLAYER
+    } == {"station_audio"}
 
 
 def test_present_evidence_shows_the_item_not_the_conclusion() -> None:
@@ -110,7 +123,11 @@ def test_expose_spends_the_card_shows_proof_and_flags_a_crime() -> None:
     world = ctx.state.world
     world.secrets["secret:debt"] = SecretState(id="secret:debt", holder=REYES)
     world.leverage["lev:1"] = Leverage(
-        id="lev:1", holder=PLAYER, about=REYES, secret_id="secret:debt", proof_ids=["item:glove_hale"]
+        id="lev:1",
+        holder=PLAYER,
+        about=REYES,
+        secret_id="secret:debt",
+        proof_ids=["item:glove_hale"],
     )
 
     run_proposal(ctx, proposal(PLAYER, "expose", leverage="lev:1", text="Reyes is in debt."))
@@ -153,4 +170,3 @@ def test_instant_actions_with_parameters_are_open_options() -> None:
     verbs = {choice.option.def_id for choice in player_options(ctx) if choice.open_params}
 
     assert {"watch_feed", "read_dossier"} <= verbs
-        

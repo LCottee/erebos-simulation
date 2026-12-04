@@ -9,7 +9,14 @@ import contextlib
 
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
 
-from hidden_agenda.api.dto.commands import Command, CommandAccepted, CreateRun, RunCreated, RunList, RunMeta
+from hidden_agenda.api.dto.commands import (
+    Command,
+    CommandAccepted,
+    CreateRun,
+    RunCreated,
+    RunList,
+    RunMeta,
+)
 from hidden_agenda.api.dto.player import Envelope, PingPayload, PlayerNotes, PlayerView, ViewSince
 from hidden_agenda.api.session import ApiError, RunManager
 
@@ -103,11 +110,12 @@ async def stream(socket: WebSocket, run_id: str) -> None:
             try:
                 envelope = await asyncio.wait_for(queue.get(), timeout=ping_interval_s)
             except TimeoutError:
-                envelope = Envelope(seq=None, t=0, type="system.ping", payload=PingPayload(seq=session.seq))
+                envelope = Envelope(
+                    seq=None, t=0, type="system.ping", payload=PingPayload(seq=session.seq)
+                )
             await socket.send_text(envelope.model_dump_json())
     except WebSocketDisconnect:
         pass
     finally:
         with contextlib.suppress(ValueError):
             session.subscribers.remove(queue)
-    

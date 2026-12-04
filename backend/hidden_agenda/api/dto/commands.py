@@ -98,4 +98,3 @@ class RunList(BaseModel):
     """Response body of `GET /v1/runs`: the run the player can continue, if there is one."""
 
     runs: list[RunMeta]
-    

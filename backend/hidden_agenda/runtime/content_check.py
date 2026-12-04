@@ -39,7 +39,9 @@ def registry_problems(bundle: ContentBundle) -> list[str]:
             problems.append(f"{action.id}: unknown executor {action.executor}")
     for card in bundle.deck.values():
         problems += [
-            f"{card.id}: unknown effect {effect.effect}" for effect in card.effects if effect.effect not in EFFECTS
+            f"{card.id}: unknown effect {effect.effect}"
+            for effect in card.effects
+            if effect.effect not in EFFECTS
         ]
     for rule in bundle.inference_rules:
         problems += [
@@ -54,14 +56,19 @@ def registry_problems(bundle: ContentBundle) -> list[str]:
         ]
     conditions = [
         *(objective.condition for objective in bundle.objectives.values()),
-        *(objective.fail_if for objective in bundle.objectives.values() if objective.fail_if is not None),
+        *(
+            objective.fail_if
+            for objective in bundle.objectives.values()
+            if objective.fail_if is not None
+        ),
         *(target.condition for target in bundle.act_targets),
         *(template.condition for template in [*bundle.player_templates, *bundle.npc_templates]),
         *(card.requires for card in bundle.deck.values() if card.requires is not None),
     ]
     used = {pred for node in conditions for pred in predicate_names(node)}
     return problems + [
-        f"condition predicate {name} has no implementation" for name in sorted(used - set(PREDICATES))
+        f"condition predicate {name} has no implementation"
+        for name in sorted(used - set(PREDICATES))
     ]
 
 
@@ -79,4 +86,3 @@ def predicate_names(node: ConditionNode) -> list[str]:
         case NotNode():
             children = [node.not_]
     return [name for child in children for name in predicate_names(child)]
-    

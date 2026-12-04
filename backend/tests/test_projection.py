@@ -34,7 +34,14 @@ def walk_into_lab(watching: list[str], carrying: bool = False) -> tuple[RunConte
         world.items[SAMPLE].holder = HALE
     start = len(ctx.events)
     tick = ctx.tuning.rules.tick_min
-    ctx.scripts = [ScriptStep(at_t=world.t + tick, actor=HALE, def_id="move", params=ActionParams(location="loc:lab_b"))]
+    ctx.scripts = [
+        ScriptStep(
+            at_t=world.t + tick,
+            actor=HALE,
+            def_id="move",
+            params=ActionParams(location="loc:lab_b"),
+        )
+    ]
     asyncio.run(advance(ctx, 2 * tick))
     assert world.actors[HALE].location == "loc:lab_b"
     return ctx, start
@@ -90,10 +97,19 @@ def test_an_alarm_heard_anywhere_becomes_an_alert_without_naming_the_unseen_call
     world.actors[HALE].location = "loc:control"
     start = len(ctx.events)
     tick = ctx.tuning.rules.tick_min
-    ctx.scripts = [ScriptStep(at_t=world.t + tick, actor=HALE, def_id="trigger_alarm", params=ActionParams(choice="fire"))]
+    ctx.scripts = [
+        ScriptStep(
+            at_t=world.t + tick,
+            actor=HALE,
+            def_id="trigger_alarm",
+            params=ActionParams(choice="fire"),
+        )
+    ]
     asyncio.run(advance(ctx, 2 * tick))
 
-    alarm = next(alert for alert in new_alerts(ctx, ctx.events[start:]) if alert.severity == "alarm")
+    alarm = next(
+        alert for alert in new_alerts(ctx, ctx.events[start:]) if alert.severity == "alarm"
+    )
 
     assert alarm.actor_id is None
     assert alarm.text == "Station alarm sounding"
@@ -111,4 +127,3 @@ def test_reels_list_unexpired_blocks_with_their_overwrite_time() -> None:
     assert all(reel.overwrites_t == reel.t_to + rules.recording_retention_min for reel in listed)
     assert all(reel.overwrites_t > world.t and reel.t_from <= world.t for reel in listed)
     assert {reel.camera for reel in reels(ctx)} == set(world.cameras)
-    

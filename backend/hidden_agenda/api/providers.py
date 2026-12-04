@@ -38,7 +38,9 @@ class LlmSetup(BaseModel):
     error: str | None
 
 
-def build_llm(settings: Settings, content: ContentBundle, client: httpx.AsyncClient, on_status: StatusSink) -> LlmSetup:
+def build_llm(
+    settings: Settings, content: ContentBundle, client: httpx.AsyncClient, on_status: StatusSink
+) -> LlmSetup:
     """Sets up the gateway for the configured provider without starting anything.
 
     `none` gives rule-based NPCs. `remote` needs a base URL and a model name. `local` needs the
@@ -52,17 +54,35 @@ def build_llm(settings: Settings, content: ContentBundle, client: httpx.AsyncCli
     repair_message = content.llm.repair_message
     if settings.provider == "remote" and settings.remote_base_url and settings.remote_model:
         key = settings.remote_key
-        remote = OpenAICompatibleProvider(settings.remote_base_url, settings.remote_model, lambda: key, client)
+        remote = OpenAICompatibleProvider(
+            settings.remote_base_url, settings.remote_model, lambda: key, client
+        )
         max_parallel = content.tuning.latency.remote_concurrency
         gateway = Gateway(remote, Cassette(), settings.remote_model, repair_message, max_parallel)
-        return LlmSetup(gateway=gateway, server=None, status="missing", model_id=settings.remote_model, error=None)
-    if settings.provider != "local" or settings.llama_binary is None or settings.local_model_id is None:
+        return LlmSetup(
+            gateway=gateway,
+            server=None,
+            status="missing",
+            model_id=settings.remote_model,
+            error=None,
+        )
+    if (
+        settings.provider != "local"
+        or settings.llama_binary is None
+        or settings.local_model_id is None
+    ):
         return LlmSetup(gateway=None, server=None, status="missing", model_id=None, error=None)
     manifest = load_manifest(settings.models_dir)
     checks = {c.entry.model_id: c for c in check_models(settings.models_dir, manifest)}
     check = checks.get(settings.local_model_id)
     if check is None or not check.matches:
-        return LlmSetup(gateway=None, server=None, status="error", model_id=settings.local_model_id, error="Weights failed the checksum")
+        return LlmSetup(
+            gateway=None,
+            server=None,
+            status="error",
+            model_id=settings.local_model_id,
+            error="Weights failed the checksum",
+        )
     log_path = (settings.data_dir or settings.models_dir) / LLAMA_LOG
     server = LlamaServer(
         settings.llama_binary, settings.models_dir / check.entry.filename, tier, log_path,
@@ -70,7 +90,13 @@ def build_llm(settings: Settings, content: ContentBundle, client: httpx.AsyncCli
     )  # fmt: skip
     provider = LlamaCppProvider(server, client, settings.local_model_id)
     gateway = Gateway(provider, Cassette(), settings.local_model_id, repair_message, tier.parallel)
-    return LlmSetup(gateway=gateway, server=server, status="loading", model_id=settings.local_model_id, error=None)
+    return LlmSetup(
+        gateway=gateway,
+        server=server,
+        status="loading",
+        model_id=settings.local_model_id,
+        error=None,
+    )
 
 
 async def probe(gateway: Gateway, content: ContentBundle) -> bool:
@@ -84,7 +110,8 @@ async def probe(gateway: Gateway, content: ContentBundle) -> bool:
         ChatMessage(role="system", content=template.system.strip()),
         ChatMessage(role="user", content=template.task.strip()),
     ]
-    request = build_request(PROBE, content.llm.profiles[PROBE], P1_BLOCKING, None, 0, messages, ProbeReply)
+    request = build_request(
+        PROBE, content.llm.profiles[PROBE], P1_BLOCKING, None, 0, messages, ProbeReply
+    )
     result = await gateway.call(request, ProbeReply, timeout_s=content.tuning.latency.p0_timeout_s)
     return result.value is not None and result.value.ok
-    

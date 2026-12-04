@@ -50,4 +50,3 @@ def commit_ids(event: Event, counters: dict[str, int]) -> Event:
     mapping = {event.id: next_id(counters, EVENT_PREFIX)} if PENDING.match(event.id) else {}
     dumped: JsonValue = event.model_dump(mode="json")
     return Event.model_validate(remap(dumped, mapping, counters))
-            

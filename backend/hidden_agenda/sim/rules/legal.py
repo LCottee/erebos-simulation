@@ -107,12 +107,18 @@ def param_values(
         case "actors_here":
             present = known.occupants if known is not None else list(world.actors)
             values = sorted(
-                other for other in present if world.actors[other].location == here and other != actor_id
+                other
+                for other in present
+                if world.actors[other].location == here and other != actor_id
             )
         case "adjacent_locations":
             values = sorted(world.locations[here].adjacent)
         case "containers_here":
-            values = sorted(container.id for container in world.containers.values() if container.location == here)
+            values = sorted(
+                container.id
+                for container in world.containers.values()
+                if container.location == here
+            )
         case "doors_here":
             values = sorted(door.id for door in world.doors.values() if here in {door.a, door.b})
         case "doors_all":
@@ -138,7 +144,9 @@ def social_values(ctx: RuleContext, actor_id: str, param: ParamDef) -> list[str]
     match param.source:
         case "actors_reachable":
             return sorted(
-                other.id for other in world.actors.values() if other.id != actor_id and other.status not in GONE_STATUSES
+                other.id
+                for other in world.actors.values()
+                if other.id != actor_id and other.status not in GONE_STATUSES
             )
         case "locations_all":
             return sorted(world.locations)
@@ -147,7 +155,9 @@ def social_values(ctx: RuleContext, actor_id: str, param: ParamDef) -> list[str]
         case "meeting_present_any":
             return meeting_present(world)
         case "own_secrets":
-            return sorted(secret.id for secret in world.secrets.values() if secret.holder == actor_id)
+            return sorted(
+                secret.id for secret in world.secrets.values() if secret.holder == actor_id
+            )
         case "own_leverage":
             return sorted(
                 card.id
@@ -167,7 +177,9 @@ def bind(params: ActionParams, param: ParamDef, value: str, ctx: RuleContext) ->
     """
     match param.kind:
         case "window":
-            slot = next(candidate for candidate in ctx.content.time_slots if candidate.name == value)
+            slot = next(
+                candidate for candidate in ctx.content.time_slots if candidate.name == value
+            )
             return params.model_copy(update={"t_from": slot.t_from, "t_to": slot.t_to})
         case "camera":
             return params.model_copy(update={"cameras": [value]})
@@ -243,7 +255,9 @@ def option_label(ctx: RuleContext, definition: ActionDef, proposal: Proposal) ->
 
 def binds_params(check: CheckSpec) -> bool:
     """Checks whether a precondition refers to a `$parameter`, so it must be run once per parameter binding."""
-    return any(isinstance(value, str) and value.startswith("$") for value in check.model_dump().values())
+    return any(
+        isinstance(value, str) and value.startswith("$") for value in check.model_dump().values()
+    )
 
 
 def legal_actions(ctx: RuleContext, actor_id: str, known: KnownWorld) -> list[ActionOption]:
@@ -336,4 +350,3 @@ def is_offered(ctx: RuleContext, proposal: Proposal, known: KnownWorld) -> bool:
         if value not in param_values(ctx, actor_id, param, known):
             return False
     return all(run_check(ctx, proposal, check, known) for check in definition.preconditions)
-    

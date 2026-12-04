@@ -217,9 +217,11 @@ def test_expose_secret_records_it_and_states_a_fact() -> None:
     effect(ctx, PLAYER, {"effect": "expose_secret"}, secret="secret:debt")
 
     assert "secret:debt" in ctx.state.world.exposed_secrets
-    props = [(fact.prop.predicate, fact.prop.subject, fact.prop.object) for fact in ctx.state.minds.facts.values()]
+    props = [
+        (fact.prop.predicate, fact.prop.subject, fact.prop.object)
+        for fact in ctx.state.minds.facts.values()
+    ]
     assert ("has_secret", REYES, "secret:debt") in props
-
 
 
 def test_erased_log_line_is_never_read() -> None:
@@ -280,4 +282,3 @@ def test_start_activity_and_set_status() -> None:
     assert activity is not None and activity.ends_t == world.t + 60
     assert world.actors[REYES].status == "restrained"
     assert world.actors[REYES].status_until_t == world.t + 30
-    

@@ -94,7 +94,9 @@ def build_hearing(
 
     Repetition is counted from earlier assertions of the same claim by the same speaker to this listener.
     """
-    relationship = minds_input.minds.relationships.get(listener, {}).get(assertion.speaker, Relationship())
+    relationship = minds_input.minds.relationships.get(listener, {}).get(
+        assertion.speaker, Relationship()
+    )
     earlier_repeats = sum(
         1
         for other in minds_input.minds.assertions
@@ -129,7 +131,10 @@ def update_listener_beliefs(
     if speaker_belief is not None and listener in speaker_belief.sources:
         return AssertionResult(changes=[], caught=[])
     prop = ledger.prop_of(assertion.claim_id)
-    known = [minds_input.minds.facts[entry.fact_id].prop for entry in minds_input.minds.knowledge.get(listener, [])]
+    known = [
+        minds_input.minds.facts[entry.fact_id].prop
+        for entry in minds_input.minds.knowledge.get(listener, [])
+    ]
     plausible = plausibility(prop, known)
     prior_belief = ledger.belief(listener, assertion.claim_id)
     prior = prior_belief.confidence if prior_belief else 0.0
@@ -235,7 +240,9 @@ def apply_assertions(minds_input: MindsInput, tuning: BeliefTuning) -> Assertion
     ledger = ClaimLedger(minds=minds_input.minds, cap=minds_input.culprit_cap)
     changes: list[MindChange] = []
     caught: list[LieCaught] = []
-    for assertion in sorted((a for a in minds_input.minds.assertions if a.t == minds_input.t), key=lambda a: a.id):
+    for assertion in sorted(
+        (a for a in minds_input.minds.assertions if a.t == minds_input.t), key=lambda a: a.id
+    ):
         for listener in sorted(set(assertion.listeners) - {assertion.speaker}):
             if listener not in minds_input.known:
                 continue
@@ -245,4 +252,3 @@ def apply_assertions(minds_input: MindsInput, tuning: BeliefTuning) -> Assertion
             changes += result.changes
             caught += result.caught
     return AssertionResult(changes=changes, caught=caught)
-    

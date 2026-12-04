@@ -38,7 +38,10 @@ def resolve_objectives(
                 continue
             definition = defs[objective_state.objective_id]
             ctx = EvalContext(
-                owner=actor_id, bindings=objective_state.bindings, player_id=player_id, source=source
+                owner=actor_id,
+                bindings=objective_state.bindings,
+                player_id=player_id,
+                source=source,
             )
             if definition.fail_if is not None and evaluate(definition.fail_if, ctx):
                 status, ends_run = "failed", False
@@ -50,8 +53,10 @@ def resolve_objectives(
                 continue
             outcomes.append(
                 ObjectiveOutcome(
-                    actor=actor_id, objective_id=objective_state.objective_id, status=status, ends_run=ends_run
+                    actor=actor_id,
+                    objective_id=objective_state.objective_id,
+                    status=status,
+                    ends_run=ends_run,
                 )
             )
     return outcomes
-        

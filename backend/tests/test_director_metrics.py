@@ -22,7 +22,12 @@ def player_learns(ctx: RunContext, prop: Proposition) -> None:
     """Adds a new fact and records that the player saw it, as a system event."""
     fact = Fact(id="fact:pending_1", prop=prop, created_by="scenario")
     entry = KnowledgeEntry(fact_id=fact.id, channel="sight", t=ctx.state.world.t)
-    system_event(ctx, "test_knowledge", [FactAdded(fact=fact), KnowledgeAdded(actor=ctx.player_id, entry=entry)], [])
+    system_event(
+        ctx,
+        "test_knowledge",
+        [FactAdded(fact=fact), KnowledgeAdded(actor=ctx.player_id, entry=entry)],
+        [],
+    )
 
 
 def stagnation(ctx: RunContext) -> int:
@@ -42,7 +47,10 @@ def test_player_stagnation_grows_while_waiting_and_resets_on_progress() -> None:
     assert incident is not None
     now = ctx.state.world.t
     player_learns(
-        ctx, Proposition(subject=incident.item, predicate="is_in", object=incident.scene, t_from=now, t_to=now)
+        ctx,
+        Proposition(
+            subject=incident.item, predicate="is_in", object=incident.scene, t_from=now, t_to=now
+        ),
     )
 
     assert stagnation(ctx) == 0
@@ -56,14 +64,19 @@ def test_evidence_the_player_finds_is_counted_for_the_implicated_actor_and_lifts
     assert ctx.truth is not None
     culprit = ctx.truth.roles["culprit"]
     trace = next(
-        node for node in ctx.truth.evidence if node.implicates == culprit and node.artifact in ctx.state.world.items
+        node
+        for node in ctx.truth.evidence
+        if node.implicates == culprit and node.artifact in ctx.state.world.items
     )
     assert build_director_inputs(ctx).player_evidence_for.get(culprit, 0) == 0
     assert culprit_cap(ctx) is not None
 
     holder = ctx.state.world.items[trace.artifact].holder
     now = ctx.state.world.t
-    player_learns(ctx, Proposition(subject=trace.artifact, predicate="is_in", object=holder, t_from=now, t_to=now))
+    player_learns(
+        ctx,
+        Proposition(subject=trace.artifact, predicate="is_in", object=holder, t_from=now, t_to=now),
+    )
 
     assert build_director_inputs(ctx).player_evidence_for[culprit] >= 1
     assert culprit_cap(ctx) is None
@@ -80,4 +93,3 @@ def test_tension_rises_toward_the_deadline_and_the_act_follows_the_clock() -> No
 
     assert late.tension > early.tension
     assert (early.act, late.act) == (1, 3)
-    

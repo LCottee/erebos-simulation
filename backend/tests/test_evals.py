@@ -50,4 +50,3 @@ def test_p95_picks_the_upper_tail() -> None:
     """The 95th percentile of 1..100 is 95, and of an empty list is 0."""
     assert p95([float(value) for value in range(1, 101)]) == 95.0
     assert p95([]) == 0.0
-    

@@ -42,4 +42,3 @@ def apply_relationship_rules(
                 if getattr(rule, dimension) != 0.0
             ]
     return changes
-

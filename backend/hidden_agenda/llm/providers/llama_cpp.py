@@ -159,4 +159,3 @@ class LlamaCppProvider:
             self.server.base_url, self.model_id, lambda: None, self.client, local_sampling=True
         )
         return await openai_client.complete(request, on_token)
-        

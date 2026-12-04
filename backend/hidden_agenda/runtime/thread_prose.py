@@ -6,13 +6,19 @@ priority. The gateway retries once on a failed check; prose that fails
 `debrief.prose.prose_problem` twice is dropped and the thread keeps its plain template lines.
 """
 
-from hidden_agenda.scenario.draft import clock_text
 from hidden_agenda.debrief.models import Thread, ThreadProse
 from hidden_agenda.debrief.prose import prose_problem, thread_messages
-from hidden_agenda.debrief.report import display_names, event_line, intentions, ranked_threads, thread_entities
+from hidden_agenda.debrief.report import (
+    display_names,
+    event_line,
+    intentions,
+    ranked_threads,
+    thread_entities,
+)
 from hidden_agenda.llm.gateway import Gateway, build_request
 from hidden_agenda.llm.models import P3_BACKGROUND
 from hidden_agenda.runtime.context import RunContext
+from hidden_agenda.scenario.draft import clock_text
 
 PROFILE = "thread_prose"
 MIN_NAME_WORD = 4
@@ -35,7 +41,9 @@ def outsider_words(names: dict[str, str], insiders: set[str]) -> list[str]:
             continue
         forbidden.add(name)
         forbidden |= {
-            w for w in name.split() if len(w) >= MIN_NAME_WORD and w[0].isupper() and w not in insider_words
+            w
+            for w in name.split()
+            if len(w) >= MIN_NAME_WORD and w[0].isupper() and w not in insider_words
         }
     return sorted(forbidden)
 
@@ -46,14 +54,28 @@ async def write_thread_prose(ctx: RunContext, gateway: Gateway, thread: Thread) 
     by_id = {event.id: event for event in ctx.events}
     plans = intentions(ctx.events)
     insiders = thread_entities(thread, by_id)
-    lines = [(e, f"{clock_text(by_id[e].t)} {event_line(by_id[e], plans, names)}") for e in thread.events]
-    messages = thread_messages(ctx.content.prompts[PROFILE], sorted(names.get(i, i) for i in insiders), lines)
+    lines = [
+        (e, f"{clock_text(by_id[e].t)} {event_line(by_id[e], plans, names)}") for e in thread.events
+    ]
+    messages = thread_messages(
+        ctx.content.prompts[PROFILE], sorted(names.get(i, i) for i in insiders), lines
+    )
     request = build_request(
-        PROFILE, ctx.content.llm.profiles[PROFILE], P3_BACKGROUND, None, ctx.state.world.t, messages, ThreadProse
+        PROFILE,
+        ctx.content.llm.profiles[PROFILE],
+        P3_BACKGROUND,
+        None,
+        ctx.state.world.t,
+        messages,
+        ThreadProse,
     )
     outsiders = outsider_words(names, insiders)
     words = ctx.tuning.debrief.prose_words
-    result = await gateway.call(request, ThreadProse, check=lambda p: prose_problem(p.prose, thread.events, outsiders, words))
+    result = await gateway.call(
+        request,
+        ThreadProse,
+        check=lambda p: prose_problem(p.prose, thread.events, outsiders, words),
+    )
     return result.value.prose if result.value is not None else None
 
 
@@ -65,4 +87,3 @@ async def write_all_prose(ctx: RunContext, gateway: Gateway) -> dict[str, str]:
         if written is not None:
             prose[thread.root] = written
     return prose
-        

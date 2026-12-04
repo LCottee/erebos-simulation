@@ -64,4 +64,3 @@ def test_the_boarding_meeting_fires_an_hour_before_the_landing() -> None:
     card = next(e for e in ctx.events if e.type == "deck_card")
     assert card.t == 17 * 60
     assert ctx.state.world.meeting is not None and ctx.state.world.meeting.kind == "boarding"
-    

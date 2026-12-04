@@ -25,4 +25,3 @@ def start_run(content: ContentBundle, seed: int, player_name: str) -> RunContext
     ctx.runtime.counters = dict(scenario.counters)
     ctx.truth = scenario.truth
     return ctx
-        

@@ -8,8 +8,8 @@ often a `reflector` LLM call condenses recent memories into one reflection that 
 import re
 
 from hidden_agenda.agents.models import Reflection
-from hidden_agenda.content_schemas.models import MemoryTuning
 from hidden_agenda.agents.prompts import SECTIONS, PromptKit, clock, render_messages
+from hidden_agenda.content_schemas.models import MemoryTuning
 from hidden_agenda.core.models import Memory, PerceivedEvent, PlayerProfile
 from hidden_agenda.epistemics.models import KnowledgeView, MemoryAdded, ProfileUpdated
 from hidden_agenda.llm.gateway import Gateway, build_request
@@ -40,7 +40,9 @@ def fill_template(text: str, event: PerceivedEvent, names: dict[str, str]) -> st
         slot = TARGET_SLOTS.get(target.split(":", 1)[0])
         if slot is not None:
             values[slot] = names.get(target, target)
-    return text.format_map({k: values.get(k, "") for k in ("t", "actor", "target", "item", "container", "location")})
+    return text.format_map(
+        {k: values.get(k, "") for k in ("t", "actor", "target", "item", "container", "location")}
+    )
 
 
 def forgotten(held: list[Memory], max_kept: int) -> list[str]:
@@ -48,7 +50,10 @@ def forgotten(held: list[Memory], max_kept: int) -> list[str]:
 
     The least important go first, then the oldest. Reflections are never dropped.
     """
-    raw = sorted((memory for memory in held if memory.kind != REFLECTION), key=lambda m: (m.importance, m.t, m.id))
+    raw = sorted(
+        (memory for memory in held if memory.kind != REFLECTION),
+        key=lambda m: (m.importance, m.t, m.id),
+    )
     return [memory.id for memory in raw[: max(0, len(held) + 1 - max_kept)]]
 
 
@@ -59,7 +64,9 @@ def memory_changes(ctx: RunContext, tick_events: list[Event]) -> list[StateChang
     its own actions this way, and the player gets no memories (the player's mind is their own).
     """
     world, minds = ctx.state.world, ctx.state.minds
-    names = {a.id: a.name for a in world.actors.values()} | {loc.id: loc.name for loc in world.locations.values()}
+    names = {a.id: a.name for a in world.actors.values()} | {
+        loc.id: loc.name for loc in world.locations.values()
+    }
     names |= {item.id: item.name for item in world.items.values()}
     held = {actor_id: list(minds.memories.get(actor_id, [])) for actor_id in world.actors}
     changes: list[StateChange] = []
@@ -69,7 +76,11 @@ def memory_changes(ctx: RunContext, tick_events: list[Event]) -> list[StateChang
         if template is None or actor == ctx.player_id or event.actor == actor:
             continue
         trigger = classify(event, actor, ctx)
-        salience = trigger_salience(trigger, objective_entities_of(ctx, actor), ctx.tuning.salience) if trigger else 0.0
+        salience = (
+            trigger_salience(trigger, objective_entities_of(ctx, actor), ctx.tuning.salience)
+            if trigger
+            else 0.0
+        )
         memory = Memory(
             id=next_id(ctx.runtime.counters, "mem"), actor=actor, t=event.t, kind=template.kind,
             summary=fill_template(template.text, event, names),
@@ -82,7 +93,9 @@ def memory_changes(ctx: RunContext, tick_events: list[Event]) -> list[StateChang
     return changes
 
 
-def retrieve(memories: list[Memory], t: int, trigger_entities: list[str], tuning: MemoryTuning) -> list[Memory]:
+def retrieve(
+    memories: list[Memory], t: int, trigger_entities: list[str], tuning: MemoryTuning
+) -> list[Memory]:
     """Picks the memories to show in an NPC's prompt.
 
     Returns the latest reflection first, then the top `memory.max_retrieved` raw memories scored by
@@ -103,7 +116,11 @@ def retrieve(memories: list[Memory], t: int, trigger_entities: list[str], tuning
     def score(memory: Memory) -> float:
         recency: float = 0.5 ** ((t - memory.t) / tuning.half_life_min)
         overlap = len(set(memory.entities) & wanted) / max(1, len(wanted))
-        return tuning.w_importance * memory.importance + tuning.w_recency * recency + tuning.w_overlap * overlap
+        return (
+            tuning.w_importance * memory.importance
+            + tuning.w_recency * recency
+            + tuning.w_overlap * overlap
+        )
 
     raw = [m for m in memories if m.kind != REFLECTION and m.id not in cited]
     return [*latest, *sorted(raw, key=lambda m: (-score(m), -m.t, m.id))[: tuning.max_retrieved]]
@@ -119,7 +136,9 @@ def reflection_input(ctx: RunContext, actor_id: str, state: CognitionState, t: i
     if last is not None and t - last < ctx.tuning.cognition.reflect_every_min:
         return []
     fresh = [
-        m for m in ctx.state.minds.memories.get(actor_id, []) if m.kind != REFLECTION and (last is None or m.t > last)
+        m
+        for m in ctx.state.minds.memories.get(actor_id, [])
+        if m.kind != REFLECTION and (last is None or m.t > last)
     ]
     return fresh if len(fresh) >= ctx.tuning.memory.reflect_min_memories else []
 
@@ -138,8 +157,19 @@ def reflection_problem(reflection: Reflection, given: set[str]) -> str | None:
 
 def cited_summary(summary: str, given: set[str]) -> tuple[str, list[str]]:
     """Keeps only the sentences that cite at least one given memory; returns that text and the cited ids."""
-    kept = [sentence for sentence in SENTENCE_END.split(summary.strip()) if set(CITATION.findall(sentence)) & given]
-    cites = sorted({memory_id for sentence in kept for memory_id in CITATION.findall(sentence) if memory_id in given})
+    kept = [
+        sentence
+        for sentence in SENTENCE_END.split(summary.strip())
+        if set(CITATION.findall(sentence)) & given
+    ]
+    cites = sorted(
+        {
+            memory_id
+            for sentence in kept
+            for memory_id in CITATION.findall(sentence)
+            if memory_id in given
+        }
+    )
     return " ".join(kept), cites
 
 
@@ -150,7 +180,10 @@ async def ask_reflector(
     persona = ctx.content.characters[view.actor]
     kit = PromptKit(persona, ctx.tuning.prompt, ctx.tuning.odds, [])
     messages = render_messages(
-        ctx.content.prompts[REFLECTION_PROFILE], view.model_copy(update={"memories": memories}), kit, SECTIONS
+        ctx.content.prompts[REFLECTION_PROFILE],
+        view.model_copy(update={"memories": memories}),
+        kit,
+        SECTIONS,
     )
     request = build_request(
         REFLECTION_PROFILE, ctx.content.llm.profiles[REFLECTION_PROFILE], P2_SPECULATIVE, view.actor,
@@ -158,11 +191,16 @@ async def ask_reflector(
     )  # fmt: skip
     given = {memory.id for memory in memories}
     return await gateway.call(
-        request, Reflection, check=lambda r: reflection_problem(r, given), timeout_s=ctx.tuning.latency.commit_cap_s
+        request,
+        Reflection,
+        check=lambda r: reflection_problem(r, given),
+        timeout_s=ctx.tuning.latency.commit_cap_s,
     )
 
 
-def reflection_changes(ctx: RunContext, actor_id: str, reflection: Reflection, memories: list[Memory]) -> list[StateChange]:
+def reflection_changes(
+    ctx: RunContext, actor_id: str, reflection: Reflection, memories: list[Memory]
+) -> list[StateChange]:
     """Returns the state changes a reflector answer writes: the reflection memory and any new notes about the player.
 
     Sentences without a valid citation are dropped; if none remain, nothing is written.
@@ -180,6 +218,7 @@ def reflection_changes(ctx: RunContext, actor_id: str, reflection: Reflection, m
     if reflection.player_notes:
         profile = ctx.state.minds.player_profiles.get(actor_id, PlayerProfile())
         notes = [*profile.notes, *reflection.player_notes][-ctx.tuning.player_model.max_notes :]
-        changes.append(ProfileUpdated(actor=actor_id, profile=profile.model_copy(update={"notes": notes})))
+        changes.append(
+            ProfileUpdated(actor=actor_id, profile=profile.model_copy(update={"notes": notes}))
+        )
     return changes
-            

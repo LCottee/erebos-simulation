@@ -34,8 +34,8 @@ def compute_metrics(inputs: DirectorInputs, tuning: StorytellerTuning) -> StoryM
         player_stagnation=inputs.t - inputs.last_player_progress_t,
         stagnation=inputs.t - inputs.last_npc_action_t,
         spotlight_debt={
-            actor: inputs.t - inputs.last_seen_t.get(actor, inputs.start_t) for actor in sorted(inputs.npc_locations)
+            actor: inputs.t - inputs.last_seen_t.get(actor, inputs.start_t)
+            for actor in sorted(inputs.npc_locations)
         },
         act=act_at(inputs.t, tuning),
     )
-        

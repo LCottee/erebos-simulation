@@ -27,7 +27,9 @@ def relent(request: LlmRequest) -> str:
 
 def plead(ctx: RunContext, gateway: Gateway) -> None:
     """Submits the player's plea as a reaction command and resolves it immediately."""
-    command = proposal(PLAYER, "react", choice="plead", text=PLEA).model_copy(update={"source": "player"})
+    command = proposal(PLAYER, "react", choice="plead", text=PLEA).model_copy(
+        update={"source": "player"}
+    )
     asyncio.run(advance(ctx, 0, command, gateway=gateway))
 
 
@@ -41,7 +43,9 @@ def test_a_relenting_attacker_stops_and_replay_repeats_it() -> None:
     live = player_under_attack()
     gateway = gateway_for(live, MockProvider(responders={"PleaTurn": relent}), Cassette())
     before = live.state.minds.relationships.get(REYES, {}).get(PLAYER, Relationship()).affinity
-    moved = next(rule.affinity for rule in live.content.relationship_rules if rule.id == "plead_success")
+    moved = next(
+        rule.affinity for rule in live.content.relationship_rules if rule.id == "plead_success"
+    )
 
     plead(live, gateway)
 
@@ -58,10 +62,18 @@ def test_a_relenting_attacker_stops_and_replay_repeats_it() -> None:
 def test_a_plea_that_times_out_does_not_stop_the_attack() -> None:
     """If the attacker's reply misses the conversation timeout, the attack goes ahead and the player dies."""
     ctx = player_under_attack()
-    ctx.tuning = ctx.tuning.model_copy(update={"latency": ctx.tuning.latency.model_copy(update={"p0_timeout_s": 0.05})})
-    mock = MockProvider(replies={"PleaTurn": ["SLEEP:0.5", json.dumps({"emotion": "neutral", "say": "No.", "relent": True})]})
+    ctx.tuning = ctx.tuning.model_copy(
+        update={"latency": ctx.tuning.latency.model_copy(update={"p0_timeout_s": 0.05})}
+    )
+    mock = MockProvider(
+        replies={
+            "PleaTurn": [
+                "SLEEP:0.5",
+                json.dumps({"emotion": "neutral", "say": "No.", "relent": True}),
+            ]
+        }
+    )
 
     plead(ctx, gateway_for(ctx, mock, Cassette()))
 
     assert ctx.state.world.actors[PLAYER].status == "dead"
-    

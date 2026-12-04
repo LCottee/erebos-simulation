@@ -121,4 +121,3 @@ class Flavour(BaseModel):
 
 class GenerationFailed(Exception):
     """Raised when one generation attempt cannot be drafted, or when every retry fails validation."""
-    

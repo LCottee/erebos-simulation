@@ -13,7 +13,13 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from hidden_agenda.core.models import ActionOption, DemandRef, Proposition, PropositionRef, TurnDecision
+from hidden_agenda.core.models import (
+    ActionOption,
+    DemandRef,
+    Proposition,
+    PropositionRef,
+    TurnDecision,
+)
 
 EntityRef = Annotated[str, StringConstraints(max_length=40)]
 Emotion = Literal["neutral", "smile", "frown", "fear", "anger", "shock"]
@@ -179,4 +185,3 @@ OUTPUT_MODELS: dict[str, type[BaseModel]] = {
     "ExchangeResponse": ExchangeResponse,
     "Reflection": Reflection,
 }
-        

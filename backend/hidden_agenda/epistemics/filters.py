@@ -91,7 +91,9 @@ def filter_keycard_owner(
 ) -> list[dict[str, str]]:
     """Binds the keycard's owner, read from a `keycard_of` property the actor has seen on the item."""
     item = bindings.get(spec.item or "", "")
-    owners = [prop.value for prop in ctx.known.item_properties.get(item, []) if prop.key == "keycard_of"]
+    owners = [
+        prop.value for prop in ctx.known.item_properties.get(item, []) if prop.key == "keycard_of"
+    ]
     return [extended for owner in owners for extended in bind(bindings, spec.bind, owner)]
 
 
@@ -113,7 +115,11 @@ def filter_implicating_property(
     """Binds each actor named by an implicating property (such as a bloodstain) seen on the item."""
     item = bindings.get(spec.item or "", "")
     values = sorted(
-        {prop.value for prop in ctx.known.item_properties.get(item, []) if prop.key in ctx.implicating_keys}
+        {
+            prop.value
+            for prop in ctx.known.item_properties.get(item, [])
+            if prop.key in ctx.implicating_keys
+        }
     )
     return [extended for value in values for extended in bind(bindings, spec.bind, value)]
 
@@ -156,4 +162,3 @@ def filter_incident_window(
     if incident is None or not premises_overlap_window(ctx):
         return []
     return bind(bindings, spec.bind, incident.id)
-    

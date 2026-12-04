@@ -14,11 +14,11 @@ from pydantic import BaseModel, ConfigDict
 
 StreamName = Literal["scenario", "perception", "contest", "director", "presentation"]
 STREAM_ORDER: tuple[StreamName, ...] = (
-"scenario",
-"perception",
-"contest",
-"director",
-"presentation",
+    "scenario",
+    "perception",
+    "contest",
+    "director",
+    "presentation",
 )
 
 
@@ -33,7 +33,7 @@ class Rolls(BaseModel):
 
     streams: dict[str, np.random.Generator]
     min_p: float
-    max_p: float    
+    max_p: float
 
     def chance(self, stream: StreamName, probability: float) -> bool:
         """Rolls once and returns True with the given probability.
@@ -97,4 +97,3 @@ def make_rolls(seed: int, actor_ids: list[str], min_p: float, max_p: float) -> R
         for name, child_seed in zip(names, child_seeds, strict=True)
     }
     return Rolls(streams=streams, min_p=min_p, max_p=max_p)
-    

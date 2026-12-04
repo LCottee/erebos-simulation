@@ -124,7 +124,9 @@ def build_known_world(
         actor_locations=places,
         actor_statuses={other: world.actors[other].status for other in [*here, actor_id]},
         occupants=sorted(here),
-        container_locations={container.id: container.location for container in world.containers.values()},
+        container_locations={
+            container.id: container.location for container in world.containers.values()
+        },
         door_locked=doors,
         flags={flag: getattr(world.flags, flag) for flag in SCALAR_FLAGS},
         board=board(world),
@@ -152,7 +154,11 @@ def perceived_events(events: list[Event], minds: Minds) -> list[PerceivedEvent]:
         fact_ids = [change.fact.id for change in event.changes if isinstance(change, FactAdded)]
         claim_ids = [change.claim.id for change in event.changes if isinstance(change, ClaimAdded)]
         for perception in event.perceived_by:
-            private = {change.entry.fact_id for change in event.changes if isinstance(change, KnowledgeAdded)}
+            private = {
+                change.entry.fact_id
+                for change in event.changes
+                if isinstance(change, KnowledgeAdded)
+            }
             visible = [
                 f for f in fact_ids if f not in private or f in known_by(minds, perception.actor)
             ]
@@ -177,4 +183,3 @@ def perceived_events(events: list[Event], minds: Minds) -> list[PerceivedEvent]:
 def known_by(minds: Minds, actor_id: str) -> set[str]:
     """Returns the ids of the facts an actor knows."""
     return {entry.fact_id for entry in minds.knowledge.get(actor_id, [])}
-  

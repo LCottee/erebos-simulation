@@ -23,7 +23,9 @@ SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
 def crew_ids(ctx: RunContext) -> list[str]:
     """Returns the ids of the NPCs that get a dossier bio (everyone but the player), sorted."""
-    return sorted(actor.id for actor in ctx.state.world.actors.values() if actor.id != ctx.player_id)
+    return sorted(
+        actor.id for actor in ctx.state.world.actors.values() if actor.id != ctx.player_id
+    )
 
 
 def flavour_messages(ctx: RunContext) -> list[ChatMessage]:
@@ -38,8 +40,16 @@ def flavour_messages(ctx: RunContext) -> list[ChatMessage]:
         for a in crew_ids(ctx)
     ]
     incident = ctx.incident
-    scene = world.locations[incident.scene].name if incident is not None and incident.scene in world.locations else ""
-    item = world.items[incident.item].name if incident is not None and incident.item in world.items else ""
+    scene = (
+        world.locations[incident.scene].name
+        if incident is not None and incident.scene in world.locations
+        else ""
+    )
+    item = (
+        world.items[incident.item].name
+        if incident is not None and incident.item in world.items
+        else ""
+    )
     bodies = {
         "crew": "\n".join(crew),
         "places": "\n".join(sorted(loc.name for loc in world.locations.values())),
@@ -83,7 +93,9 @@ def flavour_problem(ctx: RunContext, flavour: Flavour, prompt: str) -> str | Non
     if invented:
         return f"use only names listed in the input; not: {', '.join(invented)}"
     keywords = [
-        keyword for secret_id in sorted(ctx.state.world.secrets) for keyword in ctx.content.secrets[secret_id].keywords
+        keyword
+        for secret_id in sorted(ctx.state.world.secrets)
+        for keyword in ctx.content.secrets[secret_id].keywords
     ]
     if any(re.search(keyword, text) for keyword in keywords):
         return "keep to public roles and manner; leave out anything private"
@@ -99,7 +111,11 @@ def fallback_flavour(ctx: RunContext) -> Flavour:
         bios=[
             BioLine(
                 actor=a,
-                text=alt["bio"].format(name=world.actors[a].name, public_role=characters[a].public_role, age_band=characters[a].age_band),
+                text=alt["bio"].format(
+                    name=world.actors[a].name,
+                    public_role=characters[a].public_role,
+                    age_band=characters[a].age_band,
+                ),
             )
             for a in crew_ids(ctx)
         ],
@@ -115,15 +131,23 @@ async def write_flavour(ctx: RunContext, gateway: Gateway) -> Flavour:
     messages = flavour_messages(ctx)
     prompt = messages[-1].content
     request = build_request(
-        PROFILE, ctx.content.llm.profiles[PROFILE], P1_BLOCKING, None, ctx.state.world.t, messages, Flavour
+        PROFILE,
+        ctx.content.llm.profiles[PROFILE],
+        P1_BLOCKING,
+        None,
+        ctx.state.world.t,
+        messages,
+        Flavour,
     )
     for _ in range(1 + ctx.tuning.generator.flavour_retries):
         result = await gateway.call(
-            request, Flavour, check=lambda f: flavour_problem(ctx, f, prompt), timeout_s=ctx.tuning.latency.flavour_timeout_s
+            request,
+            Flavour,
+            check=lambda f: flavour_problem(ctx, f, prompt),
+            timeout_s=ctx.tuning.latency.flavour_timeout_s,
         )
         if result.value is not None:
             return result.value
         if result.fallback != CHECK_FALLBACK:
             break
     return fallback_flavour(ctx)
-            

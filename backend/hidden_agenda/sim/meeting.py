@@ -16,13 +16,10 @@ from pydantic import BaseModel
 
 from hidden_agenda.sim.derived import human_id, inventory, meeting_present, route_next, voting_crew
 from hidden_agenda.sim.models import (
-    ActorStatusChanged,
     ActorSuspicion,
-    CommandChanged,
     Event,
     ManifestChanged,
     Meeting,
-    MeetingArchived,
     MeetingChanged,
     Nomination,
     PausedTick,
@@ -55,7 +52,11 @@ def initiative(world: World, actors: list[str]) -> list[str]:
 
     def key(actor_id: str) -> tuple[int, float, int]:
         actor = world.actors[actor_id]
-        return (0 if actor.controller == "human" else 1, -actor.traits.assertiveness, actor.seat_order)
+        return (
+            0 if actor.controller == "human" else 1,
+            -actor.traits.assertiveness,
+            actor.seat_order,
+        )
 
     return sorted(actors, key=key)
 
@@ -85,7 +86,14 @@ def evidence_against(ctx: RuleContext, actor_id: str, nominee: str) -> str | Non
     """
     seen_record_ids = [seen.record_id for seen in ctx.minds.records_seen.get(actor_id, [])]
     candidates = [*inventory(ctx.world, actor_id), *sorted(set(seen_record_ids))]
-    return next((evidence_id for evidence_id in candidates if evidence_names_target(ctx, evidence_id, nominee)), None)
+    return next(
+        (
+            evidence_id
+            for evidence_id in candidates
+            if evidence_names_target(ctx, evidence_id, nominee)
+        ),
+        None,
+    )
 
 
 def npc_nomination(ctx: RuleContext, actor_id: str, meeting: Meeting) -> Nomination | None:
@@ -158,7 +166,9 @@ def vote_of(ctx: RuleContext, voter: str, nomination: Nomination) -> VoteResult:
         case "suspect" | "guilty":
             belief_term = min(1.0, (belief or 0.0) / tuning.nominate_threshold)
         case "clear":
-            belief_term = 0.0 if belief is None else max(0.0, 1 - belief / tuning.nominate_threshold)
+            belief_term = (
+                0.0 if belief is None else max(0.0, 1 - belief / tuning.nominate_threshold)
+            )
         case "no_confidence":
             commander = ctx.world.command.commander
             trust = relationships[commander].trust if commander in relationships else 0.5
@@ -176,7 +186,9 @@ def vote_of(ctx: RuleContext, voter: str, nomination: Nomination) -> VoteResult:
     return VoteResult(yes=score >= weights.threshold, terms=terms, reason=reason)
 
 
-def meeting_line(ctx: RuleContext, actor_id: str, reason: str, nomination: Nomination) -> str | None:
+def meeting_line(
+    ctx: RuleContext, actor_id: str, reason: str, nomination: Nomination
+) -> str | None:
     """Returns the character's scripted meeting line for a reason, with names filled in.
 
     Lines come from the character's `meeting_lines` in content, keyed by reason (e.g. `belief`,
@@ -193,7 +205,11 @@ def meeting_line(ctx: RuleContext, actor_id: str, reason: str, nomination: Nomin
 
 
 def meeting_event(
-    ctx: RuleContext, event_type: str, actor: str | None, changes: list[StateChange], text: str | None = None
+    ctx: RuleContext,
+    event_type: str,
+    actor: str | None,
+    changes: list[StateChange],
+    text: str | None = None,
 ) -> Event:
     """Builds an event located in the meeting room (no location if there is no meeting)."""
     meeting = ctx.world.meeting
@@ -216,10 +232,11 @@ def pause_for(ctx: RuleContext, awaiting: Awaiting, meeting: Meeting) -> list[Ev
         awaiting: Which choice the player must make: nominate, vote or address the room.
         meeting: The meeting state to save while paused.
     """
-    paused = PausedTick(reason="meeting_turn", awaiting=awaiting, band=AFTER_ALL_BANDS, remaining=[])
+    paused = PausedTick(
+        reason="meeting_turn", awaiting=awaiting, band=AFTER_ALL_BANDS, remaining=[]
+    )
     changes: list[StateChange] = [MeetingChanged(meeting=meeting), TickPaused(paused=paused)]
     return [meeting_event(ctx, "meeting_turn", None, changes)]
-
 
 
 def assemble(ctx: RuleContext, meeting: Meeting) -> list[Event]:
@@ -236,11 +253,15 @@ def assemble(ctx: RuleContext, meeting: Meeting) -> list[Event]:
         and route_next(world, a.id, meeting.location) is None
     }
     closes = meeting.closes_by_t or world.t + ctx.tuning.meeting.max_floor_min
-    opened = meeting.model_copy(update={"phase": "open", "intercom": intercom, "closes_by_t": closes})
+    opened = meeting.model_copy(
+        update={"phase": "open", "intercom": intercom, "closes_by_t": closes}
+    )
     return [meeting_event(ctx, "meeting_opened", meeting.caller, [MeetingChanged(meeting=opened)])]
 
 
-def floor_turn(ctx: RuleContext, meeting: Meeting, answered: str | None, pending: Pending) -> list[Event]:
+def floor_turn(
+    ctx: RuleContext, meeting: Meeting, answered: str | None, pending: Pending
+) -> list[Event]:
     """Gives floor turns in initiative order until someone nominates or the player must choose.
 
     The player gets a turn every round (to speak, pass, veto or adjourn); each NPC only until it
@@ -261,7 +282,9 @@ def floor_turn(ctx: RuleContext, meeting: Meeting, answered: str | None, pending
             continue
         if actor_id == player:
             if answered != "nominate":
-                return pause_for(ctx, "nominate", meeting.model_copy(update={"round_done": had_turn}))
+                return pause_for(
+                    ctx, "nominate", meeting.model_copy(update={"round_done": had_turn})
+                )
             had_turn.add(actor_id)
             continue
         had_turn.add(actor_id)
@@ -324,7 +347,9 @@ def defence(ctx: RuleContext, meeting: Meeting, answered: str | None) -> list[Ev
             return pause_for(ctx, "address", meeting)
         return [meeting_event(ctx, "meeting_defence", None, [MeetingChanged(meeting=voting)])]
     text = meeting_line(ctx, current.nominee, "defence", current)
-    return [meeting_event(ctx, "address_room", current.nominee, [MeetingChanged(meeting=voting)], text)]
+    return [
+        meeting_event(ctx, "address_room", current.nominee, [MeetingChanged(meeting=voting)], text)
+    ]
 
 
 def tally(ctx: RuleContext, meeting: Meeting, answered: str | None) -> list[Event]:
@@ -351,13 +376,21 @@ def tally(ctx: RuleContext, meeting: Meeting, answered: str | None) -> list[Even
         result = vote_of(ctx, voter, current)
         result = result.model_copy(update={"yes": current.overrides.get(voter, result.yes)})
         (yes_voters if result.yes else no_voters).append(voter)
-        event = meeting_event(ctx, "vote", voter, [], meeting_line(ctx, voter, result.reason, current))
+        event = meeting_event(
+            ctx, "vote", voter, [], meeting_line(ctx, voter, result.reason, current)
+        )
         events.append(
             event.model_copy(
-                update={"targets": [current.nominee], "utility_breakdown": result.terms, "outcome": "success" if result.yes else "failure"}
+                update={
+                    "targets": [current.nominee],
+                    "utility_breakdown": result.terms,
+                    "outcome": "success" if result.yes else "failure",
+                }
             )
         )
-    voted = current.model_copy(update={"votes_yes": yes_voters, "votes_no": no_voters, "voted_t": world.t})
+    voted = current.model_copy(
+        update={"votes_yes": yes_voters, "votes_no": no_voters, "voted_t": world.t}
+    )
     heard = verdict(ctx, meeting, voted, len(present))
     all_nominations_heard = len(heard) >= ctx.tuning.meeting.max_nominations
     phase = "resolved" if all_nominations_heard else "open"
@@ -366,7 +399,9 @@ def tally(ctx: RuleContext, meeting: Meeting, answered: str | None) -> list[Even
     return events
 
 
-def verdict(ctx: RuleContext, meeting: Meeting, nomination: Nomination, present_count: int) -> list[Nomination]:
+def verdict(
+    ctx: RuleContext, meeting: Meeting, nomination: Nomination, present_count: int
+) -> list[Nomination]:
     """Adds a voted nomination to the meeting's list of heard nominations and decides if it passed.
 
     It passes when the meeting has quorum, its yes votes are at least half the voting crew
@@ -390,7 +425,9 @@ def verdict(ctx: RuleContext, meeting: Meeting, nomination: Nomination, present_
     leading = next((index for index in range(len(heard) - 1, -1, -1) if heard[index].passed), None)
     leading_yes_count = len(heard[leading].votes_yes) if leading is not None else -1
     blocked = nomination.charge == "clear" and any(
-        earlier.passed and earlier.nominee == nomination.nominee and earlier.charge in {"suspect", "guilty"}
+        earlier.passed
+        and earlier.nominee == nomination.nominee
+        and earlier.charge in {"suspect", "guilty"}
         for earlier in heard
     )
     if has_majority and not blocked and leading is not None and yes_count == leading_yes_count:
@@ -413,8 +450,10 @@ def resolution_changes(ctx: RuleContext, nomination: Nomination) -> list[StateCh
         case "suspect":
             return [ActorSuspicion(actor=nominee.id, level="suspect")]
         case "guilty" if nomination.evidence_event_ids:
-            return [ActorSuspicion(actor=nominee.id, level="guilty"), ManifestChanged(actor=nominee.id, seated=False)]
+            return [
+                ActorSuspicion(actor=nominee.id, level="guilty"),
+                ManifestChanged(actor=nominee.id, seated=False),
+            ]
         case "clear":
             level = "suspect" if nominee.suspicion == "guilty" else "clear"
             changes: list[StateChange] = [ActorSuspicion(actor=nominee.id, level=level)]
-    

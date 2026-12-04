@@ -128,4 +128,3 @@ def test_a_detainee_may_still_send_messages_but_not_move() -> None:
 
     assert "detained" in definitions["send_message"].allowed_statuses
     assert "detained" not in definitions["move"].allowed_statuses
-    

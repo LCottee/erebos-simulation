@@ -8,7 +8,7 @@ evidence paths against the culprit that share no evidence.
 from hidden_agenda.runtime.start import start_run
 from hidden_agenda.scenario.generator import draft_scenario, generate
 from hidden_agenda.scenario.models import EvidenceInstance
-from hidden_agenda.scenario.validator import reachable_rooms, find_two_evidence_paths, validate
+from hidden_agenda.scenario.validator import find_two_evidence_paths, reachable_rooms, validate
 from tests.builders import content
 
 
@@ -64,7 +64,9 @@ def test_culprit_knows_what_it_took() -> None:
     """The culprit starts the day knowing it took the item."""
     scenario = generate(content(), 4)
     culprit = scenario.truth.roles["culprit"]
-    known = [scenario.minds.facts[entry.fact_id].prop for entry in scenario.minds.knowledge[culprit]]
+    known = [
+        scenario.minds.facts[entry.fact_id].prop for entry in scenario.minds.knowledge[culprit]
+    ]
 
     assert any(prop.predicate == "took" and prop.subject == culprit for prop in known)
 
@@ -83,7 +85,9 @@ def test_validator_rejects_a_draft_without_its_evidence() -> None:
 def test_two_paths_finds_a_split_a_greedy_search_misses() -> None:
     """The path search finds the split a+b / c+d, which taking the strongest node first would miss."""
     nodes = [
-        EvidenceInstance(id=node_id, kind="item_trace", implicates="char:x", strength=strength, artifact=node_id)
+        EvidenceInstance(
+            id=node_id, kind="item_trace", implicates="char:x", strength=strength, artifact=node_id
+        )
         for node_id, strength in [("a", 0.6), ("b", 0.4), ("c", 0.5), ("d", 0.5)]
     ]
 
@@ -95,8 +99,22 @@ def test_two_paths_finds_a_split_a_greedy_search_misses() -> None:
 def test_two_paths_needs_one_path_without_a_witness() -> None:
     """Evidence made only of witnesses gives no paths, since one path must need no NPC's cooperation."""
     nodes = [
-        EvidenceInstance(id="w1", kind="witness", implicates="char:x", strength=1.0, holder="char:y", artifact="w1"),
-        EvidenceInstance(id="w2", kind="witness", implicates="char:x", strength=1.0, holder="char:z", artifact="w2"),
+        EvidenceInstance(
+            id="w1",
+            kind="witness",
+            implicates="char:x",
+            strength=1.0,
+            holder="char:y",
+            artifact="w1",
+        ),
+        EvidenceInstance(
+            id="w2",
+            kind="witness",
+            implicates="char:x",
+            strength=1.0,
+            holder="char:z",
+            artifact="w2",
+        ),
     ]
 
     assert find_two_evidence_paths(nodes, 1.0) == []
@@ -119,7 +137,10 @@ def test_every_incident_validates_across_twenty_seeds() -> None:
         for seed in range(20):
             scenario = generate(bundle, seed, incident_id)
 
-            assert scenario.truth.incident_id == incident_id and len(scenario.truth.paths) == 2, (incident_id, seed)
+            assert scenario.truth.incident_id == incident_id and len(scenario.truth.paths) == 2, (
+                incident_id,
+                seed,
+            )
 
 
 def test_a_culprit_who_does_not_remember_knows_nothing_of_the_theft() -> None:
@@ -127,7 +148,10 @@ def test_a_culprit_who_does_not_remember_knows_nothing_of_the_theft() -> None:
     scenario = generate(content(), 2, "incident:compulsion")
     culprit = scenario.truth.roles["culprit"]
 
-    known = [scenario.minds.facts[entry.fact_id].prop for entry in scenario.minds.knowledge.get(culprit, [])]
+    known = [
+        scenario.minds.facts[entry.fact_id].prop
+        for entry in scenario.minds.knowledge.get(culprit, [])
+    ]
 
     assert scenario.world.secrets["secret:exposed"].holder == culprit
     assert not [prop for prop in known if prop.predicate in ("took", "was_at", "is_in")]
@@ -141,4 +165,3 @@ def test_an_incident_that_needs_a_secret_gives_the_culprit_that_secret() -> None
         scenario = generate(bundle, seed, "incident:sale")
 
         assert scenario.world.secrets["secret:debt"].holder == scenario.truth.roles["culprit"]
-    

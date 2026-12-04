@@ -32,6 +32,7 @@ from hidden_agenda.sim.models import (
     CameraBroken,
     CameraOnline,
     ChannelsSet,
+    ClockSet,
     CommandChanged,
     DoorLocked,
     DoorPicked,
@@ -57,12 +58,11 @@ from hidden_agenda.sim.models import (
     RadioEntry,
     RadioReceived,
     RadioUsed,
-    ClockSet,
     RuleContext,
     SecretExposed,
     StateChange,
 )
-from hidden_agenda.sim.rules.common import Pending, fact_added, current_fact, resolve_token
+from hidden_agenda.sim.rules.common import Pending, current_fact, fact_added, resolve_token
 
 EffectFn = Callable[[RuleContext, Proposal, EffectSpec, Pending], list[StateChange]]
 EFFECTS: dict[str, EffectFn] = {}
@@ -159,10 +159,15 @@ def move_item(
     item_id = bound_value(spec.item, proposal)
     actor_id = proposal.actor
     new_holder = (
-        ctx.world.actors[actor_id].location if spec.to == HERE_TOKEN else bound_value(spec.to, proposal)
+        ctx.world.actors[actor_id].location
+        if spec.to == HERE_TOKEN
+        else bound_value(spec.to, proposal)
     )
     if new_holder == actor_id:
-        new_props = [current_fact(ctx, "took", actor_id, item_id), current_fact(ctx, "has", actor_id, item_id)]
+        new_props = [
+            current_fact(ctx, "took", actor_id, item_id),
+            current_fact(ctx, "has", actor_id, item_id),
+        ]
     elif new_holder in ctx.world.actors:
         new_props = [current_fact(ctx, "has", new_holder, item_id)]
     else:
@@ -244,6 +249,7 @@ def append_log(
     )
     return [LogAppended(record=record)]
 
+
 ANALYSIS_SOURCE = "item_analysis"
 
 
@@ -257,12 +263,17 @@ def grant_knowledge(
     when the effect's `source` is `item_analysis`.
     """
     item_id = bound_value(spec.item, proposal)
-    return property_knowledge(ctx, proposal.actor, [item_id], spec.source == ANALYSIS_SOURCE, pending)
-
+    return property_knowledge(
+        ctx, proposal.actor, [item_id], spec.source == ANALYSIS_SOURCE, pending
+    )
 
 
 def property_knowledge(
-    ctx: RuleContext, actor_id: str, item_ids: list[str], include_analysis_only: bool, pending: Pending
+    ctx: RuleContext,
+    actor_id: str,
+    item_ids: list[str],
+    include_analysis_only: bool,
+    pending: Pending,
 ) -> list[StateChange]:
     """Builds private `has_property` facts about the items that only the given actor learns.
 
@@ -273,7 +284,11 @@ def property_knowledge(
     changes: list[StateChange] = []
     for item_id in item_ids:
         for prop in ctx.world.items[item_id].properties:
-            if prop.key in property_defs and property_defs[prop.key].analysis_only and not include_analysis_only:
+            if (
+                prop.key in property_defs
+                and property_defs[prop.key].analysis_only
+                and not include_analysis_only
+            ):
                 continue
             fact = fact_added(current_fact(ctx, "has_property", item_id, prop.value), pending)
             entry = KnowledgeEntry(fact_id=fact.fact.id, channel="sight", t=ctx.world.t)
@@ -289,7 +304,11 @@ def grant_knowledge_of_kind(
 
     This models reading the research logs, which record every sample's analysis.
     """
-    item_ids = sorted(item.id for item in ctx.world.items.values() if item.kind == spec.kind and not item.destroyed)
+    item_ids = sorted(
+        item.id
+        for item in ctx.world.items.values()
+        if item.kind == spec.kind and not item.destroyed
+    )
     return property_knowledge(ctx, proposal.actor, item_ids, True, pending)
 
 
@@ -327,7 +346,9 @@ def destroy_item(
     changes: list[StateChange] = [ItemDestroyed(item=item_id)]
     item_def = ctx.content.items.get(item_id)
     if item_def is not None and item_def.remnant is not None:
-        remnant_location = item_location(ctx.world, item_id) or ctx.world.actors[proposal.actor].location
+        remnant_location = (
+            item_location(ctx.world, item_id) or ctx.world.actors[proposal.actor].location
+        )
         item = ctx.world.items[item_id]
         properties = list(item.properties)
         trace = ItemProperty(key="handled_by", value=proposal.actor)
@@ -506,7 +527,7 @@ def use_ability(
     """
     del ctx, pending
     return [AbilityUsed(actor=proposal.actor, ability_id=spec.ability)] if spec.ability else []
-            
+
 
 @register_effect("start_activity")
 def start_activity(
@@ -625,7 +646,9 @@ def append_message(
     while the true sender is still recorded.
     """
     params = proposal.params
-    shown_sender = params.successor if spec.kind == SPOOF_KIND and params.successor else proposal.actor
+    shown_sender = (
+        params.successor if spec.kind == SPOOF_KIND and params.successor else proposal.actor
+    )
     message = Message(
         id=pending.next("msg"),
         t=ctx.world.t,
@@ -694,11 +717,15 @@ def radio_incoming(
     Returns nothing if the script is unknown or the station radio is down.
     """
     del proposal, pending
-    script = next((radio_script for radio_script in ctx.content.radio if radio_script.id == spec.script_id), None)
+    script = next(
+        (radio_script for radio_script in ctx.content.radio if radio_script.id == spec.script_id),
+        None,
+    )
     if script is None or not ctx.world.flags.radio_up:
         return []
     received: list[StateChange] = [
-        RadioReceived(entry=RadioEntry(t=ctx.world.t, party=script.party, text=line)) for line in script.lines
+        RadioReceived(entry=RadioEntry(t=ctx.world.t, party=script.party, text=line))
+        for line in script.lines
     ]
     return [*received, RadioUsed(script_id=script.id)]
 
@@ -734,4 +761,3 @@ def drop_item(
         ItemMoved(item=item_id, holder=here, concealment=0),
         fact_added(current_fact(ctx, "is_in", item_id, here), pending),
     ]
-            

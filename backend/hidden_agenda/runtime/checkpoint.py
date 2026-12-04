@@ -81,4 +81,3 @@ def resume_run(content: ContentBundle, store: RunStore) -> RunContext:
         truth=ScenarioTruth.model_validate_json(meta[TRUTH_KEY]) if TRUTH_KEY in meta else None,
         flavour=Flavour.model_validate_json(meta[FLAVOUR_KEY]) if FLAVOUR_KEY in meta else None,
     )
-        

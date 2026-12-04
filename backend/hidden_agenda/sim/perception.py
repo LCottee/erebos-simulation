@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from hidden_agenda.content_schemas.models import ActionDef
 from hidden_agenda.core.models import Channel
 from hidden_agenda.epistemics.models import FactAdded, KnowledgeAdded, KnowledgeEntry
-from hidden_agenda.sim.derived import has_ability, bugs_in, camera_effectively_online, human_id
+from hidden_agenda.sim.derived import bugs_in, camera_effectively_online, has_ability, human_id
 from hidden_agenda.sim.models import (
     Actor,
     Event,
@@ -151,7 +151,11 @@ def feed_changes(
             and player.status in AWAKE
             and camera in world.player_channels.cameras
         )
-        if watching and player is not None and all(perception.actor != player.id for perception in perceivers):
+        if (
+            watching
+            and player is not None
+            and all(perception.actor != player.id for perception in perceivers)
+        ):
             perceivers.append(Perception(actor=player.id, channel="feed"))
     return changes
 
@@ -167,7 +171,11 @@ def warning_changes(
     """
     player = human_id(ctx.world)
     actor = event.actor
-    if actor is None or actor == player or player not in {perception.actor for perception in perceptions}:
+    if (
+        actor is None
+        or actor == player
+        or player not in {perception.actor for perception in perceptions}
+    ):
         return []
     kind: WarningKind | None = None
     if definition.band == ATTACK_BAND:
@@ -199,7 +207,9 @@ def perceive(ctx: RuleContext, event: Event) -> PerceptionResult:
     world = ctx.world
     perceptions = [Perception(actor=event.actor, channel="sight")]
     changes: list[StateChange] = []
-    private = {change.entry.fact_id for change in event.changes if isinstance(change, KnowledgeAdded)}
+    private = {
+        change.entry.fact_id for change in event.changes if isinstance(change, KnowledgeAdded)
+    }
     public = [
         change.fact.id
         for change in event.changes
@@ -246,4 +256,3 @@ def perceive(ctx: RuleContext, event: Event) -> PerceptionResult:
         changes=changes,
     )
     return PerceptionResult(perceptions=perceptions, event=perceived if changes else None)
-    

@@ -22,4 +22,3 @@ def test_no_content_ids_in_code() -> None:
     ]
 
     assert offenders == []
-    

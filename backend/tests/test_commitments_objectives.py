@@ -5,16 +5,17 @@ are structured checks evaluated either against the true world or against one act
 """
 
 from hidden_agenda.core.models import (
+    ActionParams,
     Commitment,
     KnownWorld,
     NotNode,
     ObjectiveState,
     PredicateNode,
+    Proposition,
     PropositionPattern,
 )
 from hidden_agenda.epistemics.conditions import EvalContext, KnownSource, evaluate
 from hidden_agenda.objectives.resolution import resolve_objectives
-from hidden_agenda.sim.truth_source import TruthSource
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.models import ScriptStep
 from hidden_agenda.runtime.setup import new_run
@@ -27,7 +28,7 @@ from hidden_agenda.sim.models import (
     ObjectiveAdded,
     SecretExposed,
 )
-from hidden_agenda.core.models import ActionParams, Proposition
+from hidden_agenda.sim.truth_source import TruthSource
 from tests.builders import WorldBuilder, content
 
 SILENCE = PredicateNode(
@@ -108,7 +109,7 @@ def test_commitment_is_void_when_a_party_dies() -> None:
 
 
 def test_conditions_read_truth_or_one_actors_view() -> None:
-    """"Hale is at the plant" is true in the world but not in the view of Quinlan, who has not seen it."""
+    """ "Hale is at the plant" is true in the world but not in the view of Quinlan, who has not seen it."""
     world = WorldBuilder.start().at("char:hale", "loc:plant").build()
     ctx = new_run(content(), world, 1)
     at_plant = PredicateNode(pred="at", actor="char:hale", location="loc:plant")
@@ -143,7 +144,9 @@ def test_keep_secret_fails_when_exposed_and_succeeds_at_the_end_otherwise() -> N
     apply_change(ctx.state, SecretExposed(secret_id="secret:debt"))
     definitions = content().objectives
 
-    during = resolve_objectives(TruthSource(state=ctx.state), definitions, "char:player", at_end=False)
+    during = resolve_objectives(
+        TruthSource(state=ctx.state), definitions, "char:player", at_end=False
+    )
     end = resolve_objectives(TruthSource(state=ctx.state), definitions, "char:player", at_end=True)
 
     assert [(resolved.actor, resolved.status) for resolved in during] == [("char:hale", "failed")]
@@ -171,4 +174,3 @@ def test_escape_with_sample_is_decisive_and_ends_the_run() -> None:
     assert result.ended
     assert ctx.state.world.objectives["char:reyes"][0].status == "succeeded"
     assert ctx.events[-1].type == "run_ended"
-    

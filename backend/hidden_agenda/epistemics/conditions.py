@@ -103,7 +103,9 @@ def evaluate(node: ConditionNode, ctx: EvalContext) -> bool:
             return PREDICATES[node.pred](node, ctx)
 
 
-def condition_leaves(node: ConditionNode, negated: bool = False) -> list[tuple[PredicateNode, bool]]:
+def condition_leaves(
+    node: ConditionNode, negated: bool = False
+) -> list[tuple[PredicateNode, bool]]:
     """Lists every predicate test in a tree, each with whether it sits under an odd number of `not`s."""
     match node:
         case PredicateNode():
@@ -124,7 +126,9 @@ def unmet_predicates(node: ConditionNode, ctx: EvalContext) -> list[str]:
 
     A predicate counts when it is false, or when it is true but sits under a `not`.
     """
-    return sorted({leaf.pred for leaf, negated in condition_leaves(node) if evaluate(leaf, ctx) == negated})
+    return sorted(
+        {leaf.pred for leaf, negated in condition_leaves(node) if evaluate(leaf, ctx) == negated}
+    )
 
 
 def resolve(token: str | None, ctx: EvalContext) -> str | None:
@@ -251,7 +255,6 @@ def predicate_believes(node: PredicateNode, ctx: EvalContext) -> bool:
         belief.confidence >= threshold and pattern_matches(pattern, belief.prop)
         for belief in ctx.source.beliefs_of(actor)
     )
-
 
 
 @register_predicate("knows")
@@ -453,4 +456,3 @@ class KnownSource(BaseModel):
     def meeting_acts(self) -> list[MeetingAct]:
         """Returns an empty list: meeting nominations and votes are not part of `KnownWorld`."""
         return []
-    

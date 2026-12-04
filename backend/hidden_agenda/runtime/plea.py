@@ -32,7 +32,9 @@ async def pleaded(ctx: RunContext, gateway: Gateway | None, react: Proposal) -> 
     reaction = world.pending_reactions[0]
     attacker = reaction.attacker
     earlier_pleas = sum(
-        1 for e in ctx.events if e.type == REACT and e.actor == ctx.player_id and attacker in e.targets and e.text
+        1
+        for e in ctx.events
+        if e.type == REACT and e.actor == ctx.player_id and attacker in e.targets and e.text
     )
     leaning = plea_disposition(ctx.rules(), reaction, earlier_pleas)
     odds = ctx.tuning.odds
@@ -45,12 +47,25 @@ async def pleaded(ctx: RunContext, gateway: Gateway | None, react: Proposal) -> 
         if leaning >= odds.low_below
         else words["set"]
     )
-    view = build_knowledge_view(ctx, attacker, ctx.runtime.cognition.get(attacker, CognitionState()), world.t)
+    view = build_knowledge_view(
+        ctx, attacker, ctx.runtime.cognition.get(attacker, CognitionState()), world.t
+    )
     kit = PromptKit(ctx.content.characters[attacker], ctx.tuning.prompt, ctx.tuning.odds, [])
-    fields = {"action": reaction.action, "disposition": disposition, "plea": react.params.text or ""}
+    fields = {
+        "action": reaction.action,
+        "disposition": disposition,
+        "plea": react.params.text or "",
+    }
     messages = render_messages(template, view, kit, SECTIONS, fields=fields)
-    request = build_request(PROFILE, ctx.content.llm.profiles[PROFILE], P0_CONVERSATION, attacker, world.t, messages, PleaTurn)
+    request = build_request(
+        PROFILE,
+        ctx.content.llm.profiles[PROFILE],
+        P0_CONVERSATION,
+        attacker,
+        world.t,
+        messages,
+        PleaTurn,
+    )
     result = await gateway.call(request, PleaTurn, timeout_s=ctx.tuning.latency.p0_timeout_s)
     relent = result.value is not None and result.value.relent
     return react.model_copy(update={"params": react.params.model_copy(update={"relent": relent})})
-        

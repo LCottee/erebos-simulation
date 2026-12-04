@@ -90,13 +90,23 @@ def frostbite_changes(world: World, now: int, rules: RulesTuning) -> list[StateC
     for actor in sorted(world.actors.values(), key=lambda a: a.id):
         outside_since_t = actor.outside_since_t
         exposed = outside_since_t is not None and now - outside_since_t > rules.outdoor_safe_min
-        if not exposed or actor.status in GONE_STATUSES or has_ability(world, actor.id, COLD_IMMUNITY, unlocked_only=False):
+        if (
+            not exposed
+            or actor.status in GONE_STATUSES
+            or has_ability(world, actor.id, COLD_IMMUNITY, unlocked_only=False)
+        ):
             continue
         changes.append(ActorImpaired(actor=actor.id, until_t=now + rules.frostbite_impaired_min))
         if now - rules.tick_min - (outside_since_t or 0) <= rules.outdoor_safe_min:
-            proposition = Proposition(subject=actor.id, predicate=FROSTBITE, t_from=now, t_to=now + rules.tick_min)
+            proposition = Proposition(
+                subject=actor.id, predicate=FROSTBITE, t_from=now, t_to=now + rules.tick_min
+            )
             record = LogRecord(
-                id=pending.next("log"), t=now, source="environment", prop=proposition, text_key=FROSTBITE
+                id=pending.next("log"),
+                t=now,
+                source="environment",
+                prop=proposition,
+                text_key=FROSTBITE,
             )
             changes.append(LogAppended(record=record))
     return changes
@@ -114,9 +124,19 @@ def station_expiry(world: World, now: int) -> list[StateChange]:
     flags, command = world.flags, world.command
     changes: list[StateChange] = []
     if flags.lockdown and flags.lockdown_until_t is not None and flags.lockdown_until_t <= now:
-        changes += [FlagSet(flag="lockdown", value=False), FlagSet(flag="lockdown_until_t", value=None)]
-    if flags.power == "brownout" and flags.power_restore_t is not None and flags.power_restore_t <= now:
-        changes += [FlagSet(flag="power", value="normal"), FlagSet(flag="power_restore_t", value=None)]
+        changes += [
+            FlagSet(flag="lockdown", value=False),
+            FlagSet(flag="lockdown_until_t", value=None),
+        ]
+    if (
+        flags.power == "brownout"
+        and flags.power_restore_t is not None
+        and flags.power_restore_t <= now
+    ):
+        changes += [
+            FlagSet(flag="power", value="normal"),
+            FlagSet(flag="power_restore_t", value=None),
+        ]
     expires = command.backing_expires_t
     if command.backed_successor is not None and expires is not None and expires <= now:
         cleared = command.model_copy(update={"backed_successor": None, "backing_expires_t": None})
@@ -185,4 +205,3 @@ def boarding_changes(world: World) -> list[StateChange]:
         and actor.id in world.manifest
         and actor.suspicion != "guilty"
     ]
-

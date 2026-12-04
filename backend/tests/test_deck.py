@@ -19,7 +19,16 @@ TICK = "evt:000001"
 
 def queued(*cards: str) -> RunContext:
     """Starts a run with the player and Hale in the mess, Reyes in the garage, and the given cards queued to fire."""
-    ctx = new_run(content(), WorldBuilder.start().only_keycard("item:keycard_hale").at(PLAYER, "loc:mess").at(HALE, "loc:mess").at(REYES, "loc:garage").build(), 1)
+    ctx = new_run(
+        content(),
+        WorldBuilder.start()
+        .only_keycard("item:keycard_hale")
+        .at(PLAYER, "loc:mess")
+        .at(HALE, "loc:mess")
+        .at(REYES, "loc:garage")
+        .build(),
+        1,
+    )
     ctx.state.world.deck = DeckState(drawn=list(cards), queued=list(cards))
     return ctx
 
@@ -76,4 +85,3 @@ def test_the_same_seed_fires_the_same_cards() -> None:
     first = fired_cards(5)
 
     assert first and first == fired_cards(5)
-    

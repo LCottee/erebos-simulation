@@ -65,4 +65,3 @@ class ProviderUpdate(BaseModel):
     remote_base_url: str | None = None
     remote_model: str | None = None
     api_key: str | None = None
-    

@@ -13,8 +13,8 @@ from hidden_agenda.agents.talker import (
     TalkInput,
     TalkOutcome,
     TranscriptEntry,
-    disclosure_modes,
     check_talker_reply,
+    disclosure_modes,
     talker_messages,
 )
 from hidden_agenda.content_schemas.loader import CREDITOR_TOKEN
@@ -24,8 +24,8 @@ from hidden_agenda.llm.gateway import Gateway, build_request
 from hidden_agenda.llm.models import P0_CONVERSATION
 from hidden_agenda.llm.streaming import FieldStreamer, HoldbackStreamer
 from hidden_agenda.runtime.context import RunContext
-from hidden_agenda.runtime.knowledge import build_knowledge_view
 from hidden_agenda.runtime.exchange import bound_demand
+from hidden_agenda.runtime.knowledge import build_knowledge_view
 from hidden_agenda.runtime.models import CognitionState
 from hidden_agenda.runtime.views import build_known_world
 from hidden_agenda.sim.demands import demand_fits, demand_menu
@@ -54,11 +54,15 @@ def talk_input(ctx: RunContext, player_text: str) -> TalkInput:
     view = build_knowledge_view(
         ctx, partner, ctx.runtime.cognition.get(partner, CognitionState()), conversation.started_t
     )
-    keywords = {secret_id: definition.keywords for secret_id, definition in ctx.content.secrets.items()}
+    keywords = {
+        secret_id: definition.keywords for secret_id, definition in ctx.content.secrets.items()
+    }
     modes = disclosure_modes(view, player_text, keywords, ctx.tuning.disclosure)
     times_pressed = conversation.topics_asked.get(topic_key(entity_names(world), player_text), 0)
     if times_pressed >= PRESSED_EVADES:
-        modes = {secret_id: "evade" if mode == "cover" else mode for secret_id, mode in modes.items()}
+        modes = {
+            secret_id: "evade" if mode == "cover" else mode for secret_id, mode in modes.items()
+        }
     return TalkInput(
         view=view,
         persona=ctx.content.characters[partner],
@@ -92,7 +96,10 @@ async def npc_reply(
         on_say: Called with each new piece of the reply's `say` text as it streams in.
     """
     talk = talk_input(ctx, player_text)
-    afraid = talk.view.relationships.get(ctx.player_id, Relationship()).fear >= ctx.tuning.disclosure.reveal_fear
+    afraid = (
+        talk.view.relationships.get(ctx.player_id, Relationship()).fear
+        >= ctx.tuning.disclosure.reveal_fear
+    )
     if talk.patience <= 0 and not afraid:
         return canned_reply(talk, talk.persona.exit_lines, end=True, emotion="frown")
     if gateway is None:
@@ -115,7 +122,10 @@ async def npc_reply(
     streamer = FieldStreamer("say")
     keywords = {secret_id: definition.keywords for secret_id, definition in content.secrets.items()}
     blocked = [
-        keyword for secret_id, mode in talk.modes.items() if mode != "reveal" for keyword in keywords.get(secret_id, [])
+        keyword
+        for secret_id, mode in talk.modes.items()
+        if mode != "reveal"
+        for keyword in keywords.get(secret_id, [])
     ]
     holdback = HoldbackStreamer(ctx.tuning.talker.stream_holdback_chars, blocked)
 
@@ -139,7 +149,9 @@ async def npc_reply(
     return outcome
 
 
-def fulfilling_proposal(ctx: RunContext, actor_id: str, demand: Demand, creditor: str) -> Proposal | None:
+def fulfilling_proposal(
+    ctx: RunContext, actor_id: str, demand: Demand, creditor: str
+) -> Proposal | None:
     """Returns the action that meets a demand, if one is legal for the actor right now, else None (docs/04 §6).
 
     Args:
@@ -153,7 +165,10 @@ def fulfilling_proposal(ctx: RunContext, actor_id: str, demand: Demand, creditor
         if definition.fulfils is None or definition.fulfils.kind != demand.kind:
             continue
         bind = definition.fulfils.bind
-        values = {param: creditor if source == CREDITOR_TOKEN else getattr(demand, source) for param, source in bind.items()}
+        values = {
+            param: creditor if source == CREDITOR_TOKEN else getattr(demand, source)
+            for param, source in bind.items()
+        }
         proposal = Proposal(
             actor=actor_id, def_id=definition.id, params=ActionParams.model_validate(values),
             intent_id=None, rationale=None, causes=[], source="reactive",
@@ -176,21 +191,30 @@ def exchange_proposals(
     """
     world = ctx.state.world
     partner = world.conversation.partner if world.conversation else ""
-    menu = demand_menu(world, ctx.player_id, build_known_world(ctx.state, ctx.player_id, ctx.incident))
-    bound = [d for ref in outcome.accepted if (d := bound_demand(ref, menu)) is not None and demand_fits(world, d, partner)]
+    menu = demand_menu(
+        world, ctx.player_id, build_known_world(ctx.state, ctx.player_id, ctx.incident)
+    )
+    bound = [
+        d
+        for ref in outcome.accepted
+        if (d := bound_demand(ref, menu)) is not None and demand_fits(world, d, partner)
+    ]
     demand = bound[0] if bound else None
     heard = player_say.params.model_copy(update={"claims": outcome.player_claims})
     reply = Proposal(
         actor=partner,
         def_id="say",
-        params=heard.model_copy(update={"text": outcome.say, "claims": outcome.npc_claims, "demand": demand}),
+        params=heard.model_copy(
+            update={"text": outcome.say, "claims": outcome.npc_claims, "demand": demand}
+        ),
         intent_id=None,
         rationale=None,
         causes=[],
         source="strategic",
     )
-    fulfilling_action = fulfilling_proposal(ctx, partner, demand, ctx.player_id) if demand is not None else None
+    fulfilling_action = (
+        fulfilling_proposal(ctx, partner, demand, ctx.player_id) if demand is not None else None
+    )
     if fulfilling_action is not None:
         ctx.runtime.queued.append(fulfilling_action)
     return player_say.model_copy(update={"params": heard}), [reply]
-    

@@ -59,7 +59,10 @@ def feeling(ctx: RuleContext, actor_id: str, other_id: str) -> Relationship:
 def answered(event: Event, accepted: bool, score: float) -> Event:
     """Returns a copy of the event whose outcome is the target's answer, with the score behind it."""
     return event.model_copy(
-        update={"outcome": "success" if accepted else "failure", "utility_breakdown": {"accept": round(score, 3)}}
+        update={
+            "outcome": "success" if accepted else "failure",
+            "utility_breakdown": {"accept": round(score, 3)},
+        }
     )
 
 
@@ -74,10 +77,16 @@ def blackmail(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Ev
     social = ctx.tuning.social
     target = ctx.world.actors[proposal.params.target or ""]
     fear = feeling(ctx, target.id, proposal.actor).fear
-    score = social.blackmail_base + social.blackmail_fear * fear - social.blackmail_vindictive * target.traits.vindictiveness
+    score = (
+        social.blackmail_base
+        + social.blackmail_fear * fear
+        - social.blackmail_vindictive * target.traits.vindictiveness
+    )
     accepted = target.controller == HUMAN or score >= social.accept_threshold
     changes: list[StateChange] = (
-        [CommitmentChanged(commitment=demand_commitment(ctx, proposal, "threat", pending))] if accepted else []
+        [CommitmentChanged(commitment=demand_commitment(ctx, proposal, "threat", pending))]
+        if accepted
+        else []
     )
     event = make_event(ctx, proposal, changes, targets=[target.id], text=proposal.params.text)
     return [answered(event, accepted, score)]
@@ -93,13 +102,19 @@ def call_in_favour(ctx: RuleContext, proposal: Proposal, pending: Pending) -> li
     world, social = ctx.world, ctx.tuning.social
     target = world.actors[proposal.params.target or ""]
     trust = feeling(ctx, target.id, proposal.actor).trust
-    score = social.favour_base + social.favour_loyalty * target.traits.loyalty + social.favour_trust * trust
+    score = (
+        social.favour_base
+        + social.favour_loyalty * target.traits.loyalty
+        + social.favour_trust * trust
+    )
     accepted = target.controller == HUMAN or score >= social.accept_threshold
     favour_id = owed_favour(world, proposal.actor, target.id)
     changes: list[StateChange] = []
     if accepted and favour_id is not None:
         spent = world.favours[favour_id].model_copy(update={"spent": True})
-        changes = [CommitmentChanged(commitment=demand_commitment(ctx, proposal, "demand", pending)), FavourChanged(favour=spent)]
+        changes = [
+            CommitmentChanged(commitment=demand_commitment(ctx, proposal, "demand", pending)),
+            FavourChanged(favour=spent),
+        ]
     event = make_event(ctx, proposal, changes, targets=[target.id], text=proposal.params.text)
     return [answered(event, accepted, score)]
-  

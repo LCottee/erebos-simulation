@@ -22,9 +22,9 @@ from hidden_agenda.sim.rules.checks import CHECKS, ability_ready, run_check
 from hidden_agenda.sim.rules.common import (
     Pending,
     action_cost,
+    current_fact,
     fact_added,
     make_event,
-    current_fact,
     ticks_for,
 )
 from hidden_agenda.sim.rules.effects import run_effects
@@ -61,7 +61,9 @@ def validate(ctx: RuleContext, proposal: Proposal) -> ValidationResult:
     return ValidationResult(ok=True)
 
 
-def unavailable_param_reason(ctx: RuleContext, definition: ActionDef, proposal: Proposal) -> str | None:
+def unavailable_param_reason(
+    ctx: RuleContext, definition: ActionDef, proposal: Proposal
+) -> str | None:
     """Returns a reason if a parameter value is not currently available in the true world, or None if all are.
 
     Free text must fit the definition's length limit, cameras must all be listable, and every other
@@ -118,7 +120,11 @@ def execute(ctx: RuleContext, proposal: Proposal) -> list[Event]:
     if definition.executor is not None:
         events = EXECUTORS[definition.executor](ctx, proposal, pending)
     else:
-        targets = [value for field in TARGET_FIELDS if isinstance(value := getattr(proposal.params, field), str)]
+        targets = [
+            value
+            for field in TARGET_FIELDS
+            if isinstance(value := getattr(proposal.params, field), str)
+        ]
         events = [make_event(ctx, proposal, run_effects(ctx, proposal, pending), targets=targets)]
     if finishing and events:
         cleared: list[StateChange] = [ActorActivity(actor=proposal.actor, activity=None)]
@@ -129,7 +135,9 @@ def execute(ctx: RuleContext, proposal: Proposal) -> list[Event]:
     return events
 
 
-def locked_door_knowledge(ctx: RuleContext, proposal: Proposal, result: ValidationResult) -> list[StateChange]:
+def locked_door_knowledge(
+    ctx: RuleContext, proposal: Proposal, result: ValidationResult
+) -> list[StateChange]:
     """Returns the changes that teach a mover the door blocking its move is locked.
 
     The result is a new `door_seen <door> locked` fact plus a sight entry in the mover's private
@@ -157,4 +165,3 @@ def failure_event(ctx: RuleContext, proposal: Proposal, result: ValidationResult
         changes.append(ActorActivity(actor=proposal.actor, activity=None))
     event = make_event(ctx, proposal, changes, targets=[], text=result.reason)
     return event.model_copy(update={"outcome": "failure"})
-    

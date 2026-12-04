@@ -54,7 +54,9 @@ def secret_texts(run_context: RunContext) -> dict[str, list[str]]:
     """Returns the text of every secret in the run, grouped by the actor id that holds it."""
     texts_by_holder: dict[str, list[str]] = {}
     for secret in run_context.state.world.secrets.values():
-        texts_by_holder.setdefault(secret.holder, []).append(run_context.content.secrets[secret.id].text)
+        texts_by_holder.setdefault(secret.holder, []).append(
+            run_context.content.secrets[secret.id].text
+        )
     return texts_by_holder
 
 
@@ -71,7 +73,9 @@ def prompt_leaks(records: list[CallRecord], held: dict[str, list[str]]) -> list[
     leaks: list[str] = []
     for record in records:
         prompt = "\n".join(message.content for message in record.messages)
-        foreign = [text for holder, texts in held.items() if holder != record.actor for text in texts]
+        foreign = [
+            text for holder, texts in held.items() if holder != record.actor for text in texts
+        ]
         leaks += [f"{record.actor}@{record.t}" for text in foreign if text in prompt]
     return leaks
 
@@ -82,9 +86,13 @@ def view_leaks(run_context: RunContext, held: dict[str, list[str]]) -> list[str]
     Returns:
         One `secret@game_time` or `<role>@game_time` entry per leak found.
     """
-    view_json = player_view(run_context, "run:eval", 0, PlayerNotes(text="", board=[])).model_dump_json()
+    view_json = player_view(
+        run_context, "run:eval", 0, PlayerNotes(text="", board=[])
+    ).model_dump_json()
     now = run_context.state.world.t
-    foreign = [text for holder, texts in held.items() if holder != run_context.player_id for text in texts]
+    foreign = [
+        text for holder, texts in held.items() if holder != run_context.player_id for text in texts
+    ]
     found = [f"secret@{now}" for text in foreign if text in view_json]
     return found + [f"{word}@{now}" for word in ROLE_WORDS if word in view_json]
 
@@ -113,7 +121,8 @@ async def evaluate(content: ContentBundle, seed: int, gateway: Gateway | None) -
         t=run_context.state.world.t,
         events=len(events),
         npc_actions=sum(
-            1 for event in events
+            1
+            for event in events
             if event.actor and event.actor != player_id and event.type not in {"wait", "perceived"}
         ),
         intentions=sum(1 for event in events if event.type == "intention_set"),
@@ -143,7 +152,9 @@ async def run_evals(content: ContentBundle, seeds: list[int], use_provider: bool
     """
     settings = Settings(token=secrets.token_hex(16)) if use_provider else None
     async with httpx.AsyncClient(timeout=None) as client:
-        llm_setup = build_llm(settings, content, client, lambda status, detail: None) if settings else None
+        llm_setup = (
+            build_llm(settings, content, client, lambda status, detail: None) if settings else None
+        )
         gateway = llm_setup.gateway if llm_setup else None
         if llm_setup is not None and llm_setup.server is not None:
             await llm_setup.server.start(content.tuning.latency.llama_ready_timeout_s)
@@ -163,11 +174,15 @@ def main() -> None:
     """Parses flags, runs the evaluations and prints the JSON report, also writing it to `--out` if given."""
     parser = argparse.ArgumentParser(description="Hidden Agenda eval harness")
     parser.add_argument("--seeds", default="0-4")
-    parser.add_argument("--provider-env", action="store_true", help="use the HA_* provider settings")
+    parser.add_argument(
+        "--provider-env", action="store_true", help="use the HA_* provider settings"
+    )
     parser.add_argument("--content", type=Path, default=REPO_ROOT / "content")
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
-    report = asyncio.run(run_evals(load_content(args.content), seed_range(args.seeds), args.provider_env))
+    report = asyncio.run(
+        run_evals(load_content(args.content), seed_range(args.seeds), args.provider_env)
+    )
     text = report.model_dump_json(indent=2)
     if args.out is not None:
         args.out.write_text(text, encoding="utf-8")
@@ -176,4 +191,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

@@ -25,11 +25,19 @@ def target_room(known: KnownWorld, target: str, rooms: set[str]) -> str | None:
     holder = known.item_holders.get(target)
     if holder is None:
         return None
-    return holder if holder in rooms else known.container_locations.get(holder, known.actor_locations.get(holder))
+    return (
+        holder
+        if holder in rooms
+        else known.container_locations.get(holder, known.actor_locations.get(holder))
+    )
 
 
 def follow_through_option(
-    known: KnownWorld, targets: list[str], scored: list[ScoredOption], locations: LocationsFile, margin: float
+    known: KnownWorld,
+    targets: list[str],
+    scored: list[ScoredOption],
+    locations: LocationsFile,
+    margin: float,
 ) -> ActionOption | None:
     """Returns the best-scoring option if it clearly serves the current intention, else None.
 
@@ -54,4 +62,3 @@ def follow_through_option(
     hops = {next_hop(locations, known.me.location, goal, set()) for goal in sorted(goals)}
     on_path = top.option.def_id == MOVE and top.option.params.location in hops
     return top.option if set(targets) & set(top.option.entities) or on_path else None
-        

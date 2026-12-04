@@ -10,7 +10,6 @@ import itertools
 
 from hidden_agenda.content_schemas.models import DeckCard, StorytellerTemplate
 from hidden_agenda.director.deck import card_span
-from hidden_agenda.director.models import DirectorInputs, PendingInfo
 from hidden_agenda.epistemics.conditions import EvalContext, condition_leaves, evaluate
 from hidden_agenda.epistemics.models import CulpritCap, KnowledgeAdded, RecordSeenAdded
 from hidden_agenda.runtime.context import RunContext
@@ -27,7 +26,9 @@ BROKEN_TYPE = "commitment_broken"
 PLAYER_TOKEN = "player"
 
 
-def eval_context(ctx: RunContext, owner: str, bindings: dict[str, str] | None = None) -> EvalContext:
+def eval_context(
+    ctx: RunContext, owner: str, bindings: dict[str, str] | None = None
+) -> EvalContext:
     """Returns a context for evaluating conditions against the truth, from `owner`'s point of view.
 
     Args:
@@ -50,15 +51,25 @@ def card_binding(ctx: RunContext, card: DeckCard) -> dict[str, str] | None:
         spec = card.bind[name]
         excluded = ctx.player_id if spec.not_ == PLAYER_TOKEN else spec.not_
         if spec.kind == "actor":
-            pool = [a for a in sorted(world.actors) if world.actors[a].status not in GONE_STATUSES and a != excluded]
+            pool = [
+                a
+                for a in sorted(world.actors)
+                if world.actors[a].status not in GONE_STATUSES and a != excluded
+            ]
         elif spec.kind == "item":
-            pool = [i for i in sorted(world.items) if not world.items[i].destroyed and spec.item_kind in {None, world.items[i].kind}]
+            pool = [
+                i
+                for i in sorted(world.items)
+                if not world.items[i].destroyed and spec.item_kind in {None, world.items[i].kind}
+            ]
         else:
             pool = sorted(world.locations)
         candidates_per_slot.append(pool)
     for combination in itertools.product(*candidates_per_slot):
         binding = dict(zip(sorted(card.bind), combination, strict=True))
-        if card.requires is None or evaluate(card.requires, eval_context(ctx, ctx.player_id, binding)):
+        if card.requires is None or evaluate(
+            card.requires, eval_context(ctx, ctx.player_id, binding)
+        ):
             return binding
     return None
 
@@ -84,7 +95,11 @@ def culprit_cap(ctx: RunContext) -> CulpritCap | None:
     """
     story = ctx.tuning.storyteller
     culprit = ctx.truth.roles.get(CULPRIT_SLOT) if ctx.truth is not None else None
-    if culprit is None or ctx.state.world.t >= story.cap_lifts_t or evidence_for(ctx).get(culprit, 0):
+    if (
+        culprit is None
+        or ctx.state.world.t >= story.cap_lifts_t
+        or evidence_for(ctx).get(culprit, 0)
+    ):
         return None
     return CulpritCap(culprit=culprit, ceiling=story.npc_culprit_cap, exempt=ctx.player_id)
 
@@ -103,7 +118,11 @@ def is_progress(ctx: RunContext, event: Event, tokens: set[str]) -> bool:
     """Checks whether the event gave the player a record or a fact that touches one of the progress `tokens`."""
     facts = ctx.state.minds.facts
     for change in event.changes:
-        if isinstance(change, RecordSeenAdded) and change.actor == ctx.player_id and change.seen.record_id in tokens:
+        if (
+            isinstance(change, RecordSeenAdded)
+            and change.actor == ctx.player_id
+            and change.seen.record_id in tokens
+        ):
             return True
         if isinstance(change, KnowledgeAdded) and change.actor == ctx.player_id:
             fact = facts.get(change.entry.fact_id)
@@ -148,7 +167,9 @@ def act_bounds(ctx: RunContext) -> tuple[int, list[str]]:
     act = 1 if world.t < story.act2_t else 2 if world.t < story.act3_t else 3
     ends = {1: story.act2_t, 2: story.act3_t}.get(act, world.deadline_t)
     truth = eval_context(ctx, ctx.player_id)
-    unmet = [t.id for t in ctx.content.act_targets if t.act == act and not evaluate(t.condition, truth)]
+    unmet = [
+        t.id for t in ctx.content.act_targets if t.act == act and not evaluate(t.condition, truth)
+    ]
     return ends, unmet
 
 
@@ -158,7 +179,9 @@ def act_option_counts(ctx: RunContext, unmet: list[str], npcs: list[str]) -> dic
     counts: dict[str, int] = {}
     for actor in npcs:
         known = build_known_world(ctx.state, actor, ctx.incident)
-        counts[actor] = sum(1 for option in legal_actions(ctx.rules(), actor, known) if option.def_id in defs)
+        counts[actor] = sum(
+            1 for option in legal_actions(ctx.rules(), actor, known) if option.def_id in defs
+        )
     return counts
 
 
@@ -173,14 +196,20 @@ def act_target_defs(ctx: RunContext, unmet: list[str]) -> set[str]:
     }
 
 
-def fitting_templates(ctx: RunContext, actor: str, templates: list[StorytellerTemplate]) -> list[str]:
+def fitting_templates(
+    ctx: RunContext, actor: str, templates: list[StorytellerTemplate]
+) -> list[str]:
     """Returns the ids of the situational objective templates the Storyteller could give the actor now.
 
     A template fits when its condition holds for the actor and the actor does not already have its
     objective. None fit once the actor holds `cognition.max_situational_objectives` situational objectives.
     """
     held = ctx.state.world.objectives.get(actor, [])
-    situational = sum(1 for objective in held if ctx.content.objectives[objective.objective_id].kind == "situational")
+    situational = sum(
+        1
+        for objective in held
+        if ctx.content.objectives[objective.objective_id].kind == "situational"
+    )
     if situational >= ctx.tuning.cognition.max_situational_objectives:
         return []
     owned = {objective.objective_id for objective in held}
@@ -205,4 +234,5 @@ def eligible_cards(ctx: RunContext) -> list[str]:
             continue
         start, end = card_span(card, world.deadline_t, ctx.tuning)
         if start <= next_t and world.t <= end and card_binding(ctx, card) is not None:
-            eligib
+            eligible.append(card_id)
+    return eligible

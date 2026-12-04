@@ -43,4 +43,3 @@ def check_models(models_dir: Path, manifest: ModelManifest) -> list[ModelCheck]:
         )
         checks.append(ModelCheck(entry=entry, present=present, matches=matches))
     return checks
-        

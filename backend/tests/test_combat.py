@@ -4,11 +4,12 @@ player's chance to react to an attack (docs/04 §5.1, §16).
 
 import asyncio
 
+from hidden_agenda.runtime.player import player_mode, player_options
+
 from hidden_agenda.api.project import reaction_slice
 from hidden_agenda.core.models import Relationship
 from hidden_agenda.runtime.cognition import TickPlan
 from hidden_agenda.runtime.context import RunContext
-from hidden_agenda.runtime.player import player_mode, player_options
 from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.runtime.turn import advance, run_proposal, step_tick
 from hidden_agenda.sim.models import PlayerWarning
@@ -52,7 +53,9 @@ def hostile(ctx: RunContext, actor: str, target: str) -> None:
 
 def warned(ctx: RunContext, attacker: str) -> None:
     """Records that the attacker has threatened the player, which allows an attack on the player."""
-    ctx.state.world.warnings.append(PlayerWarning(attacker=attacker, t=ctx.state.world.t, kind="threat"))
+    ctx.state.world.warnings.append(
+        PlayerWarning(attacker=attacker, t=ctx.state.world.t, kind="threat")
+    )
 
 
 def attack(ctx: RunContext, def_id: str, **params: object) -> None:
@@ -62,7 +65,9 @@ def attack(ctx: RunContext, def_id: str, **params: object) -> None:
 
 def react(ctx: RunContext, choice: str, **params: object) -> None:
     """Submits the player's reaction to an attack (flee, resist, call for help or plead) and resolves it."""
-    command = proposal(PLAYER, "react", choice=choice, **params).model_copy(update={"source": "player"})
+    command = proposal(PLAYER, "react", choice=choice, **params).model_copy(
+        update={"source": "player"}
+    )
     asyncio.run(advance(ctx, 0, command))
 
 
@@ -161,7 +166,9 @@ def test_seeing_an_attack_warns_the_player() -> None:
 
     run_proposal(ctx, proposal(REYES, "incapacitate", target=HALE, item=WRENCH))
 
-    assert [(warning.attacker, warning.kind) for warning in ctx.state.world.warnings] == [(REYES, "attack")]
+    assert [(warning.attacker, warning.kind) for warning in ctx.state.world.warnings] == [
+        (REYES, "attack")
+    ]
 
 
 def player_under_attack() -> RunContext:
@@ -186,7 +193,11 @@ def test_a_warned_attack_pauses_the_tick_for_a_reaction() -> None:
     choices = {choice.option.params.choice for choice in player_options(ctx)}
     assert choices == {"flee", "resist", "call_for_help", "plead"}
     reaction = reaction_slice(ctx)
-    assert reaction is not None and reaction.attacker_id == REYES and "loc:corridor_a" in reaction.flee_destinations
+    assert (
+        reaction is not None
+        and reaction.attacker_id == REYES
+        and "loc:corridor_a" in reaction.flee_destinations
+    )
 
 
 def test_fleeing_to_an_adjacent_room_avoids_the_attack() -> None:
@@ -199,7 +210,10 @@ def test_fleeing_to_an_adjacent_room_avoids_the_attack() -> None:
     world = ctx.state.world
     assert world.actors[PLAYER].status == "free"
     assert world.actors[PLAYER].location == "loc:corridor_a"
-    assert any(cooldown.attacker == REYES and cooldown.target == PLAYER for cooldown in world.attack_cooldowns)
+    assert any(
+        cooldown.attacker == REYES and cooldown.target == PLAYER
+        for cooldown in world.attack_cooldowns
+    )
     assert player_mode(ctx) == "free"
 
 
@@ -228,4 +242,3 @@ def test_calling_for_help_brings_a_responder_who_stops_the_attack() -> None:
     assert world.actors[PLAYER].status == "free"
     assert not world.pending_reactions
     assert any(cooldown.attacker == REYES for cooldown in world.attack_cooldowns)
-    

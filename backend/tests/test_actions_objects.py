@@ -149,7 +149,9 @@ def test_bug_room_plants_one_mic_and_hears_the_room() -> None:
 
     world.actors[PLAYER].location = "loc:control"
     [talk] = run_proposal(ctx, proposal(HALE, "converse", target=REYES, choice="in_person"))
-    assert ("char:player", "audio") in {(perception.actor, perception.channel) for perception in talk.perceived_by}
+    assert ("char:player", "audio") in {
+        (perception.actor, perception.channel) for perception in talk.perceived_by
+    }
 
 
 def test_bug_room_needs_the_card() -> None:
@@ -205,4 +207,3 @@ def test_ability_uses_are_spent_by_the_action() -> None:
     run_to_completion(ctx, proposal(PLAYER, "bug_room"))
 
     assert ctx.state.world.actors[PLAYER].abilities[0].uses_left == 0
-        

@@ -67,4 +67,3 @@ class DebriefSection(BaseModel):
     title: str
     blocks: list[DebriefBlock]
     share: ShareCard | None = None
-    

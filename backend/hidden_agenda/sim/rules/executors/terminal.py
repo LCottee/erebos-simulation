@@ -22,7 +22,7 @@ from hidden_agenda.sim.models import (
     RunState,
     StateChange,
 )
-from hidden_agenda.sim.rules.common import Pending, fact_added, make_event, current_fact
+from hidden_agenda.sim.rules.common import Pending, current_fact, fact_added, make_event
 from hidden_agenda.sim.rules.executors.base import register_executor
 from hidden_agenda.sim.truth_source import TruthSource
 
@@ -58,7 +58,12 @@ def forge_log(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Ev
         t_to=forged_t,
     )
     forged = LogRecord(
-        id=pending.next("log"), t=forged_t, source="door", prop=prop, text_key=FORGED_TEXT_KEY, forged=True
+        id=pending.next("log"),
+        t=forged_t,
+        source="door",
+        prop=prop,
+        text_key=FORGED_TEXT_KEY,
+        forged=True,
     )
     changes: list[StateChange] = [LogAppended(record=forged)]
     if ctx.rolls.chance("contest", ctx.tuning.rolls.trace[FORGE_TRACE]):
@@ -156,4 +161,3 @@ def radio_contact(ctx: RuleContext, proposal: Proposal, pending: Pending) -> lis
         return [make_event(ctx, proposal, [], targets=[])]
     changes: list[StateChange] = [RadioUsed(script_id=script.id)]
     return [make_event(ctx, proposal, changes, targets=[], text=" ".join(script.lines))]
-            

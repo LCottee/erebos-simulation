@@ -81,4 +81,3 @@ async def llm_log(run_id: str, request: Request) -> list[CallRecord]:
     """Returns every prompt and response recorded by the gateway of this process."""
     session = manager_of(request).get(run_id)
     return session.gateway.cassette.records if session.gateway else []
-  

@@ -97,7 +97,13 @@ class StoryMetrics(BaseModel):
 
 
 DirectiveKind = Literal[
-    "fire_card", "lapse_card", "deal_opportunity", "prioritise", "hold_action", "utility_terms", "deal_situational_objective"
+    "fire_card",
+    "lapse_card",
+    "deal_opportunity",
+    "prioritise",
+    "hold_action",
+    "utility_terms",
+    "deal_situational_objective",
 ]
 
 
@@ -116,4 +122,3 @@ class Directive(BaseModel):
     until_t: int | None = None
     template_id: str | None = None
     reason: str
-        

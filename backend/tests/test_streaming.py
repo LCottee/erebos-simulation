@@ -60,4 +60,3 @@ def test_every_secret_keyword_fits_inside_the_holdback() -> None:
     assert patterns
     for pattern in patterns:
         assert len(INLINE_FLAGS.sub("", pattern)) <= hold, pattern
-    

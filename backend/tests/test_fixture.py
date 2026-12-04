@@ -21,4 +21,3 @@ def test_a_run_started_from_the_fixture_advances_the_clock() -> None:
     asyncio.run(advance(ctx, 30))
 
     assert ctx.state.world.t == start + 30
-    

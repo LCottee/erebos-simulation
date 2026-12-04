@@ -59,7 +59,8 @@ def test_the_sample_exposes_whoever_carries_it_loose() -> None:
     carrier = next(
         actor_id
         for actor_id in sorted(world.actors)
-        if world.actors[actor_id].exposure_level == 0 and world.actors[actor_id].controller != "human"
+        if world.actors[actor_id].exposure_level == 0
+        and world.actors[actor_id].controller != "human"
     )
     world.items["item:sample_erb7"].holder = carrier
     before = world.actors[carrier].traits
@@ -105,7 +106,11 @@ def test_the_sample_tells_nothing_in_another_module() -> None:
     """In a run without the sample module, carrying the sample produces no signs."""
     ctx = other_run("sample")
     world = ctx.state.world
-    carrier = next(actor_id for actor_id in sorted(world.actors) if world.actors[actor_id].controller != "human")
+    carrier = next(
+        actor_id
+        for actor_id in sorted(world.actors)
+        if world.actors[actor_id].controller != "human"
+    )
     world.items["item:sample_erb7"].holder = carrier
 
     step_tick(ctx)
@@ -211,7 +216,9 @@ def test_every_transmission_has_a_line_for_every_origin() -> None:
     schedule = content().anomalies["signal"].signal
 
     assert schedule is not None
-    assert all(set(transmission.lines) == set(Signal.origins) for transmission in schedule.transmissions)
+    assert all(
+        set(transmission.lines) == set(Signal.origins) for transmission in schedule.transmissions
+    )
 
 
 def test_an_exposed_actor_feels_the_pull_of_the_sample() -> None:
@@ -221,7 +228,9 @@ def test_an_exposed_actor_feels_the_pull_of_the_sample() -> None:
     ctx = module_run("sample")
     exposed = ctx.truth.anomaly.details["exposed"]  # type: ignore[union-attr]
     calm = next(
-        actor_id for actor_id in sorted(ctx.state.world.actors) if ctx.state.world.actors[actor_id].exposure_level == 0
+        actor_id
+        for actor_id in sorted(ctx.state.world.actors)
+        if ctx.state.world.actors[actor_id].exposure_level == 0
     )
 
     view = build_knowledge_view(ctx, exposed, CognitionState(), 0)
@@ -231,4 +240,3 @@ def test_an_exposed_actor_feels_the_pull_of_the_sample() -> None:
     assert "item:sample_erb7" in pull.entities
     assert view.intrusions == [ctx.content.anomalies["sample"].intrusion]
     assert build_knowledge_view(ctx, calm, CognitionState(), 0).intrusions == []
-        

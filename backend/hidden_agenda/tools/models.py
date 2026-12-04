@@ -32,4 +32,3 @@ class EvalReport(BaseModel):
     leak_free: bool
     fallback_rate: float
     p95_latency_ms: float
-

@@ -72,7 +72,9 @@ def relevance(option: ActionOption, view: KnowledgeView, tuning: UtilityTuning) 
 def honours_commitment(option: ActionOption, commitment: Commitment) -> bool:
     """Checks whether the option advances one of the commitment's conditions and involves an entity it names."""
     for leaf, _ in [leaf for term in commitment.terms for leaf in condition_leaves(term)]:
-        named = {value for value in leaf.model_dump().values() if isinstance(value, str) and ":" in value}
+        named = {
+            value for value in leaf.model_dump().values() if isinstance(value, str) and ":" in value
+        }
         if leaf.pred in option.advances and named & set(option.entities):
             return True
     return False
@@ -83,7 +85,9 @@ def owed_to(option: ActionOption, view: KnowledgeView) -> list[Commitment]:
     return [
         commitment
         for commitment in view.commitments
-        if commitment.debtor == view.actor and commitment.status == "open" and honours_commitment(option, commitment)
+        if commitment.debtor == view.actor
+        and commitment.status == "open"
+        and honours_commitment(option, commitment)
     ]
 
 
@@ -94,7 +98,10 @@ def is_ally(view: KnowledgeView, other: str, tuning: UtilityTuning) -> bool:
     for the other actor is at least `utility.ally_affinity`.
     """
     relationship = view.relationships.get(other)
-    allied = any(c.kind == ALLIANCE and c.status == "open" and other in {c.debtor, c.creditor} for c in view.commitments)
+    allied = any(
+        c.kind == ALLIANCE and c.status == "open" and other in {c.debtor, c.creditor}
+        for c in view.commitments
+    )
     return allied or (relationship is not None and relationship.affinity >= tuning.ally_affinity)
 
 
@@ -110,7 +117,11 @@ def compliance(option: ActionOption, view: KnowledgeView, tuning: UtilityTuning)
     for commitment in owed_to(option, view):
         relationship = view.relationships.get(commitment.creditor)
         fear = relationship.fear if relationship else 0.0
-        ally = tuning.ally_compliance * traits.loyalty if is_ally(view, commitment.creditor, tuning) else 0.0
+        ally = (
+            tuning.ally_compliance * traits.loyalty
+            if is_ally(view, commitment.creditor, tuning)
+            else 0.0
+        )
         pull = tuning.compliance * max(fear, view.obligations.get(commitment.creditor, 0.0)) + ally
         best = max(best, pull - tuning.vindictive_resist * traits.vindictiveness)
     return best
@@ -121,7 +132,9 @@ def witness_factor(view: KnowledgeView, notice_p: float) -> float:
     return 1.0 - (1.0 - notice_p) ** len(view.known.occupants)
 
 
-def term_applies(term: UtilityTerm, option: ActionOption, view: KnowledgeView, tags: list[str]) -> bool:
+def term_applies(
+    term: UtilityTerm, option: ActionOption, view: KnowledgeView, tags: list[str]
+) -> bool:
     """Checks whether a Storyteller utility bonus applies to this option (docs/06 §A5b).
 
     The Storyteller is the pacing system that nudges NPCs toward the player's part of the story.
@@ -135,7 +148,9 @@ def term_applies(term: UtilityTerm, option: ActionOption, view: KnowledgeView, t
             return option.targets_player
         case "visits_player":
             player_room = view.known.actor_locations.get(view.player_id)
-            return option.targets_player or (player_room is not None and option.params.location == player_room)
+            return option.targets_player or (
+                player_room is not None and option.params.location == player_room
+            )
         case "names_entity":
             return bool(set(option.entities) & set(term.entities))
     return option.def_id in view.act_target_defs
@@ -190,13 +205,16 @@ def score_options(
     scored = [
         ScoredOption(
             option=option,
-            utility=score_option(option, view, tags_by_def.get(option.def_id, []), tuning, notice_p),
-            pinned=bool(owed_to(option, view)) or any(completes(option, o, view.actor) for o in view.objectives),
+            utility=score_option(
+                option, view, tags_by_def.get(option.def_id, []), tuning, notice_p
+            ),
+            pinned=bool(owed_to(option, view))
+            or any(completes(option, o, view.actor) for o in view.objectives),
         )
         for option in view.options
     ]
     return sorted(scored, key=lambda s: -s.utility)
-    
+
 
 def shown_options(
     scored: list[ScoredOption], max_shown: int, permutation: list[int]

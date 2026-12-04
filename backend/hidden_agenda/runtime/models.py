@@ -98,4 +98,3 @@ class Trigger(BaseModel):
     text: str
     entities: list[str]
     about_self: bool
-            

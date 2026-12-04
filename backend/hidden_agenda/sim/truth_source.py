@@ -132,7 +132,10 @@ class TruthSource(BaseModel):
         A nomination not yet voted on is stamped with the current game time.
         """
         world = self.state.world
-        meetings = [*world.past_meetings, *([world.meeting] if world.meeting and world.meeting.phase != "ended" else [])]
+        meetings = [
+            *world.past_meetings,
+            *([world.meeting] if world.meeting and world.meeting.phase != "ended" else []),
+        ]
         acts: list[MeetingAct] = []
         for meeting in meetings:
             heard = [*meeting.passed, *([meeting.current] if meeting.current else [])]
@@ -140,17 +143,26 @@ class TruthSource(BaseModel):
                 act_t = nomination.voted_t if nomination.voted_t is not None else world.t
                 acts.append(
                     MeetingAct(
-                        actor=nomination.nominator, act="nominated", nominee=nomination.nominee,
-                        charge=nomination.charge, t=act_t,
+                        actor=nomination.nominator,
+                        act="nominated",
+                        nominee=nomination.nominee,
+                        charge=nomination.charge,
+                        t=act_t,
                     )
                 )
                 acts += [
                     MeetingAct(
-                        actor=voter, act="voted", nominee=nomination.nominee, charge=nomination.charge,
-                        vote_yes=vote_yes, t=act_t,
+                        actor=voter,
+                        act="voted",
+                        nominee=nomination.nominee,
+                        charge=nomination.charge,
+                        vote_yes=vote_yes,
+                        t=act_t,
                     )
-                    for vote_yes, voters in ((True, nomination.votes_yes), (False, nomination.votes_no))
+                    for vote_yes, voters in (
+                        (True, nomination.votes_yes),
+                        (False, nomination.votes_no),
+                    )
                     for voter in voters
                 ]
         return acts
-

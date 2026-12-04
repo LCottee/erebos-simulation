@@ -125,7 +125,8 @@ def disclosure_modes(
     return {
         secret.id: disclosure_mode(
             secret,
-            bool(topic & set(secret.entities)) or any(re.search(k, text) for k in keywords.get(secret.id, [])),
+            bool(topic & set(secret.entities))
+            or any(re.search(k, text) for k in keywords.get(secret.id, [])),
             relationship,
             honesty,
             tuning,
@@ -140,10 +141,14 @@ def guard_lines(talk: TalkInput, headers: dict[str, str]) -> list[str]:
     lines: list[str] = []
     for secret in view.secrets:
         mode = talk.modes.get(secret.id, "conceal")
-        cover = "; ".join(prop_text(view, prop) for prop in secret.cover) or "you were where you said"
+        cover = (
+            "; ".join(prop_text(view, prop) for prop in secret.cover) or "you were where you said"
+        )
         entity = name_of(view, secret.entities[0]) if secret.entities else "that"
         lines.append(
-            headers[f"guard_{mode}"].format_map({"text": secret.text, "cover": cover, "entity": entity})
+            headers[f"guard_{mode}"].format_map(
+                {"text": secret.text, "cover": cover, "entity": entity}
+            )
         )
     return lines or [headers["guard_conceal"]]
 
@@ -152,7 +157,11 @@ def patience_word(patience: float, headers: dict[str, str], tuning: TalkerTuning
     """Describes the NPC's remaining patience with a phrase from the prompt file (patient, short or leaving)."""
     if patience < tuning.leave_below:
         return headers["patience_leaving"]
-    return headers["patience_short"] if patience < tuning.patience_base else headers["patience_patient"]
+    return (
+        headers["patience_short"]
+        if patience < tuning.patience_base
+        else headers["patience_patient"]
+    )
 
 
 def talker_sections(
@@ -164,10 +173,14 @@ def talker_sections(
     the NPC is not revealing, so the plan cannot leak through the reply.
     """
     view = talk.view
-    hidden = {entity for s in view.secrets if talk.modes.get(s.id) != "reveal" for entity in s.entities}
+    hidden = {
+        entity for s in view.secrets if talk.modes.get(s.id) != "reveal" for entity in s.entities
+    }
     intention = view.intention
     shown_intention = (
-        intention.text if intention and not hidden & set(intention.targets) else headers["intention_hidden"]
+        intention.text
+        if intention and not hidden & set(intention.targets)
+        else headers["intention_hidden"]
     )
     relationship = view.relationships.get(view.player_id, Relationship())
     beliefs = sorted(view.known.beliefs, key=lambda b: -b.confidence)[: words.talker_beliefs]
@@ -177,17 +190,27 @@ def talker_sections(
         "intention": shown_intention if intention else "none",
         "player": f"trust {relationship.trust:.1f}, affinity {relationship.affinity:.1f}",
         "guard": "\n".join(guard_lines(talk, headers)),
-        "beliefs": "\n".join(f"- {belief_word(b.confidence, words)}: {prop_text(view, b.prop)}" for b in beliefs) or "-",
+        "beliefs": "\n".join(
+            f"- {belief_word(b.confidence, words)}: {prop_text(view, b.prop)}" for b in beliefs
+        )
+        or "-",
         "known": ", ".join(f"{k}={v}" for k, v in sorted(view.names.items())),
         "state": f"{clock(view.known.t)} in {name_of(view, view.known.me.location)}; "
         f"you are {patience_word(talk.patience, headers, talker)}.",
-        "transcript": "\n".join(f"{e.speaker}: {e.text}" for e in talk.transcript[-talker.transcript_turns :]) or "-",
+        "transcript": "\n".join(
+            f"{e.speaker}: {e.text}" for e in talk.transcript[-talker.transcript_turns :]
+        )
+        or "-",
         "player_says": talk.player_text,
     }
 
 
 def talker_messages(
-    template: PromptTemplate, talk: TalkInput, words: PromptTuning, talker: TalkerTuning, example: str
+    template: PromptTemplate,
+    talk: TalkInput,
+    words: PromptTuning,
+    talker: TalkerTuning,
+    example: str,
 ) -> list[ChatMessage]:
     """Builds the talker chat messages, with unchanging sections first and the player's line last.
 
@@ -203,7 +226,11 @@ def talker_messages(
     sections = talker_sections(talk, template.headers, words, talker)
     parts = [f"{template.headers[name]}\n{sections[name]}" for name in template.sections]
     task = template.task.format_map(
-        {"name": talk.persona.name, "voice_tags": ", ".join(talk.persona.voice_tags), "example": example}
+        {
+            "name": talk.persona.name,
+            "voice_tags": ", ".join(talk.persona.voice_tags),
+            "example": example,
+        }
     )
     return [
         ChatMessage(role="system", content=template.system.strip()),
@@ -244,7 +271,6 @@ def accepted_requests(turn: ConversationTurn, accept_words: list[str]) -> list[D
         if decision.kind in kinds and demand is not None:
             accepted.append(demand)
     return accepted
-    
 
 
 def check_talker_reply(
@@ -288,7 +314,8 @@ def check_talker_reply(
     npc_claims = [
         prop
         for decision in turn.decisions
-        if decision.kind in CLAIM_DECISIONS and (prop := known_proposition(decision.prop, known, predicates)) is not None
+        if decision.kind in CLAIM_DECISIONS
+        and (prop := known_proposition(decision.prop, known, predicates)) is not None
     ]
     return TalkOutcome(
         say=say,
@@ -300,4 +327,3 @@ def check_talker_reply(
         end=turn.end_conversation and talk.patience < leave_below,
         slipped=slipped,
     )
-        

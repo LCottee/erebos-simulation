@@ -32,9 +32,23 @@ def thread_run() -> tuple[RunContext, Thread]:
     """Starts a run with three added events (Hale moves to Lab B, searches, accuses Vahl) and their thread."""
     ctx = start_run(content(), 3, "Ash")
     ctx.events += [
-        Event(id=IDS[0], t=400, type="move", actor="char:hale", targets=["loc:lab_b"], location="loc:lab_b"),
+        Event(
+            id=IDS[0],
+            t=400,
+            type="move",
+            actor="char:hale",
+            targets=["loc:lab_b"],
+            location="loc:lab_b",
+        ),
         Event(id=IDS[1], t=410, type="search", actor="char:hale", targets=[], location="loc:lab_b"),
-        Event(id=IDS[2], t=420, type="accuse", actor="char:hale", targets=["char:vahl"], location="loc:lab_b"),
+        Event(
+            id=IDS[2],
+            t=420,
+            type="accuse",
+            actor="char:hale",
+            targets=["char:vahl"],
+            location="loc:lab_b",
+        ),
     ]
     return ctx, Thread(root=IDS[2], events=IDS, score=3.0, actors=["char:hale"])
 
@@ -62,13 +76,19 @@ def test_the_check_accepts_marked_prose_and_names_the_faults() -> None:
     assert prose_problem(good, IDS, ["Felix Brandt"], WORDS) is None
     assert prose_problem(report(ctx, cite="evt:000001", rounds=9), IDS, [], WORDS) is not None
     assert prose_problem(good + " Then nothing happened.", IDS, [], WORDS) is not None
-    assert prose_problem(good + " Felix Brandt saw it [evt:900001].", IDS, ["Felix Brandt"], WORDS) is not None
+    assert (
+        prose_problem(good + " Felix Brandt saw it [evt:900001].", IDS, ["Felix Brandt"], WORDS)
+        is not None
+    )
     assert prose_problem(report(ctx, rounds=2), IDS, [], WORDS) is not None
 
 
 def test_markers_are_stripped_for_display() -> None:
     """Event markers and the spaces before them are removed for display."""
-    assert strip_markers("Hale went in [evt:900001]. Vahl left [evt:900002] [evt:900003].") == "Hale went in. Vahl left."
+    assert (
+        strip_markers("Hale went in [evt:900001]. Vahl left [evt:900002] [evt:900003].")
+        == "Hale went in. Vahl left."
+    )
 
 
 def test_outsiders_include_surnames_but_not_the_threads_own_words() -> None:
@@ -115,7 +135,13 @@ def test_the_session_lists_threads_as_pending_until_the_prose_is_written() -> No
     """The threads section is pending while prose is written, then a section-ready message is sent."""
     bundle = content()
     mock = MockProvider(responders={"ThreadProse": lambda request: "not json"})
-    session = RunSession("run:test", 3, "Ash", ProtocolSettings(), Gateway(mock, Cassette(), "mock", bundle.llm.repair_message, 2))
+    session = RunSession(
+        "run:test",
+        3,
+        "Ash",
+        ProtocolSettings(),
+        Gateway(mock, Cassette(), "mock", bundle.llm.repair_message, 2),
+    )
     asyncio.run(session.generate(bundle, None))
     session.run_context().runtime.ended = True
 
@@ -129,5 +155,6 @@ def test_the_session_lists_threads_as_pending_until_the_prose_is_written() -> No
     before, after = asyncio.run(run_debrief())
 
     assert before == {"threads"} and after == set()
-    assert [e.payload for e in session.buffer if e.type == "debrief.section_ready"] == [DebriefSectionReadyPayload(section_id="threads")]
-    
+    assert [e.payload for e in session.buffer if e.type == "debrief.section_ready"] == [
+        DebriefSectionReadyPayload(section_id="threads")
+    ]

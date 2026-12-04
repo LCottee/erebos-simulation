@@ -64,7 +64,11 @@ def release(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Even
     """Frees a restrained or detained target."""
     del pending
     target = proposal.params.target or ""
-    return [make_event(ctx, proposal, [ActorStatusChanged(actor=target, status="free")], targets=[target])]
+    return [
+        make_event(
+            ctx, proposal, [ActorStatusChanged(actor=target, status="free")], targets=[target]
+        )
+    ]
 
 
 @register_executor("incapacitate")
@@ -99,7 +103,9 @@ def incapacitate(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list
     else:
         changes.append(ActorStatusChanged(actor=target.id, status="incapacitated", until_t=until))
     if weapon_kind == SEDATIVE:
-        changes.append(ActorImpaired(actor=target.id, until_t=until + tuning.rules.sedative_impaired_min))
+        changes.append(
+            ActorImpaired(actor=target.id, until_t=until + tuning.rules.sedative_impaired_min)
+        )
     return [make_event(ctx, proposal, changes, targets=[target.id, item_id])]
 
 
@@ -127,7 +133,11 @@ def kill(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Event]:
     """Kills the target. The body stays where it fell."""
     del pending
     target = proposal.params.target or ""
-    return [make_event(ctx, proposal, [ActorStatusChanged(actor=target, status="dead")], targets=[target])]
+    return [
+        make_event(
+            ctx, proposal, [ActorStatusChanged(actor=target, status="dead")], targets=[target]
+        )
+    ]
 
 
 def help_responders(ctx: RuleContext, reaction: PendingReaction) -> list[str]:
@@ -140,7 +150,9 @@ def help_responders(ctx: RuleContext, reaction: PendingReaction) -> list[str]:
     world, rules = ctx.world, ctx.tuning.rules
     player = human_id(world) or ""
     attack_room = world.locations[reaction.location]
-    nearby_rooms = {attack_room.id} | (set(attack_room.adjacent) if rules.help_radius_hops >= 1 else set())
+    nearby_rooms = {attack_room.id} | (
+        set(attack_room.adjacent) if rules.help_radius_hops >= 1 else set()
+    )
     hostile = {
         cooldown.attacker
         for cooldown in world.attack_cooldowns
@@ -149,10 +161,18 @@ def help_responders(ctx: RuleContext, reaction: PendingReaction) -> list[str]:
     hostile |= {pending_reaction.attacker for pending_reaction in world.pending_reactions}
     responders: list[str] = []
     for actor in sorted(world.actors.values(), key=lambda a: a.id):
-        if actor.id == player or actor.id in hostile or actor.status != "free" or actor.location not in nearby_rooms:
+        if (
+            actor.id == player
+            or actor.id in hostile
+            or actor.status != "free"
+            or actor.location not in nearby_rooms
+        ):
             continue
         affinity = ctx.minds.relationships.get(actor.id, {}).get(player, Relationship()).affinity
-        if affinity >= rules.help_min_affinity and actor.traits.empathy + affinity >= rules.help_min_will:
+        if (
+            affinity >= rules.help_min_affinity
+            and actor.traits.empathy + affinity >= rules.help_min_will
+        ):
             responders.append(actor.id)
     return responders
 
@@ -178,11 +198,15 @@ def react(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Event]
             guarded = guard_of(world, player.id) == attacker.id
             door = door_between(world, reaction.location, proposal.params.location or "")
             open_way = door is None or door_passable(world, door, player.id)
-            if open_way and ctx.rolls.chance("contest", rolls.flee_base - (rolls.flee_guarded_penalty if guarded else 0)):
+            if open_way and ctx.rolls.chance(
+                "contest", rolls.flee_base - (rolls.flee_guarded_penalty if guarded else 0)
+            ):
                 changes.append(ActorMoved(actor=player.id, location=proposal.params.location or ""))
                 outcome = "success"
         case "resist":
-            attack_score = attacker.skills.combat + means_bonus(ctx, reaction.attack_proposal.params.item)
+            attack_score = attacker.skills.combat + means_bonus(
+                ctx, reaction.attack_proposal.params.item
+            )
             if contest(ctx, player.skills.combat + rolls.resist_bonus, attack_score):
                 outcome = "success"
         case "call_for_help":
@@ -259,4 +283,3 @@ def reaction_odds(ctx: RuleContext, reaction: PendingReaction) -> dict[str, floa
         "call_for_help": 1.0 if help_responders(ctx, reaction) else 0.0,
         "plead": plea_disposition(ctx, reaction),
     }
-    

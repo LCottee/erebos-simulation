@@ -7,7 +7,7 @@ there".
 
 import pytest
 
-from hidden_agenda.core.models import Proposition
+from hidden_agenda.core.models import ActionParams, Proposition
 from hidden_agenda.epistemics.beliefs import Hearing, posterior
 from hidden_agenda.epistemics.inference import run_inference
 from hidden_agenda.epistemics.models import (
@@ -29,7 +29,6 @@ from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.runtime.turn import step_tick
 from hidden_agenda.runtime.views import build_known_world
 from hidden_agenda.sim.apply import apply_change
-from hidden_agenda.core.models import ActionParams
 from tests.builders import INCIDENT, WorldBuilder, content
 
 TOOK = Proposition(subject="char:hale", predicate="took", object="item:sample_erb7")
@@ -187,7 +186,8 @@ def test_door_log_presence_needs_a_known_keycard_owner() -> None:
     apply_change(
         ctx.state,
         KnowledgeAdded(
-            actor="char:quinlan", entry=KnowledgeEntry(fact_id="fact:901", channel="sight", t=now - 5)
+            actor="char:quinlan",
+            entry=KnowledgeEntry(fact_id="fact:901", channel="sight", t=now - 5),
         ),
     )
     concluded = infer()
@@ -198,4 +198,3 @@ def test_door_log_presence_needs_a_known_keycard_owner() -> None:
         )
         in concluded
     )
-    

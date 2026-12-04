@@ -11,7 +11,6 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from hidden_agenda.api.dto import player
-
 from hidden_agenda.epistemics.models import FactAdded
 from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.runtime.turn import step_tick
@@ -50,7 +49,9 @@ def test_5_every_fact_comes_from_the_scenario_or_an_executed_event() -> None:
             continue
         event = by_id[fact.created_by]
         assert event.type not in MINDS_STEP_TYPES
-        assert any(isinstance(change, FactAdded) and change.fact.id == fact.id for change in event.changes)
+        assert any(
+            isinstance(change, FactAdded) and change.fact.id == fact.id for change in event.changes
+        )
 
 
 def test_6_every_event_after_the_first_names_earlier_causes() -> None:
@@ -85,7 +86,11 @@ def test_8_player_commands_take_the_same_path_as_npcs() -> None:
 def property_names(schema: object) -> set[str]:
     """Collects every property name declared anywhere in a JSON schema, including nested definitions."""
     if isinstance(schema, dict):
-        own = set(schema.get("properties", {})) if isinstance(schema.get("properties"), dict) else set()
+        own = (
+            set(schema.get("properties", {}))
+            if isinstance(schema.get("properties"), dict)
+            else set()
+        )
         return own.union(*(property_names(value) for value in schema.values()))
     if isinstance(schema, list):
         return set().union(*(property_names(item) for item in schema))
@@ -97,10 +102,11 @@ def test_3_player_models_have_no_truth_fields() -> None:
     models = [
         value
         for value in vars(player).values()
-        if isinstance(value, type) and issubclass(value, BaseModel) and value.__module__ == player.__name__
+        if isinstance(value, type)
+        and issubclass(value, BaseModel)
+        and value.__module__ == player.__name__
     ]
     names = set().union(*(property_names(model.model_json_schema()) for model in models))
 
     leaks = sorted(name for name in names for word in FORBIDDEN_WIRE_WORDS if word in name)
     assert leaks == []
-    

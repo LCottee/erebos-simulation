@@ -7,7 +7,7 @@ directives, and the runtime applies them.
 
 from hidden_agenda.agents.routine import clock_minutes
 from hidden_agenda.content_schemas.models import DeckCard, DeckTrigger, Tuning
-from hidden_agenda.director.models import DirectorInputs, Directive, StoryMetrics
+from hidden_agenda.director.models import Directive, DirectorInputs, StoryMetrics
 
 
 def lead_minutes(value: int | str, tuning: Tuning) -> int:
@@ -38,7 +38,10 @@ def trigger_holds(trigger: DeckTrigger, metrics: StoryMetrics) -> bool:
     return (
         (trigger.min_quiet_minutes is None or metrics.stagnation >= trigger.min_quiet_minutes)
         and (trigger.tension_below is None or metrics.tension < trigger.tension_below)
-        and (trigger.player_stagnation_min is None or metrics.player_stagnation >= trigger.player_stagnation_min)
+        and (
+            trigger.player_stagnation_min is None
+            or metrics.player_stagnation >= trigger.player_stagnation_min
+        )
     )
 
 
@@ -69,12 +72,18 @@ def card_directive(
         due = next_t >= inputs.deck.fire_at.get(card.id, start)
         if due and not postponed:
             return Directive(kind="fire_card", card_id=card.id, reason="its time came")
-    elif not postponed and (closing or (trigger_holds(card.trigger, metrics) and card.id in inputs.eligible_cards)):
+    elif not postponed and (
+        closing or (trigger_holds(card.trigger, metrics) and card.id in inputs.eligible_cards)
+    ):
         return Directive(
-            kind="fire_card", card_id=card.id, reason="its trigger held" if not closing else "window closing"
+            kind="fire_card",
+            card_id=card.id,
+            reason="its trigger held" if not closing else "window closing",
         )
     return (
-        Directive(kind="lapse_card", card_id=card.id, reason="postponed past its window") if closing and postponed else None
+        Directive(kind="lapse_card", card_id=card.id, reason="postponed past its window")
+        if closing and postponed
+        else None
     )
 
 
@@ -94,4 +103,3 @@ def choose_cards(
         if card_id not in settled and card_id in cards and cards[card_id].audience != "player"
     ]
     return [d for d in directives if d is not None]
-        

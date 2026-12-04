@@ -21,4 +21,3 @@ class ErrorBody(BaseModel):
     """The body of every error response."""
 
     error: ErrorDetail
-    

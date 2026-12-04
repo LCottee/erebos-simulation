@@ -52,7 +52,8 @@ def speaker_believes(ctx: RuleContext, speaker: str, prop: Proposition) -> bool:
     """
     minds = ctx.minds
     knows = any(
-        props_match(minds.facts[entry.fact_id].prop, prop) for entry in minds.knowledge.get(speaker, [])
+        props_match(minds.facts[entry.fact_id].prop, prop)
+        for entry in minds.knowledge.get(speaker, [])
     )
     believes = any(
         belief.confidence >= BELIEVES_AT and props_match(minds.claims[claim_id].prop, prop)
@@ -65,7 +66,9 @@ def assertion_changes(
     ctx: RuleContext, proposal: Proposal, listeners: list[str], pending: Pending
 ) -> list[StateChange]:
     """Returns the claim, assertion and told-ledger changes for every claim the proposal's actor states."""
-    return spoken_claim_changes(ctx, proposal.actor, proposal.params.claims, listeners, proposal.params.text, pending)
+    return spoken_claim_changes(
+        ctx, proposal.actor, proposal.params.claims, listeners, proposal.params.text, pending
+    )
 
 
 def spoken_claim_changes(
@@ -86,12 +89,22 @@ def spoken_claim_changes(
     """
     changes: list[StateChange] = []
     for prop in props:
-        claim = next((existing for existing in ctx.minds.claims.values() if existing.prop == prop), None)
+        claim = next(
+            (existing for existing in ctx.minds.claims.values() if existing.prop == prop), None
+        )
         claim = claim or next(
-            (change.claim for change in changes if isinstance(change, ClaimAdded) and change.claim.prop == prop), None
+            (
+                change.claim
+                for change in changes
+                if isinstance(change, ClaimAdded) and change.claim.prop == prop
+            ),
+            None,
         )
         if claim is None:
-            fact = next((known.id for known in ctx.minds.facts.values() if props_match(known.prop, prop)), None)
+            fact = next(
+                (known.id for known in ctx.minds.facts.values() if props_match(known.prop, prop)),
+                None,
+            )
             claim = Claim(id=pending.next("claim"), prop=prop, origin=speaker, matches_fact=fact)
             changes.append(ClaimAdded(claim=claim))
         sincere = speaker_believes(ctx, speaker, prop)
@@ -113,7 +126,9 @@ def spoken_claim_changes(
     return changes
 
 
-def tell_roll(ctx: RuleContext, speaker: str, listeners: list[str], claim_id: str, sincere: bool) -> bool:
+def tell_roll(
+    ctx: RuleContext, speaker: str, listeners: list[str], claim_id: str, sincere: bool
+) -> bool:
     """Rolls whether the player, listening in the same room, notices a tell (a sign of lying) on this line.
 
     Storyteller rule S5 (docs/06, docs/04 §16): NPC lies can show a tell, a lie repeated to the
@@ -122,11 +137,18 @@ def tell_roll(ctx: RuleContext, speaker: str, listeners: list[str], claim_id: st
     """
     world = ctx.world
     player = human_id(world)
-    if player not in listeners or speaker == player or world.actors[player].location != world.actors[speaker].location:
+    if (
+        player not in listeners
+        or speaker == player
+        or world.actors[player].location != world.actors[speaker].location
+    ):
         return False
     rolls = ctx.tuning.rolls
     if sincere:
-        return ctx.rolls.chance("director", rolls.false_tell_base + rolls.false_tell_per_stress * world.actors[speaker].stress)
+        return ctx.rolls.chance(
+            "director",
+            rolls.false_tell_base + rolls.false_tell_per_stress * world.actors[speaker].stress,
+        )
     earlier_lies = sum(
         1 for assertion in ctx.minds.assertions
         if assertion.speaker == speaker and assertion.claim_id == claim_id
@@ -152,33 +174,49 @@ def exchange_changes(
     for line in plan.lines:
         if line.prop is None or line.act not in CLAIM_LINES:
             continue
-        changes += spoken_claim_changes(ctx, line.speaker, [line.prop], [listener_of[line.speaker]], None, pending)
+        changes += spoken_claim_changes(
+            ctx, line.speaker, [line.prop], [listener_of[line.speaker]], None, pending
+        )
         if line.act == "answer" and not speaker_believes(ctx, line.speaker, line.prop):
             decisions.append(TurnDecision(kind="lie", prop=ref_of(line.prop)))
-    demands_by_act = {line.act: line.demand for line in plan.lines if line.speaker == proposal.actor and line.demand}
+    demands_by_act = {
+        line.act: line.demand
+        for line in plan.lines
+        if line.speaker == proposal.actor and line.demand
+    }
     if not demands_by_act:
         return changes, decisions
     accepted = any(line.act == "accept" for line in plan.lines)
     decisions.append(TurnDecision(kind="accept_request" if accepted else "refuse_request"))
     request, offer = demands_by_act.get("request"), demands_by_act.get("offer")
-    kind: CommitmentKind = "threat" if "threaten" in demands_by_act else "deal" if offer else "demand"
+    kind: CommitmentKind = (
+        "threat" if "threaten" in demands_by_act else "deal" if offer else "demand"
+    )
     if accepted and request is not None and demand_fits(ctx.world, request, target):
         request_params = proposal.params.model_copy(update={"demand": request})
         changes.append(
             CommitmentChanged(
-                commitment=demand_commitment(ctx, proposal.model_copy(update={"params": request_params}), kind, pending)
+                commitment=demand_commitment(
+                    ctx, proposal.model_copy(update={"params": request_params}), kind, pending
+                )
             )
         )
     if accepted and offer is not None and demand_fits(ctx.world, offer, proposal.actor):
-        offer_params = proposal.params.model_copy(update={"demand": offer, "target": proposal.actor})
+        offer_params = proposal.params.model_copy(
+            update={"demand": offer, "target": proposal.actor}
+        )
         offer_proposal = proposal.model_copy(update={"actor": target, "params": offer_params})
-        changes.append(CommitmentChanged(commitment=demand_commitment(ctx, offer_proposal, "deal", pending)))
+        changes.append(
+            CommitmentChanged(commitment=demand_commitment(ctx, offer_proposal, "deal", pending))
+        )
     return changes, decisions
 
 
 def ref_of(prop: Proposition) -> PropositionRef:
     """Converts a proposition to the form LLM output uses (no times), for storing in a decision record."""
-    return PropositionRef(subject=prop.subject, predicate=prop.predicate, object=prop.object, negated=prop.negated)
+    return PropositionRef(
+        subject=prop.subject, predicate=prop.predicate, object=prop.object, negated=prop.negated
+    )
 
 
 @register_executor("converse")
@@ -203,7 +241,8 @@ def converse(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Eve
         talker = ctx.tuning.talker
         relationship = ctx.minds.relationships.get(partner, {}).get(human or "", Relationship())
         patience = min(
-            1.0, max(0.0, talker.patience_base + talker.patience_per_affinity * relationship.affinity)
+            1.0,
+            max(0.0, talker.patience_base + talker.patience_per_affinity * relationship.affinity),
         )
         conversation = OpenConversation(
             id=pending.next("conv"),
@@ -222,8 +261,12 @@ def converse(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Eve
             t_start=world.t,
             duration_min=ctx.tuning.rules.conversation_exchange_min,
             goals=plan.goals if plan else {},
-            assertion_ids=[change.assertion.id for change in changes if isinstance(change, AssertionAdded)],
-            commitment_ids=[change.commitment.id for change in changes if isinstance(change, CommitmentChanged)],
+            assertion_ids=[
+                change.assertion.id for change in changes if isinstance(change, AssertionAdded)
+            ],
+            commitment_ids=[
+                change.commitment.id for change in changes if isinstance(change, CommitmentChanged)
+            ],
             lines=plan.lines if plan else [],
             decisions=decisions,
         )
@@ -248,9 +291,14 @@ def say(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Event]:
     demand = proposal.params.demand
     if demand is not None and proposal.actor != human:
         player_request = proposal.model_copy(
-            update={"actor": human, "params": proposal.params.model_copy(update={"target": proposal.actor})}
+            update={
+                "actor": human,
+                "params": proposal.params.model_copy(update={"target": proposal.actor}),
+            }
         )
-        changes.append(CommitmentChanged(commitment=demand_commitment(ctx, player_request, "demand", pending)))
+        changes.append(
+            CommitmentChanged(commitment=demand_commitment(ctx, player_request, "demand", pending))
+        )
     text = proposal.params.text or ""
     line = TranscriptLine(t=ctx.world.t, speaker=proposal.actor, text=text)
     patience, topics = conversation.patience, conversation.topics_asked
@@ -258,10 +306,16 @@ def say(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Event]:
         talker = ctx.tuning.talker
         topic = topic_key(entity_names(ctx.world), text)
         times_pressed = topics.get(topic, 0) if topic else 0
-        patience = max(0.0, patience - talker.patience_per_exchange - talker.patience_repeat * times_pressed)
+        patience = max(
+            0.0, patience - talker.patience_per_exchange - talker.patience_repeat * times_pressed
+        )
         topics = {**topics, topic: times_pressed + 1} if topic else topics
     updated = conversation.model_copy(
-        update={"transcript": [*conversation.transcript, line], "patience": patience, "topics_asked": topics}
+        update={
+            "transcript": [*conversation.transcript, line],
+            "patience": patience,
+            "topics_asked": topics,
+        }
     )
     changes.append(ConversationChanged(conversation=updated))
     return [make_event(ctx, proposal, changes, targets=[listener], text=proposal.params.text)]
@@ -281,4 +335,3 @@ def end_conversation(ctx: RuleContext, proposal: Proposal, pending: Pending) -> 
     if conversation is not None and proposal.actor == partner and conversation.patience <= 0:
         changes.append(AvoidSet(actor=partner, until_t=ctx.world.t + ctx.tuning.talker.avoid_min))
     return [make_event(ctx, proposal, changes, targets=[partner])]
-            

@@ -14,7 +14,9 @@ NO_LOCATION = None
 
 def inventory(world: World, actor_id: str) -> list[ItemId]:
     """Returns the ids of the non-destroyed items the actor carries, sorted by id."""
-    return sorted(item.id for item in world.items.values() if item.holder == actor_id and not item.destroyed)
+    return sorted(
+        item.id for item in world.items.values() if item.holder == actor_id and not item.destroyed
+    )
 
 
 def item_location(world: World, item_id: str) -> LocationId | None:
@@ -166,7 +168,9 @@ def route_next(world: World, actor_id: str, goal: str) -> LocationId | None:
         for here in frontier:
             for there in sorted(world.locations[here].adjacent):
                 door = door_between(world, here, there)
-                if there in first_step_toward or (door is not None and not door_passable(world, door, actor_id)):
+                if there in first_step_toward or (
+                    door is not None and not door_passable(world, door, actor_id)
+                ):
                     continue
                 first_step_toward[there] = there if here == start else first_step_toward[here]
                 next_frontier.append(there)
@@ -217,4 +221,3 @@ def entity_names(world: World) -> dict[str, str]:
         | {loc.id: loc.name for loc in world.locations.values()}
         | {i.id: i.name for i in world.items.values()}
     )
-    

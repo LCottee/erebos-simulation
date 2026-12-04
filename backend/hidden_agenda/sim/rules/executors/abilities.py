@@ -15,7 +15,14 @@ from hidden_agenda.sim.models import (
     StateChange,
 )
 from hidden_agenda.sim.rules.checks import ability_state
-from hidden_agenda.sim.rules.common import Pending, fact_added, false_reading, is_impaired, make_event, current_fact
+from hidden_agenda.sim.rules.common import (
+    Pending,
+    current_fact,
+    fact_added,
+    false_reading,
+    is_impaired,
+    make_event,
+)
 from hidden_agenda.sim.rules.executors.base import register_executor
 
 SENSE_ABILITY = "sense_sample"
@@ -38,7 +45,9 @@ def private_fact(
         unreliable: True when the actor was impaired, so the reading is flagged as untrustworthy.
     """
     fact = fact_added(current_fact(ctx, predicate, subject, object_value), pending)
-    entry = KnowledgeEntry(fact_id=fact.fact.id, channel="sight", t=ctx.world.t, unreliable=unreliable)
+    entry = KnowledgeEntry(
+        fact_id=fact.fact.id, channel="sight", t=ctx.world.t, unreliable=unreliable
+    )
     return [fact, KnowledgeAdded(actor=actor_id, entry=entry)]
 
 
@@ -80,7 +89,9 @@ def medical_scan(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list
     unreliable = is_impaired(world, proposal.actor)
     changes: list[StateChange] = []
     for reading in readings or ["normal"]:
-        changes += private_fact(ctx, proposal.actor, "scan_shows", target.id, reading, pending, unreliable)
+        changes += private_fact(
+            ctx, proposal.actor, "scan_shows", target.id, reading, pending, unreliable
+        )
     return [make_event(ctx, proposal, changes, targets=[target.id])]
 
 
@@ -100,7 +111,12 @@ def sense_sample(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list
     state = ability_state(ctx, proposal.actor, SENSE_ABILITY)
     ready = world.t + ctx.tuning.anomaly.sense_sample_cooldown_min
     changes.append(
-        AbilityStateSet(actor=proposal.actor, ability_id=SENSE_ABILITY, uses_left=state.uses_left if state else None, ready_t=ready)
+        AbilityStateSet(
+            actor=proposal.actor,
+            ability_id=SENSE_ABILITY,
+            uses_left=state.uses_left if state else None,
+            ready_t=ready,
+        )
     )
     return [make_event(ctx, proposal, changes, targets=[])]
 
@@ -113,6 +129,7 @@ def invoke_hq(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Ev
     """
     del pending
     expires = ctx.world.t + ctx.tuning.rules.backing_expires_min
-    command = ctx.world.command.model_copy(update={"backed_successor": proposal.actor, "backing_expires_t": expires})
+    command = ctx.world.command.model_copy(
+        update={"backed_successor": proposal.actor, "backing_expires_t": expires}
+    )
     return [make_event(ctx, proposal, [CommandChanged(command=command)], targets=[])]
-    

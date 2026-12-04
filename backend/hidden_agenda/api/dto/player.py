@@ -15,7 +15,9 @@ from hidden_agenda.api.dto.shared import Affordance, ChargeLiteral
 from hidden_agenda.api.dto.system import LlamaStatus
 from hidden_agenda.core.models import EndReason
 
-PlayerMode = Literal["generating", "free", "resolving", "in_conversation", "in_meeting", "reacting", "ended"]
+PlayerMode = Literal[
+    "generating", "free", "resolving", "in_conversation", "in_meeting", "reacting", "ended"
+]
 LogSource = Literal["door", "camera", "terminal", "radio", "alarm", "environment", "timelapse"]
 
 
@@ -434,7 +436,17 @@ class FeedCue(BaseModel):
     actor_id: str
     spot: str | None
     anim: Literal[
-        "idle", "walk", "talk", "gesture", "sit", "work", "search", "carry", "struggle", "lie_down", "die"
+        "idle",
+        "walk",
+        "talk",
+        "gesture",
+        "sit",
+        "work",
+        "search",
+        "carry",
+        "struggle",
+        "lie_down",
+        "die",
     ]
     carry_desc: str | None = None
 
@@ -547,18 +559,57 @@ class SystemStatusPayload(BaseModel):
 
 
 EnvelopeType = Literal[
-    "run.progress", "run.ready", "run.failed", "view.delta", "action.accepted", "timelapse.line",
-    "feed.cue", "action.completed", "action.interrupted", "dialogue.token", "dialogue.line",
-    "dialogue.emotion", "meeting.turn", "meeting.nomination", "meeting.vote", "meeting.resolution",
-    "reaction.prompt", "radio.reply", "overheard.line", "alert", "run.ended", "debrief.section_ready",
-    "system.ping", "system.status", "system.resync",
+    "run.progress",
+    "run.ready",
+    "run.failed",
+    "view.delta",
+    "action.accepted",
+    "timelapse.line",
+    "feed.cue",
+    "action.completed",
+    "action.interrupted",
+    "dialogue.token",
+    "dialogue.line",
+    "dialogue.emotion",
+    "meeting.turn",
+    "meeting.nomination",
+    "meeting.vote",
+    "meeting.resolution",
+    "reaction.prompt",
+    "radio.reply",
+    "overheard.line",
+    "alert",
+    "run.ended",
+    "debrief.section_ready",
+    "system.ping",
+    "system.status",
+    "system.resync",
 ]
 EnvelopePayload = (
-    RunProgressPayload | RunReadyPayload | MessagePayload | ViewDelta | ActionAcceptedPayload | LogLine
-    | FeedCue | ActionCompletedPayload | ActionInterruptedPayload | DialogueTokenPayload | DialogueLine
-    | DialogueEmotionPayload | MeetingTurnPayload | Nomination | MeetingVotePayload | MeetingResolutionPayload
-    | ReactionSlice | RadioLine | OverheardLine | Alert | RunEndedPayload | DebriefSectionReadyPayload
-    | PingPayload | SystemStatusPayload
+    RunProgressPayload
+    | RunReadyPayload
+    | MessagePayload
+    | ViewDelta
+    | ActionAcceptedPayload
+    | LogLine
+    | FeedCue
+    | ActionCompletedPayload
+    | ActionInterruptedPayload
+    | DialogueTokenPayload
+    | DialogueLine
+    | DialogueEmotionPayload
+    | MeetingTurnPayload
+    | Nomination
+    | MeetingVotePayload
+    | MeetingResolutionPayload
+    | ReactionSlice
+    | RadioLine
+    | OverheardLine
+    | Alert
+    | RunEndedPayload
+    | DebriefSectionReadyPayload
+    | PingPayload
+    | SystemStatusPayload
 )
 
 
@@ -583,4 +634,3 @@ class ViewSince(BaseModel):
     gap: bool
     envelopes: list[Envelope] = []
     view: PlayerView | None = None
-    

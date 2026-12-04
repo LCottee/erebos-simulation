@@ -53,4 +53,3 @@ LLM_CALLS = Table(
     Column("t", Integer, nullable=False),
     Column("body", Text, nullable=False),
 )
-        

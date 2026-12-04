@@ -46,7 +46,13 @@ class Answer(BaseModel):
 def request(priority: int = P1_BLOCKING, text: str = "hello") -> object:
     """Builds a talker request for an `Answer` with the given priority and user text."""
     return build_request(
-        "talker", SAMPLING, priority, "char:hale", 400, [ChatMessage(role="user", content=text)], Answer
+        "talker",
+        SAMPLING,
+        priority,
+        "char:hale",
+        400,
+        [ChatMessage(role="user", content=text)],
+        Answer,
     )
 
 
@@ -84,7 +90,9 @@ def test_a_conversation_call_is_not_stuck_behind_a_slow_speculative_call() -> No
 
 def test_a_waiting_blocking_call_is_served_before_a_waiting_speculative_call() -> None:
     """When a slot frees up, a waiting blocking call goes ahead of a speculative call that queued earlier."""
-    mock = MockProvider({"Answer": ["SLEEP:0.05", valid_answer("first"), valid_answer("p1"), valid_answer("p2")]})
+    mock = MockProvider(
+        {"Answer": ["SLEEP:0.05", valid_answer("first"), valid_answer("p1"), valid_answer("p2")]}
+    )
     llm_gateway = gateway(mock)
 
     async def scenario() -> list[str]:
@@ -201,7 +209,9 @@ def test_openai_provider_sends_schema_and_key_only_in_header() -> None:
 
     async def scenario() -> str:
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            provider = OpenAICompatibleProvider("https://api.example/v1", "m", lambda: "sk-x", client)
+            provider = OpenAICompatibleProvider(
+                "https://api.example/v1", "m", lambda: "sk-x", client
+            )
             reply = await provider.complete(request(), None)  # type: ignore[arg-type]
             return reply.text
 
@@ -288,4 +298,3 @@ def test_model_check_rejects_a_changed_file(tmp_path: Path) -> None:
     assert check_models(tmp_path, manifest)[0].matches
     (tmp_path / "a.gguf").write_bytes(b"other bytes")
     assert not check_models(tmp_path, manifest)[0].matches
-    

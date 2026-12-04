@@ -141,7 +141,9 @@ def make_event(
     )
 
 
-def current_fact(ctx: RuleContext, predicate: str, subject: str, object_value: str | None = None) -> Proposition:
+def current_fact(
+    ctx: RuleContext, predicate: str, subject: str, object_value: str | None = None
+) -> Proposition:
     """Returns a proposition such as `is_in(item:wrench, loc:lab_b)` that holds for the current tick only."""
     now = ctx.world.t
     return Proposition(
@@ -156,4 +158,3 @@ def current_fact(ctx: RuleContext, predicate: str, subject: str, object_value: s
 def fact_added(prop: Proposition, pending: Pending) -> FactAdded:
     """Returns the state change that records a proposition as a new world fact created by the event being built."""
     return FactAdded(fact=Fact(id=pending.next("fact"), prop=prop, created_by=PENDING_EVENT))
-    

@@ -42,8 +42,8 @@ from hidden_agenda.core.models import (
     ObjectiveState,
     PendingReaction,
     Proposal,
-    ProseLine,
     Proposition,
+    ProseLine,
     Skills,
     StationFlagName,
     SuspicionLevel,
@@ -471,6 +471,23 @@ class Meeting(BaseModel):
     resolution: str | None = None
 
 
+class RadioEntry(BaseModel):
+    """One radio transmission from outside the station."""
+
+    t: int
+    party: Literal["hq", "aircraft"]
+    text: str
+
+
+class SignalEntry(BaseModel):
+    """One outside signal transmission and who could hear it."""
+
+    t: int
+    text: str
+    frequency_label: str
+    heard_by: list[ActorId]
+
+
 class World(BaseModel):
     """The whole true state of the station: people, places, items, logs, command and the run's schedule.
 
@@ -626,7 +643,6 @@ class AbilityGranted(BaseModel):
     actor: ActorId
     ability: AbilityState
 
-    
 
 class AbilityStateSet(BaseModel):
     """Sets an ability's remaining uses and the time its cooldown ends."""
@@ -927,28 +943,11 @@ class AvoidSet(BaseModel):
     until_t: int
 
 
-class RadioEntry(BaseModel):
-    """One radio transmission from outside the station, from headquarters or the relief aircraft."""
-
-    t: int
-    party: Literal["hq", "aircraft"]
-    text: str
-
-
 class RadioReceived(BaseModel):
     """Adds a received transmission to the radio log."""
 
     kind: Literal["radio_received"] = "radio_received"
     entry: RadioEntry
-
-
-class SignalEntry(BaseModel):
-    """One transmission of the mysterious outside signal (the signal anomaly), and who could hear it (docs/05 §6.3)."""
-
-    t: int
-    text: str
-    frequency_label: str
-    heard_by: list[ActorId]
 
 
 class SignalReceived(BaseModel):
@@ -986,7 +985,7 @@ class ClockSet(BaseModel):
     kind: Literal["clock_set"] = "clock_set"
     t: int
     deadline_t: int
-    
+
 
 StateChange = Annotated[
     ActorMoved
@@ -1115,4 +1114,3 @@ class RuleContext(BaseModel):
     content: ContentBundle
     tuning: Tuning
     rolls: Rolls
-    

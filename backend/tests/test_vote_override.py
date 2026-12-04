@@ -32,7 +32,14 @@ def test_an_npc_whose_intention_names_the_nominee_may_vote_against_its_formula()
     assert world.meeting is not None and world.meeting.phase == "voting"
     world.actors[QUINLAN].controller = "llm"
     world.actors[REYES].controller = "llm"
-    world.intentions[QUINLAN] = Intention(id="intent:q", actor=QUINLAN, text="Keep Hale aboard", targets=[HALE], t=world.t, expires_t=world.t + 60)
+    world.intentions[QUINLAN] = Intention(
+        id="intent:q",
+        actor=QUINLAN,
+        text="Keep Hale aboard",
+        targets=[HALE],
+        t=world.t,
+        expires_t=world.t + 60,
+    )
     mock = MockProvider(responders={"StrategicDecision": vote_no})
     gateway = Gateway(mock, Cassette(), "mock", ctx.content.llm.repair_message, parallel=2)
 
@@ -46,4 +53,3 @@ def test_an_npc_whose_intention_names_the_nominee_may_vote_against_its_formula()
     assert votes[REYES] == "success"
     assert "Vote yes (your inclination)" in prompt
     assert any(e.type == "vote_override" for e in ctx.events)
-    

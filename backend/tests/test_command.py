@@ -186,4 +186,3 @@ def test_a_seat_cannot_be_assigned_when_none_is_free() -> None:
     assert not full
     assert BRANDT not in world.manifest
     assert HALE in world.manifest
-    

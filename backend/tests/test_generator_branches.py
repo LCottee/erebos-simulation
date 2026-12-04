@@ -8,9 +8,15 @@ alternative steps, and the step chosen rules out the others.
 from hidden_agenda.core.models import ItemProperty
 from hidden_agenda.runtime.start import start_run
 from hidden_agenda.scenario.draft import Draft
-from hidden_agenda.scenario.generator import assign_roles, assign_secrets, fill_slots, generate, scenario_rng
+from hidden_agenda.scenario.generator import (
+    assign_roles,
+    assign_secrets,
+    fill_slots,
+    generate,
+    scenario_rng,
+)
 from hidden_agenda.scenario.models import GeneratedScenario, GenerationFailed
-from hidden_agenda.scenario.night import group_passes, shortest_walk, rule_context, step_ruled_out
+from hidden_agenda.scenario.night import group_passes, rule_context, shortest_walk, step_ruled_out
 from hidden_agenda.scenario.validator import validate
 from tests.builders import WorldBuilder, content
 
@@ -39,7 +45,9 @@ def test_the_witness_knows_what_it_saw_from_perception() -> None:
     culprit, witness = scenario.truth.roles["culprit"], scenario.truth.roles["witness_partial"]
     facts = [scenario.minds.facts[entry.fact_id] for entry in scenario.minds.knowledge[witness]]
 
-    seen = [fact for fact in facts if fact.prop.subject == culprit and fact.prop.predicate == "was_at"]
+    seen = [
+        fact for fact in facts if fact.prop.subject == culprit and fact.prop.predicate == "was_at"
+    ]
     assert seen and all(fact.created_by != "scenario" for fact in seen)
     assert evidence_artifact(scenario, "e4") == witness
 
@@ -63,11 +71,16 @@ def test_sleepers_outside_the_script_perceive_nothing() -> None:
     idle = [npc.id for npc in npcs if npc.id not in scenario.truth.roles.values()]
 
     night = [
-        entry for actor_id in idle for entry in scenario.minds.knowledge.get(actor_id, [])
+        entry
+        for actor_id in idle
+        for entry in scenario.minds.knowledge.get(actor_id, [])
         if scenario.minds.facts[entry.fact_id].prop.predicate != "has_property"
     ]
     assert idle and not night
-    assert all(actor.location == "loc:mess" and actor.status == "free" for actor in scenario.world.actors.values())
+    assert all(
+        actor.location == "loc:mess" and actor.status == "free"
+        for actor in scenario.world.actors.values()
+    )
 
 
 def test_a_slot_requirement_is_met_by_every_assigned_accomplice() -> None:
@@ -107,14 +120,19 @@ def test_a_pick_skips_the_branch_it_rules_out() -> None:
     picks = {"s2": "jury_rig_camera"}
 
     assert step_ruled_out(steps["s1"], picks) and not step_ruled_out(steps["s1b"], picks)
-    assert not step_ruled_out(steps["s1"], {"s2": "camera_toggle"}) and step_ruled_out(steps["s1b"], {"s2": "camera_toggle"})
+    assert not step_ruled_out(steps["s1"], {"s2": "camera_toggle"}) and step_ruled_out(
+        steps["s1b"], {"s2": "camera_toggle"}
+    )
 
 
 def test_a_move_to_a_far_room_walks_hop_by_hop() -> None:
     """A night route lists each room on the way, and is None when no openable doors lead there."""
     world = WorldBuilder.start().at("char:hale", "loc:quarters").build()
 
-    assert shortest_walk(world, "char:hale", "loc:cold_store") == ["loc:corridor_a", "loc:cold_store"]
+    assert shortest_walk(world, "char:hale", "loc:cold_store") == [
+        "loc:corridor_a",
+        "loc:cold_store",
+    ]
     assert shortest_walk(world, "char:hale", "loc:plant") is None
 
 
@@ -122,7 +140,9 @@ def test_the_run_continues_the_nights_id_counters() -> None:
     """The run's fact id counter starts at or after the highest fact number the night used."""
     ctx = start_run(content(), 3, "Ash")
     night_facts = {
-        int(fact_id.split(":")[1]) for fact_id in ctx.state.minds.facts if fact_id.split(":")[1].isdigit()
+        int(fact_id.split(":")[1])
+        for fact_id in ctx.state.minds.facts
+        if fact_id.split(":")[1].isdigit()
     }
 
     assert night_facts and ctx.runtime.counters["fact"] >= max(night_facts)
@@ -139,9 +159,16 @@ def test_the_players_erased_tape_overlaps_the_incident_but_spares_evidence() -> 
             continue
         [window] = scenario.world.erased
         tapes = {recording.event_id: recording.camera for recording in scenario.world.recordings}
-        used = {tapes[node.artifact] for node in scenario.truth.evidence if node.kind == "recording"}
-        overlap = min(window.t_to, scenario.incident.window_to) - max(window.t_from, scenario.incident.window_from)
-        known = [scenario.minds.facts[entry.fact_id].prop for entry in scenario.minds.knowledge[window.by]]
+        used = {
+            tapes[node.artifact] for node in scenario.truth.evidence if node.kind == "recording"
+        }
+        overlap = min(window.t_to, scenario.incident.window_to) - max(
+            window.t_from, scenario.incident.window_from
+        )
+        known = [
+            scenario.minds.facts[entry.fact_id].prop
+            for entry in scenario.minds.knowledge[window.by]
+        ]
         checked += 1
 
         assert low <= overlap <= high
@@ -149,4 +176,3 @@ def test_the_players_erased_tape_overlaps_the_incident_but_spares_evidence() -> 
         assert any(prop.predicate == "erased" and prop.object == window.camera for prop in known)
         assert len(validate(scenario, bundle).paths) >= 2
     assert checked >= 3
-    

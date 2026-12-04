@@ -23,4 +23,3 @@ class Provider(Protocol):
 def estimate_tokens(text: str) -> int:
     """Returns a rough token count (about 4 characters per token) for providers that do not report usage."""
     return max(1, len(text) // 4)
-        

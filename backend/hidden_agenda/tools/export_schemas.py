@@ -18,9 +18,23 @@ from hidden_agenda.api.dto.player import Envelope, PlayerNotes, PlayerView, View
 from hidden_agenda.api.dto.system import Health, ModelInventory, ProviderPublic, ProviderUpdate
 
 DTOS: list[type[BaseModel]] = [
-    Command, CommandAccepted, CreateRun, DebriefManifest, DebriefSection, Envelope, ErrorBody, Health,
-    ModelInventory, PlayerNotes, PlayerView, ProviderPublic, ProviderUpdate, RunCreated, RunList,
-    ViewDelta, ViewSince,
+    Command,
+    CommandAccepted,
+    CreateRun,
+    DebriefManifest,
+    DebriefSection,
+    Envelope,
+    ErrorBody,
+    Health,
+    ModelInventory,
+    PlayerNotes,
+    PlayerView,
+    ProviderPublic,
+    ProviderUpdate,
+    RunCreated,
+    RunList,
+    ViewDelta,
+    ViewSince,
 ]
 SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas" / "v1"
 
@@ -64,4 +78,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

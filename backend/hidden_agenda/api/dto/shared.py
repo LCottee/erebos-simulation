@@ -6,8 +6,24 @@ from pydantic import BaseModel
 
 ChargeLiteral = Literal["suspect", "guilty", "clear", "no_confidence", "strike_seat"]
 ParamName = Literal[
-    "target", "item", "record", "location", "container", "door", "cameras", "secret", "leverage",
-    "demand", "charge", "successor", "vote_yes", "minutes", "t_from", "t_to", "text", "choice",
+    "target",
+    "item",
+    "record",
+    "location",
+    "container",
+    "door",
+    "cameras",
+    "secret",
+    "leverage",
+    "demand",
+    "charge",
+    "successor",
+    "vote_yes",
+    "minutes",
+    "t_from",
+    "t_to",
+    "text",
+    "choice",
     "access_tag",
 ]
 
@@ -88,4 +104,3 @@ class Affordance(BaseModel):
 
 
 ParamSpec.model_rebuild()
-    

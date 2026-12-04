@@ -38,7 +38,14 @@ def head_for_lab_b(request: LlmRequest) -> str:
     prompt = request.messages[-1].content
     found = re.search(r"^([A-H])\. Go to Corridor A", prompt, re.MULTILINE)
     choice = found.group(1) if found else "A"
-    return json.dumps({"thought": "To the lab.", "intention": "Get to Lab B", "intention_targets": ["loc:lab_b"], "choice": choice})
+    return json.dumps(
+        {
+            "thought": "To the lab.",
+            "intention": "Get to Lab B",
+            "intention_targets": ["loc:lab_b"],
+            "choice": choice,
+        }
+    )
 
 
 def station(responder: object, alone: bool = False) -> tuple[RunContext, MockProvider, Gateway]:
@@ -61,7 +68,11 @@ def station(responder: object, alone: bool = False) -> tuple[RunContext, MockPro
 
 def calls_by(mock: MockProvider, actor: str) -> list[int]:
     """Returns the game times of the strategist calls the mock received for the actor."""
-    return [call.t for call in mock.calls if call.actor == actor and call.schema_name == "StrategicDecision"]
+    return [
+        call.t
+        for call in mock.calls
+        if call.actor == actor and call.schema_name == "StrategicDecision"
+    ]
 
 
 def test_an_ordered_npc_makes_an_urgent_strategic_call_within_the_urgent_gap() -> None:
@@ -94,7 +105,9 @@ def test_a_strategic_move_is_followed_through_toward_the_intention_without_a_cal
     """After one call to head for Lab B, Okafor reaches Lab B by follow-through moves with no further call."""
     ctx, mock, gateway = station(head_for_lab_b, alone=True)
     okafor = ctx.state.world.actors[OKAFOR]
-    okafor.traits = okafor.traits.model_copy(update={"ambition": 0.0, "assertiveness": 0.0, "honesty": 1.0})
+    okafor.traits = okafor.traits.model_copy(
+        update={"ambition": 0.0, "assertiveness": 0.0, "honesty": 1.0}
+    )
 
     asyncio.run(advance(ctx, 10, gateway=gateway))
 
@@ -118,7 +131,9 @@ def test_a_follow_through_job_runs_after_the_short_gap() -> None:
     assert not strategic_due(waiting.model_copy(update={"followup_due": False}), now, ctx)
 
 
-def option(def_id: str, location: str | None = None, entities: list[str] | None = None) -> ActionOption:
+def option(
+    def_id: str, location: str | None = None, entities: list[str] | None = None
+) -> ActionOption:
     """Builds a certain, riskless option for an action definition, optionally with a destination location."""
     return ActionOption(
         option_id=f"opt:{def_id}:{location}", def_id=def_id, params=ActionParams(location=location),
@@ -137,9 +152,11 @@ def test_follow_through_needs_a_clear_margin_and_a_step_toward_a_target() -> Non
     close = ScoredOption(option=option("wait"), utility=0.9)
     away = ScoredOption(option=option("move", "loc:quarters"), utility=1.0)
 
-    assert follow_through_option(known, ["loc:lab_b"], [toward, idle], locations, 0.25) == toward.option
+    assert (
+        follow_through_option(known, ["loc:lab_b"], [toward, idle], locations, 0.25)
+        == toward.option
+    )
     assert follow_through_option(known, ["loc:lab_b"], [toward, close], locations, 0.25) is None
     assert follow_through_option(known, ["loc:mess"], [toward, idle], locations, 0.25) is None
     assert follow_through_option(known, [], [toward, idle], locations, 0.25) is None
     assert follow_through_option(known, ["loc:lab_b"], [away, idle], locations, 0.25) is None
-    

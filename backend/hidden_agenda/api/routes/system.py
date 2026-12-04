@@ -13,7 +13,12 @@ from urllib.parse import urlparse
 
 from fastapi import APIRouter, Request
 
-from hidden_agenda.api.credentials import public_provider, run_provider, save_provider, with_saved_provider
+from hidden_agenda.api.credentials import (
+    public_provider,
+    run_provider,
+    save_provider,
+    with_saved_provider,
+)
 from hidden_agenda.api.dto.system import ModelInventory, ModelSpec, ProviderPublic, ProviderUpdate
 from hidden_agenda.api.providers import LlmSetup, build_llm, probe
 from hidden_agenda.api.session import CONFLICT, INVALID, ApiError, RunManager
@@ -34,13 +39,19 @@ async def models(request: Request) -> ModelInventory:
     checks = check_models(settings.models_dir, load_manifest(settings.models_dir))
     specs = [
         ModelSpec(
-            model_id=check.entry.model_id, label=check.entry.label, filename=check.entry.filename,
-            sha256=check.entry.sha256, size_bytes=check.entry.size_bytes, matches=check.matches,
+            model_id=check.entry.model_id,
+            label=check.entry.label,
+            filename=check.entry.filename,
+            sha256=check.entry.sha256,
+            size_bytes=check.entry.size_bytes,
+            matches=check.matches,
             min_vram_gb=check.entry.min_vram_gb,
         )  # fmt: skip
         for check in checks
     ]
-    return ModelInventory(models=specs, bytes_on_disk=sum(check.entry.size_bytes for check in checks if check.present))
+    return ModelInventory(
+        models=specs, bytes_on_disk=sum(check.entry.size_bytes for check in checks if check.present)
+    )
 
 
 @router.get("/provider")
@@ -108,13 +119,21 @@ async def put_provider(body: ProviderUpdate, request: Request) -> ProviderPublic
     choice = checked_choice(body, settings, state.active)
     candidate_settings = with_saved_provider(settings, choice)
     setup = build_llm(candidate_settings, state.content, state.http, state.on_status)
-    if choice.kind == "remote" and (setup.gateway is None or not await probe(setup.gateway, state.content)):
+    if choice.kind == "remote" and (
+        setup.gateway is None or not await probe(setup.gateway, state.content)
+    ):
         raise ApiError(INVALID, "provider_rejected", "The endpoint did not answer the test call.")
     if state.llm.server is not None:
         await state.llm.server.stop()
     save_provider(settings.data_dir, choice)
-    state.active, state.llm, state.provider = candidate_settings, setup, public_provider(candidate_settings)
-    state.llama = state.llama.model_copy(update={"status": setup.status, "model_id": setup.model_id, "error": setup.error})
+    state.active, state.llm, state.provider = (
+        candidate_settings,
+        setup,
+        public_provider(candidate_settings),
+    )
+    state.llama = state.llama.model_copy(
+        update={"status": setup.status, "model_id": setup.model_id, "error": setup.error}
+    )
     manager.gateway, manager.provider = setup.gateway, run_provider(candidate_settings)
     state.server_task = asyncio.create_task(start_server(setup, request))
     provider: ProviderPublic = state.provider
@@ -128,4 +147,3 @@ async def shutdown(request: Request) -> None:
     for session in manager.sessions.values():
         session.save()
     os.kill(os.getpid(), signal.SIGINT)
-    

@@ -46,7 +46,9 @@ def learn(ctx: RunContext, actor: str, prop: Proposition) -> None:
     minds = ctx.state.minds
     fact_id = f"fact:test_{len(minds.facts)}"
     minds.facts[fact_id] = Fact(id=fact_id, prop=prop, created_by="scenario")
-    minds.knowledge.setdefault(actor, []).append(KnowledgeEntry(fact_id=fact_id, channel="told", t=ctx.state.world.t))
+    minds.knowledge.setdefault(actor, []).append(
+        KnowledgeEntry(fact_id=fact_id, channel="told", t=ctx.state.world.t)
+    )
 
 
 def debt_held_by(ctx: RunContext, holder: str) -> None:
@@ -56,7 +58,9 @@ def debt_held_by(ctx: RunContext, holder: str) -> None:
 
 def leverage_card(ctx: RunContext, holder: str, about: str) -> str:
     """Gives the holder leverage over `about` through the debt secret and returns the leverage id."""
-    ctx.state.world.leverage["lev:1"] = Leverage(id="lev:1", holder=holder, about=about, secret_id=DEBT, proof_ids=[])
+    ctx.state.world.leverage["lev:1"] = Leverage(
+        id="lev:1", holder=holder, about=about, secret_id=DEBT, proof_ids=[]
+    )
     return "lev:1"
 
 
@@ -69,7 +73,9 @@ def test_knowing_a_fact_that_proves_a_secret_gives_leverage() -> None:
     tick(ctx)
     cards = list(ctx.state.world.leverage.values())
 
-    assert [(leverage.holder, leverage.about, leverage.secret_id) for leverage in cards] == [(REYES, HALE, DEBT)]
+    assert [(leverage.holder, leverage.about, leverage.secret_id) for leverage in cards] == [
+        (REYES, HALE, DEBT)
+    ]
     assert cards[0].proof_ids
 
 
@@ -79,7 +85,9 @@ def test_a_rumour_gives_no_leverage() -> None:
     debt_held_by(ctx, HALE)
     prop = Proposition(subject=HALE, predicate="has_secret", object=DEBT)
     ctx.state.minds.claims["claim:rumour"] = Claim(id="claim:rumour", prop=prop, origin="inference")
-    ctx.state.minds.beliefs[REYES] = {"claim:rumour": Belief(claim_id="claim:rumour", confidence=0.9, sources=[], t_updated=600)}
+    ctx.state.minds.beliefs[REYES] = {
+        "claim:rumour": Belief(claim_id="claim:rumour", confidence=0.9, sources=[], t_updated=600)
+    }
 
     tick(ctx)
 
@@ -135,7 +143,11 @@ def test_a_frightened_npc_gives_in_to_blackmail_and_owes_the_demand() -> None:
     ctx.state.minds.relationships.setdefault(HALE, {})[REYES] = Relationship(fear=0.8)
 
     blackmail = proposal(
-        REYES, "blackmail", target=HALE, leverage=leverage_id, demand=Demand(kind="give_item", item=KEYS)
+        REYES,
+        "blackmail",
+        target=HALE,
+        leverage=leverage_id,
+        demand=Demand(kind="give_item", item=KEYS),
     )
     events = run_proposal(ctx, blackmail)
     owed = list(ctx.state.world.commitments.values())
@@ -143,7 +155,9 @@ def test_a_frightened_npc_gives_in_to_blackmail_and_owes_the_demand() -> None:
     tick(ctx)
 
     assert events[0].outcome == "success"
-    assert [(owing.debtor, owing.creditor, owing.kind) for owing in owed] == [(HALE, REYES, "threat")]
+    assert [(owing.debtor, owing.creditor, owing.kind) for owing in owed] == [
+        (HALE, REYES, "threat")
+    ]
     assert ctx.state.world.commitments[owed[0].id].status == "kept"
 
 
@@ -155,7 +169,11 @@ def test_a_vindictive_npc_with_no_fear_refuses_blackmail() -> None:
     leverage_id = leverage_card(ctx, REYES, OKAFOR)
 
     blackmail = proposal(
-        REYES, "blackmail", target=OKAFOR, leverage=leverage_id, demand=Demand(kind="give_item", item=KEYS)
+        REYES,
+        "blackmail",
+        target=OKAFOR,
+        leverage=leverage_id,
+        demand=Demand(kind="give_item", item=KEYS),
     )
     events = run_proposal(ctx, blackmail)
 
@@ -171,12 +189,19 @@ def test_blackmailing_the_player_warns_them_and_only_they_hear_it() -> None:
     leverage_id = leverage_card(ctx, REYES, PLAYER)
 
     blackmail = proposal(
-        REYES, "blackmail", target=PLAYER, leverage=leverage_id, demand=Demand(kind="give_item", item=KEYS)
+        REYES,
+        "blackmail",
+        target=PLAYER,
+        leverage=leverage_id,
+        demand=Demand(kind="give_item", item=KEYS),
     )
     events = run_proposal(ctx, blackmail)
     heard = {perception.actor for perception in events[0].perceived_by}
 
-    assert any(warning.attacker == REYES and warning.kind == "threat" for warning in ctx.state.world.warnings)
+    assert any(
+        warning.attacker == REYES and warning.kind == "threat"
+        for warning in ctx.state.world.warnings
+    )
     assert PLAYER in heard and HALE not in heard
     assert ctx.state.world.commitments
 
@@ -184,7 +209,9 @@ def test_blackmailing_the_player_warns_them_and_only_they_hear_it() -> None:
 def test_calling_in_a_favour_spends_it_and_needs_one() -> None:
     """Calling in a favour fails without one; with one, it is spent and the demand becomes a commitment that is kept."""
     ctx = in_mess(REYES, QUINLAN)
-    call_in = proposal(REYES, "call_in_favour", target=QUINLAN, demand=Demand(kind="back_successor", target=REYES))
+    call_in = proposal(
+        REYES, "call_in_favour", target=QUINLAN, demand=Demand(kind="back_successor", target=REYES)
+    )
     without = validate(ctx.rules(), call_in)
     ctx.state.world.favours["favour:1"] = Favour(id="favour:1", creditor=REYES, debtor=QUINLAN)
 
@@ -209,8 +236,20 @@ def test_a_vote_demand_is_kept_by_the_vote_in_the_meeting() -> None:
         id="commit:1", debtor=HALE, creditor=REYES, kind="demand", mode="achieve",
         terms=[term], after_t=590, deadline_t=720, void_if_no_meeting=True, status="open",
     )  # fmt: skip
-    nomination = Nomination(nominator=QUINLAN, nominee=REYES, charge="suspect", votes_no=[HALE], voted_t=600)
-    world.past_meetings.append(Meeting(id="meeting:1", kind="called", caller=QUINLAN, location="loc:mess", opens_t=580, phase="ended", passed=[nomination]))
+    nomination = Nomination(
+        nominator=QUINLAN, nominee=REYES, charge="suspect", votes_no=[HALE], voted_t=600
+    )
+    world.past_meetings.append(
+        Meeting(
+            id="meeting:1",
+            kind="called",
+            caller=QUINLAN,
+            location="loc:mess",
+            opens_t=580,
+            phase="ended",
+            passed=[nomination],
+        )
+    )
 
     tick(ctx)
 
@@ -228,7 +267,10 @@ def test_the_player_picks_a_demand_from_grouped_specs() -> None:
     specs = demand_specs(values, {KEYS: "Snowcat keys"})
 
     assert [spec.kind for spec in specs] == ["give_item", "back_successor"]
-    assert [option.label for option in specs[0].fields[0].options] == ["Snowcat keys", "item:wrench"]
+    assert [option.label for option in specs[0].fields[0].options] == [
+        "Snowcat keys",
+        "item:wrench",
+    ]
 
 
 def test_a_vote_demand_with_no_meeting_before_its_deadline_is_void() -> None:
@@ -244,4 +286,3 @@ def test_a_vote_demand_with_no_meeting_before_its_deadline_is_void() -> None:
     tick(ctx)
 
     assert world.commitments["commit:1"].status == "void"
-        

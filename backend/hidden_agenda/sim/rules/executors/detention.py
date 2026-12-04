@@ -21,7 +21,9 @@ ESCORT = "escort"
 GUARD = "guard"
 
 
-def activity_for(ctx: RuleContext, proposal: Proposal, def_id: str, target: str, minutes: int) -> Activity:
+def activity_for(
+    ctx: RuleContext, proposal: Proposal, def_id: str, target: str, minutes: int
+) -> Activity:
     """Builds a multi-tick activity for the proposal's actor, aimed at the target.
 
     Args:
@@ -64,7 +66,9 @@ def detain(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Event
     target = proposal.params.target or ""
     door = cell_door(world)
     cell = door.b if door else world.actors[target].location
-    changes: list[StateChange] = [ActorStatusChanged(actor=target, status="detained", by=proposal.actor)]
+    changes: list[StateChange] = [
+        ActorStatusChanged(actor=target, status="detained", by=proposal.actor)
+    ]
     if world.actors[target].location == cell:
         changes += arrival(ctx, proposal, target)
     else:
@@ -86,11 +90,21 @@ def escort(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Event
     detainer = world.actors[proposal.actor]
     door = cell_door(world)
     if door is None or target.status != "detained" or target.location != detainer.location:
-        return [make_event(ctx, proposal, [ActorActivity(actor=detainer.id, activity=None)], targets=[target.id])]
+        return [
+            make_event(
+                ctx,
+                proposal,
+                [ActorActivity(actor=detainer.id, activity=None)],
+                targets=[target.id],
+            )
+        ]
     next_room = route_next(world, detainer.id, door.b)
     changes: list[StateChange] = []
     if next_room is not None:
-        changes += [ActorMoved(actor=detainer.id, location=next_room), ActorMoved(actor=target.id, location=next_room)]
+        changes += [
+            ActorMoved(actor=detainer.id, location=next_room),
+            ActorMoved(actor=target.id, location=next_room),
+        ]
     if next_room == door.b:
         changes += arrival(ctx, proposal, target.id)
     else:
@@ -120,4 +134,3 @@ def escape(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Event
         ActorEscaped(actor=actor.id),
     ]
     return [make_event(ctx, proposal, changes, targets=[door.id])]
-

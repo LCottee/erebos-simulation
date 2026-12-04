@@ -8,8 +8,8 @@ deadline.
 """
 
 from hidden_agenda.epistemics.conditions import EvalContext, evaluate
-from hidden_agenda.sim.truth_source import TruthSource
 from hidden_agenda.sim.models import Event, RunState
+from hidden_agenda.sim.truth_source import TruthSource
 from hidden_agenda.social.models import CommitmentOutcome
 
 GONE_STATUSES = {"dead", "departed"}
@@ -68,7 +68,11 @@ def evaluate_commitments(
         outcome = judge(commitment.mode, terms_hold, world.t >= commitment.deadline_t)
         if outcome is None:
             continue
-        if outcome == "broken" and commitment.void_if_no_meeting and not meeting_held(state, commitment.after_t):
+        if (
+            outcome == "broken"
+            and commitment.void_if_no_meeting
+            and not meeting_held(state, commitment.after_t)
+        ):
             outcomes.append(
                 CommitmentOutcome(
                     commitment=commitment.model_copy(update={"status": "void"}),
@@ -130,4 +134,3 @@ def meeting_held(state: RunState, since_t: int) -> bool:
     world = state.world
     meetings = [*world.past_meetings, *([world.meeting] if world.meeting else [])]
     return any(meeting.opens_t >= since_t and meeting.kind != "briefing" for meeting in meetings)
-

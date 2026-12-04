@@ -74,4 +74,3 @@ def test_resumed_run_continues_exactly_like_an_uninterrupted_one() -> None:
 
     assert log_hash(resumed) == log_hash(run_to_end())
     assert len(store.load_events()) == len([e for e in resumed.events if e.t <= 390])
-        

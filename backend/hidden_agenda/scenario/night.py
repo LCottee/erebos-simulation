@@ -15,14 +15,21 @@ from collections import deque
 
 from hidden_agenda.content_schemas.models import CheckGroup, IncidentStep, IncidentTemplate
 from hidden_agenda.core.models import ActionParams, Proposal
+from hidden_agenda.epistemics.models import FactAdded
 from hidden_agenda.runtime.committing import commit_perceived, system_event
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.ids import next_id
 from hidden_agenda.runtime.setup import new_run
-from hidden_agenda.epistemics.models import FactAdded
 from hidden_agenda.scenario.draft import Draft, clock_minutes, clock_text
 from hidden_agenda.scenario.models import GenerationFailed, NightResult
-from hidden_agenda.sim.models import ActorMoved, ActorStatusChanged, ClockSet, RuleContext, StateChange, World
+from hidden_agenda.sim.models import (
+    ActorMoved,
+    ActorStatusChanged,
+    ClockSet,
+    RuleContext,
+    StateChange,
+    World,
+)
 from hidden_agenda.sim.rolls import make_rolls
 from hidden_agenda.sim.rules.checks import run_check
 from hidden_agenda.sim.rules.validate import execute, validate
@@ -43,7 +50,9 @@ def rule_context(draft: Draft, world: World) -> RuleContext:
     """
     tuning = draft.content.tuning
     rolls = make_rolls(0, sorted(world.actors), tuning.rolls.min_p, tuning.rolls.max_p)
-    return RuleContext(world=world, minds=draft.minds, content=draft.content, tuning=tuning, rolls=rolls)
+    return RuleContext(
+        world=world, minds=draft.minds, content=draft.content, tuning=tuning, rolls=rolls
+    )
 
 
 def group_passes(ctx: RuleContext, actor: str, group: CheckGroup) -> bool:
@@ -53,7 +62,13 @@ def group_passes(ctx: RuleContext, actor: str, group: CheckGroup) -> bool:
     `all` checks pass.
     """
     check_proposal = Proposal(
-        actor=actor, def_id="slot", params=ActionParams(), intent_id=None, rationale=None, causes=[], source="script"
+        actor=actor,
+        def_id="slot",
+        params=ActionParams(),
+        intent_id=None,
+        rationale=None,
+        causes=[],
+        source="script",
     )
     any_ok = not group.any or any(run_check(ctx, check_proposal, spec, None) for spec in group.any)
     return any_ok and all(run_check(ctx, check_proposal, spec, None) for spec in group.all)
@@ -87,7 +102,9 @@ def shortest_walk(world: World, actor: str, goal: str) -> list[str] | None:
     return [] if goal == start else path[::-1]
 
 
-def step_params(draft: Draft, step: IncidentStep, def_id: str, container: str | None) -> ActionParams:
+def step_params(
+    draft: Draft, step: IncidentStep, def_id: str, container: str | None
+) -> ActionParams:
     """Builds the action parameters for a script step, keeping only those the action definition declares.
 
     Slot names in the step (such as `culprit`) are replaced with the assigned actor.
@@ -99,13 +116,21 @@ def step_params(draft: Draft, step: IncidentStep, def_id: str, container: str | 
         "container": container,
         "cameras": [step.camera] if step.camera else [],
     }
-    return ActionParams.model_validate({name: value for name, value in values.items() if name in declared})
+    return ActionParams.model_validate(
+        {name: value for name, value in values.items() if name in declared}
+    )
 
 
 def script_proposal(actor: str, def_id: str, params: ActionParams) -> Proposal:
     """Builds a scripted night proposal; the caller gives it an id just before it runs."""
     return Proposal(
-        actor=actor, def_id=def_id, params=params, intent_id=None, rationale=None, causes=[], source="script"
+        actor=actor,
+        def_id=def_id,
+        params=params,
+        intent_id=None,
+        rationale=None,
+        causes=[],
+        source="script",
     )
 
 
@@ -127,7 +152,10 @@ def pick_step_actions(draft: Draft, incident: IncidentTemplate, world: World) ->
         for def_id in step.do_one_of:
             proposal = script_proposal(actor, def_id, step_params(draft, step, def_id, None))
             rooms = sorted(world.locations)
-            if any(validate(rule_context(draft, with_actor_in(world, actor, room)), proposal).ok for room in rooms):
+            if any(
+                validate(rule_context(draft, with_actor_in(world, actor, room)), proposal).ok
+                for room in rooms
+            ):
                 picks[step.id] = def_id
                 break
         if step.id not in picks:
@@ -203,7 +231,10 @@ def hiding_spot(draft: Draft, world: World, actor: str, step: IncidentStep) -> s
     The draw is weighted by the step's `to_one_of` options, limited to containers the actor can walk
     to. Returns None when the actor can reach none of them.
     """
-    options = [(draft.resolve(option.container) or option.container, option.weight) for option in step.to_one_of]
+    options = [
+        (draft.resolve(option.container) or option.container, option.weight)
+        for option in step.to_one_of
+    ]
     options = [
         (container, weight) for container, weight in options
         if container in world.containers and shortest_walk(world, actor, world.containers[container].location) is not None
@@ -211,7 +242,6 @@ def hiding_spot(draft: Draft, world: World, actor: str, step: IncidentStep) -> s
     if not options:
         return None
     return options[draft.pick([weight for _, weight in options])][0]
-
 
 
 def run_step(
@@ -249,9 +279,13 @@ def run_step(
     rooms_to_walk = shortest_walk(world, actor, goal)
     if rooms_to_walk is None:
         raise GenerationFailed(f"{actor} cannot walk to {goal}")
-    proposals = [script_proposal(actor, MOVE_ACTION, ActionParams(location=room)) for room in rooms_to_walk]
+    proposals = [
+        script_proposal(actor, MOVE_ACTION, ActionParams(location=room)) for room in rooms_to_walk
+    ]
     if def_id != MOVE_ACTION:
-        proposals.append(script_proposal(actor, def_id, step_params(draft, step, def_id, container)))
+        proposals.append(
+            script_proposal(actor, def_id, step_params(draft, step, def_id, container))
+        )
     for tick_index, proposal in enumerate(proposals):
         set_clock(ctx, start + tick_index * ctx.tuning.rules.tick_min)
         act(ctx, proposal.model_copy(update={"id": next_id(ctx.runtime.counters, "action")}))
@@ -311,7 +345,9 @@ def run_night(draft: Draft, incident: IncidentTemplate) -> NightResult:
     ctx = new_run(content, world, int(draft.rng.integers(NIGHT_SEED_RANGE)))
     ctx.state.minds = draft.minds
     actors = sorted(world.actors)
-    system_event(ctx, NIGHT_EVENT_TYPE, [ActorStatusChanged(actor=a, status=ASLEEP) for a in actors], [])
+    system_event(
+        ctx, NIGHT_EVENT_TYPE, [ActorStatusChanged(actor=a, status=ASLEEP) for a in actors], []
+    )
     result = NightResult(
         world=ctx.state.world, minds=ctx.state.minds, counters=ctx.runtime.counters, picks=picks,
         times={}, rooms={}, step_events={}, hiding=None, night=[],
@@ -323,9 +359,13 @@ def run_night(draft: Draft, incident: IncidentTemplate) -> NightResult:
         start = max(step_time(draft, step, finish_times, tick), ctx.state.world.t + tick)
         partner = overlapping.get(step.id)
         if partner is not None:
-            finish_times[partner.id] = run_step(ctx, draft, partner, partner.do or MOVE_ACTION, start - tick, result)
+            finish_times[partner.id] = run_step(
+                ctx, draft, partner, partner.do or MOVE_ACTION, start - tick, result
+            )
             start = max(start, finish_times[partner.id] + tick)
-        finish_times[step.id] = run_step(ctx, draft, step, picks.get(step.id) or step.do or MOVE_ACTION, start, result)
+        finish_times[step.id] = run_step(
+            ctx, draft, step, picks.get(step.id) or step.do or MOVE_ACTION, start, result
+        )
     for step in (s for s in steps if not s.remembered):
         forget(result, draft.resolve(step.actor) or "", step.id)
     set_clock(ctx, content.tuning.rules.start_t)
@@ -334,7 +374,8 @@ def run_night(draft: Draft, incident: IncidentTemplate) -> NightResult:
         change
         for actor_id in actors
         for change in (
-            ActorStatusChanged(actor=actor_id, status=AWAKE), ActorMoved(actor=actor_id, location=briefing_room)
+            ActorStatusChanged(actor=actor_id, status=AWAKE),
+            ActorMoved(actor=actor_id, location=briefing_room),
         )
     ]
     system_event(ctx, NIGHT_EVENT_TYPE, wake_changes, [])
@@ -342,4 +383,3 @@ def run_night(draft: Draft, incident: IncidentTemplate) -> NightResult:
         "world": ctx.state.world, "minds": ctx.state.minds, "counters": dict(ctx.runtime.counters),
         "night": night_lines(ctx, result),
     })  # fmt: skip
-    

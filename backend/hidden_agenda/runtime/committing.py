@@ -23,7 +23,11 @@ def commit(ctx: RunContext, event: Event) -> Event:
 
 
 def system_event(
-    ctx: RunContext, event_type: str, changes: list[StateChange], causes: list[str], text: str | None = None
+    ctx: RunContext,
+    event_type: str,
+    changes: list[StateChange],
+    causes: list[str],
+    text: str | None = None,
 ) -> Event:
     """Commits an event that the runtime itself creates rather than an actor, such as the belief
     updates written by the end-of-tick minds step.
@@ -36,7 +40,12 @@ def system_event(
         text: An optional human-readable note for logs and the debrief.
     """
     event = Event(
-        id=PENDING_EVENT, t=ctx.state.world.t, type=event_type, causes=causes, changes=changes, text=text
+        id=PENDING_EVENT,
+        t=ctx.state.world.t,
+        type=event_type,
+        causes=causes,
+        changes=changes,
+        text=text,
     )
     return commit(ctx, event)
 
@@ -56,4 +65,3 @@ def commit_perceived(ctx: RunContext, events: list[Event]) -> list[Event]:
         if perception.event is not None:
             commit(ctx, perception.event)
     return committed
-    

@@ -15,7 +15,9 @@ MARKER = re.compile(r"\[(evt:[0-9]+)\]")
 SENTENCE = re.compile(r"[^.!?]+[.!?]+(?:\s*\[evt:[0-9]+\])*")
 
 
-def thread_messages(template: PromptTemplate, people: list[str], lines: list[tuple[str, str]]) -> list[ChatMessage]:
+def thread_messages(
+    template: PromptTemplate, people: list[str], lines: list[tuple[str, str]]
+) -> list[ChatMessage]:
     """Builds the chat messages asking the LLM to narrate one thread.
 
     Args:
@@ -38,7 +40,9 @@ def strip_markers(prose: str) -> str:
     return re.sub(r"\s+([.,;:!?])", r"\1", re.sub(r"\s*\[evt:[0-9]+\]", "", prose)).strip()
 
 
-def prose_problem(prose: str, event_ids: list[str], outsiders: list[str], words: list[int]) -> str | None:
+def prose_problem(
+    prose: str, event_ids: list[str], outsiders: list[str], words: list[int]
+) -> str | None:
     """Checks the LLM's prose and returns why it is unusable, or None when it passes.
 
     The problem is phrased as an instruction to the LLM; the LLM gateway retries once when a check fails.
@@ -63,4 +67,3 @@ def prose_problem(prose: str, event_ids: list[str], outsiders: list[str], words:
     if not words[0] <= count <= words[1]:
         return f"write {words[0]} to {words[1]} words, not {count}"
     return None
-    

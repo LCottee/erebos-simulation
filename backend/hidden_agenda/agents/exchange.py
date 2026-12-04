@@ -24,18 +24,25 @@ def believed(view: KnowledgeView, ask: Proposition) -> Proposition | None:
     same object if the question names one. Known facts are preferred over beliefs, and only
     beliefs held with confidence of at least `BELIEVES_AT` count.
     """
-    held = [*view.known.known_props, *(b.prop for b in view.known.beliefs if b.confidence >= BELIEVES_AT)]
+    held = [
+        *view.known.known_props,
+        *(b.prop for b in view.known.beliefs if b.confidence >= BELIEVES_AT),
+    ]
     return next(
         (
             prop
             for prop in held
-            if prop.subject == ask.subject and prop.predicate == ask.predicate and ask.object in {None, prop.object}
+            if prop.subject == ask.subject
+            and prop.predicate == ask.predicate
+            and ask.object in {None, prop.object}
         ),
         None,
     )
 
 
-def answer_ask(view: KnowledgeView, ask: Proposition, asker: str, tuning: DisclosureTuning) -> ExchangeAnswer:
+def answer_ask(
+    view: KnowledgeView, ask: Proposition, asker: str, tuning: DisclosureTuning
+) -> ExchangeAnswer:
     """Decides how an NPC answers another NPC's question, using the same disclosure rule as player talks (§6.1).
 
     A question touching one of the NPC's own secrets is answered truthfully ("reveal"), with the
@@ -72,7 +79,13 @@ def demand_text(view: KnowledgeView, demand: Demand | None) -> str:
     """
     if demand is None:
         return "nothing"
-    named = [demand.target, demand.item, demand.secret, demand.access_tag, demand.location, demand.door]
+    named = [
+        demand.target,
+        demand.item,
+        demand.secret,
+        demand.access_tag,
+        demand.location,
+        demand.door,
+    ]
     words = " ".join(name_of(view, entity) for entity in named if entity)
     return f"{demand.kind.replace('_', ' ')} {words}".strip()
-        

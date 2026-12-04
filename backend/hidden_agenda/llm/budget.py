@@ -42,4 +42,3 @@ def charge_call(state: BudgetState, kind: BudgetKind, tokens_out: int) -> Budget
     if kind != "free":
         update[kind] = int(getattr(state, kind)) + 1
     return state.model_copy(update=update)
-    

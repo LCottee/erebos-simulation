@@ -171,7 +171,9 @@ def match_rule(rule: InferenceRule, premises: list[Premise]) -> list[PremiseMatc
     return matches
 
 
-def apply_filters(rule: InferenceRule, match: PremiseMatch, ctx: FilterContext) -> list[dict[str, str]]:
+def apply_filters(
+    rule: InferenceRule, match: PremiseMatch, ctx: FilterContext
+) -> list[dict[str, str]]:
     """Runs a rule's filters in order over one match and returns the bindings that survive.
 
     Filters may reject a match or bind new variables, and one match can yield several bindings.
@@ -180,12 +182,16 @@ def apply_filters(rule: InferenceRule, match: PremiseMatch, ctx: FilterContext) 
     for spec in rule.filters:
         context = ctx.model_copy(update={"premises": match.props})
         results = [
-            extended for bindings in results for extended in FILTERS[spec.filter](spec, bindings, context)
+            extended
+            for bindings in results
+            for extended in FILTERS[spec.filter](spec, bindings, context)
         ]
     return results
 
 
-def conclude(rule: InferenceRule, bindings: dict[str, str], match: PremiseMatch) -> Proposition | None:
+def conclude(
+    rule: InferenceRule, bindings: dict[str, str], match: PremiseMatch
+) -> Proposition | None:
     """Builds the proposition the rule concludes, or returns None if a variable is still unbound.
 
     With `time_from_source`, the conclusion takes the time range of the first matched premise.
@@ -232,7 +238,6 @@ def knowledge_beats_belief(
             )
             changes.append(ledger.set_belief(actor_id, lowered))
     return changes
-
 
 
 def run_inference(
@@ -302,4 +307,3 @@ def fire_rule(
             )
             changes += [*lookup.created, ledger.set_belief(actor_id, belief)]
     return changes
-    

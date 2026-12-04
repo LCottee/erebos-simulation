@@ -11,10 +11,10 @@ live (in the room, or through a bug or eavesdropping) or when the debrief asks f
 import asyncio
 from typing import Literal, get_args
 
+from hidden_agenda.agents.decisions import known_proposition
 from hidden_agenda.agents.exchange import answer_ask, demand_text
 from hidden_agenda.agents.models import ConversationIntent, ExchangeProse, ExchangeResponse
 from hidden_agenda.agents.prompts import SECTIONS, PromptKit, render_messages
-from hidden_agenda.agents.decisions import known_proposition
 from hidden_agenda.core.models import (
     ConversationRecord,
     Demand,
@@ -22,9 +22,9 @@ from hidden_agenda.core.models import (
     DemandRef,
     ExchangePlan,
     Proposal,
-    ProseLine,
     Proposition,
     PropositionRef,
+    ProseLine,
     PublicConversationRecord,
     PublicLine,
 )
@@ -44,11 +44,16 @@ SCRIPTWRITER = "scriptwriter"
 EXCHANGE_DEF = "converse"
 HUMAN = "human"
 EVASION = "evasion"
-HEARD_VIA: dict[str, Literal["live_audio", "bug", "recording"]] = {"sight": "live_audio", "audio": "bug"}
+HEARD_VIA: dict[str, Literal["live_audio", "bug", "recording"]] = {
+    "sight": "live_audio",
+    "audio": "bug",
+}
 DEMAND_LINES = ("request", "offer", "threaten")
 
 
-def task_fields(ctx: RunContext, partner: KnowledgeView | str, view: KnowledgeView) -> dict[str, str]:
+def task_fields(
+    ctx: RunContext, partner: KnowledgeView | str, view: KnowledgeView
+) -> dict[str, str]:
     """Returns the prompt placeholders both negotiator tasks share: the partner's name and id, and the
     allowed demand kinds and predicates.
 
@@ -66,7 +71,12 @@ def task_fields(ctx: RunContext, partner: KnowledgeView | str, view: KnowledgeVi
 
 
 async def ask_negotiator[T: ConversationIntent | ExchangeResponse](
-    ctx: RunContext, gateway: Gateway, view: KnowledgeView, partner: str, output: type[T], heard: str | None = None
+    ctx: RunContext,
+    gateway: Gateway,
+    view: KnowledgeView,
+    partner: str,
+    output: type[T],
+    heard: str | None = None,
 ) -> CallResult[T]:
     """Makes one negotiator call for one participant, which the coming tick waits for.
 
@@ -89,14 +99,22 @@ def bound_demand(ref: DemandRef | None, menu: list[Demand]) -> Demand | None:
     if ref is None:
         return None
     wanted = ref.model_dump()
-    return next((d for d in menu if all(getattr(d, key) == value for key, value in wanted.items())), None)
+    return next(
+        (d for d in menu if all(getattr(d, key) == value for key, value in wanted.items())), None
+    )
 
 
-def claim_props(refs: list[PropositionRef], view: KnowledgeView, predicates: set[str]) -> list[Proposition]:
+def claim_props(
+    refs: list[PropositionRef], view: KnowledgeView, predicates: set[str]
+) -> list[Proposition]:
     """Converts the model's claim references to propositions, dropping any that name an entity the speaker
     does not know or an unlisted predicate.
     """
-    return [prop for ref in refs if (prop := known_proposition(ref, set(view.names), predicates)) is not None]
+    return [
+        prop
+        for ref in refs
+        if (prop := known_proposition(ref, set(view.names), predicates)) is not None
+    ]
 
 
 async def resolve_exchange(
@@ -117,7 +135,10 @@ async def resolve_exchange(
     lines: list[PublicLine] = []
     touchy: list[int] = []
     for speaker, intent in ((me, intents[0]), (them, intents[1])):
-        lines += [PublicLine(speaker=speaker.actor, act="share", prop=p) for p in claim_props([s.prop for s in intent.share], speaker, predicates)]
+        lines += [
+            PublicLine(speaker=speaker.actor, act="share", prop=p)
+            for p in claim_props([s.prop for s in intent.share], speaker, predicates)
+        ]
     for asker, answerer, intent in ((me, them, intents[0]), (them, me, intents[1])):
         for ask in claim_props(intent.ask, asker, predicates):
             reply = answer_ask(answerer, ask, asker.actor, ctx.tuning.disclosure)
@@ -133,19 +154,34 @@ async def resolve_exchange(
         "offer": bound_demand(intents[0].offer, demand_menu(world, them.actor, me.known)),
         "threaten": bound_demand(intents[0].threat, demand_menu(world, me.actor, me.known)),
     }
-    made = [PublicLine(speaker=me.actor, act=act, demand=d) for act, d in asked.items() if d is not None]
+    made = [
+        PublicLine(speaker=me.actor, act=act, demand=d) for act, d in asked.items() if d is not None
+    ]
     lines += made
     if made or touchy:
-        heard = "; ".join(f"{line.act} {demand_text(them, line.demand)}" for line in made) or "a question you would rather avoid"
-        response = (await ask_negotiator(ctx, gateway, them, me.actor, ExchangeResponse, heard)).value
+        heard = (
+            "; ".join(f"{line.act} {demand_text(them, line.demand)}" for line in made)
+            or "a question you would rather avoid"
+        )
+        response = (
+            await ask_negotiator(ctx, gateway, them, me.actor, ExchangeResponse, heard)
+        ).value
         decision = response.decision if response is not None else "refuse"
         if made:
-            lines.append(PublicLine(speaker=them.actor, act="accept" if decision == "accept" else "refuse"))
-        answer = known_proposition(response.answer, set(them.names), predicates) if response is not None else None
+            lines.append(
+                PublicLine(speaker=them.actor, act="accept" if decision == "accept" else "refuse")
+            )
+        answer = (
+            known_proposition(response.answer, set(them.names), predicates)
+            if response is not None
+            else None
+        )
         if decision == "answer" and answer is not None and touchy:
             lines[touchy[0]] = PublicLine(speaker=them.actor, act="answer", prop=answer)
     plan = ExchangePlan(goals={me.actor: intents[0].goal, them.actor: intents[1].goal}, lines=lines)
-    return proposal.model_copy(update={"params": proposal.params.model_copy(update={"exchange": plan})})
+    return proposal.model_copy(
+        update={"params": proposal.params.model_copy(update={"exchange": plan})}
+    )
 
 
 def raise_salience(ctx: RunContext, actor_id: str) -> None:
@@ -153,7 +189,9 @@ def raise_salience(ctx: RunContext, actor_id: str) -> None:
     state = ctx.runtime.cognition.get(actor_id)
     if state is not None:
         bump = ctx.tuning.salience.base[EVASION]
-        ctx.runtime.cognition[actor_id] = state.model_copy(update={"salience": state.salience + bump})
+        ctx.runtime.cognition[actor_id] = state.model_copy(
+            update={"salience": state.salience + bump}
+        )
 
 
 async def resolve_exchanges(
@@ -190,9 +228,20 @@ async def resolve_exchanges(
             budget = charge_call(budget, "exchanges", 0)
     t = ctx.state.world.t
     for target in sorted({proposals[i].params.target or "" for i in chosen} - set(views)):
-        views[target] = build_knowledge_view(ctx, target, ctx.runtime.cognition.get(target, CognitionState()), t)
+        views[target] = build_knowledge_view(
+            ctx, target, ctx.runtime.cognition.get(target, CognitionState()), t
+        )
     resolved = await asyncio.gather(
-        *(resolve_exchange(ctx, gateway, proposals[i], views[proposals[i].actor], views[proposals[i].params.target or ""]) for i in chosen)
+        *(
+            resolve_exchange(
+                ctx,
+                gateway,
+                proposals[i],
+                views[proposals[i].actor],
+                views[proposals[i].params.target or ""],
+            )
+            for i in chosen
+        )
     )
     result = list(proposals)
     for index, proposal in zip(chosen, resolved, strict=True):
@@ -224,10 +273,18 @@ def line_words(line: PublicLine, names: dict[str, str]) -> str:
     prop = line.prop
     said = ""
     if prop is not None:
-        parts = [names.get(prop.subject, prop.subject), prop.predicate.replace("_", " "), names.get(prop.object or "", prop.object or "")]
+        parts = [
+            names.get(prop.subject, prop.subject),
+            prop.predicate.replace("_", " "),
+            names.get(prop.object or "", prop.object or ""),
+        ]
         said = ("not " if prop.negated else "") + " ".join(word for word in parts if word)
     demand = line.demand
-    wanted = f"{demand.kind.replace('_', ' ')} {' '.join(names.get(e, e) for e in (demand.target, demand.item, demand.secret, demand.access_tag) if e)}" if demand else ""
+    wanted = (
+        f"{demand.kind.replace('_', ' ')} {' '.join(names.get(e, e) for e in (demand.target, demand.item, demand.secret, demand.access_tag) if e)}"
+        if demand
+        else ""
+    )
     return f"{line.act}: {said or wanted.strip()}".rstrip(": ")
 
 
@@ -241,15 +298,26 @@ def public_names(ctx: RunContext) -> dict[str, str]:
     )
 
 
-def scene_messages(ctx: RunContext, record: PublicConversationRecord, goals: dict[str, str]) -> list[ChatMessage]:
+def scene_messages(
+    ctx: RunContext, record: PublicConversationRecord, goals: dict[str, str]
+) -> list[ChatMessage]:
     """Builds the scriptwriter prompt from the public record, both NPCs' goals and their public personas only."""
     template = ctx.content.prompts[SCRIPTWRITER]
     names = public_names(ctx)
     personas = [ctx.content.characters[actor_id] for actor_id in record.participants]
     bodies = {
-        "people": "\n".join(f"{a} ({p.name}, {p.public_role}). Voice: {p.voice.strip()}" for a, p in zip(record.participants, personas, strict=True)),
-        "goals": "\n".join(f"{names[a]}: {goals.get(a, '') or 'nothing in particular'}" for a in record.participants),
-        "exchange": "\n".join(f"{names[line.speaker]}: {line_words(line, names)}" for line in record.lines) or "Small talk.",
+        "people": "\n".join(
+            f"{a} ({p.name}, {p.public_role}). Voice: {p.voice.strip()}"
+            for a, p in zip(record.participants, personas, strict=True)
+        ),
+        "goals": "\n".join(
+            f"{names[a]}: {goals.get(a, '') or 'nothing in particular'}"
+            for a in record.participants
+        ),
+        "exchange": "\n".join(
+            f"{names[line.speaker]}: {line_words(line, names)}" for line in record.lines
+        )
+        or "Small talk.",
     }
     parts = [f"{template.headers[name]}\n{bodies[name]}" for name in template.sections]
     return [
@@ -265,7 +333,11 @@ def template_prose(ctx: RunContext, record: PublicConversationRecord) -> list[Pr
     prose: list[ProseLine] = []
     for line in record.lines:
         words = line_words(line, names).partition(": ")[2]
-        prose.append(ProseLine(speaker=line.speaker, text=line_templates[line.act].format(prop=words, demand=words)))
+        prose.append(
+            ProseLine(
+                speaker=line.speaker, text=line_templates[line.act].format(prop=words, demand=words)
+            )
+        )
     return prose
 
 
@@ -287,10 +359,16 @@ async def render_exchange_prose(
     result = await gateway.call(
         request,
         ExchangeProse,
-        check=lambda p: next((f"unknown speaker {line.speaker}" for line in p.lines if line.speaker not in participants), None),
+        check=lambda p: next(
+            (
+                f"unknown speaker {line.speaker}"
+                for line in p.lines
+                if line.speaker not in participants
+            ),
+            None,
+        ),
         timeout_s=ctx.tuning.latency.commit_cap_s,
     )
     if result.value is None:
         return template_prose(ctx, public)
     return [ProseLine(speaker=line.speaker, text=line.text) for line in result.value.lines]
-            

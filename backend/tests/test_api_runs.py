@@ -13,9 +13,9 @@ from fastapi.testclient import TestClient
 
 from hidden_agenda.api.app import create_app
 from hidden_agenda.api.settings import Settings
+from hidden_agenda.core.models import ActionParams
 from hidden_agenda.persistence.store import open_store
 from hidden_agenda.runtime.checkpoint import CONTENT_KEY
-from hidden_agenda.core.models import ActionParams
 from hidden_agenda.runtime.models import ScriptStep
 
 TOKEN = "t" * 32
@@ -109,10 +109,18 @@ def test_reused_command_id_with_a_new_body_conflicts(api: TestClient) -> None:
     run_id = create_active_run(api)
     view = api.get(f"/v1/runs/{run_id}/view", headers=AUTH).json()
     wait = affordance(view, "wait")
-    api.post(f"/v1/runs/{run_id}/actions", json={"client_cmd_id": "c1", "affordance_id": wait["id"]}, headers=AUTH)
+    api.post(
+        f"/v1/runs/{run_id}/actions",
+        json={"client_cmd_id": "c1", "affordance_id": wait["id"]},
+        headers=AUTH,
+    )
     wait_until_free(api, run_id)
 
-    clash = api.post(f"/v1/runs/{run_id}/actions", json={"client_cmd_id": "c1", "affordance_id": "aff:x"}, headers=AUTH)
+    clash = api.post(
+        f"/v1/runs/{run_id}/actions",
+        json={"client_cmd_id": "c1", "affordance_id": "aff:x"},
+        headers=AUTH,
+    )
 
     assert clash.status_code == 409
     assert clash.json()["error"]["code"] == "command_mismatch"
@@ -122,7 +130,11 @@ def test_stale_affordance_returns_the_current_list(api: TestClient) -> None:
     """Choosing an action that is no longer offered is rejected and returns the actions offered now."""
     run_id = create_active_run(api)
 
-    response = api.post(f"/v1/runs/{run_id}/actions", json={"client_cmd_id": "c9", "affordance_id": "aff:nope"}, headers=AUTH)
+    response = api.post(
+        f"/v1/runs/{run_id}/actions",
+        json={"client_cmd_id": "c9", "affordance_id": "aff:nope"},
+        headers=AUTH,
+    )
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "stale_affordance"
@@ -144,7 +156,9 @@ def test_second_run_needs_abandon(api: TestClient) -> None:
     create_active_run(api)
 
     refused = api.post("/v1/runs", json={"seed": 4, "player_name": "Ash"}, headers=AUTH)
-    allowed = api.post("/v1/runs", json={"seed": 4, "player_name": "Ash", "abandon_active": True}, headers=AUTH)
+    allowed = api.post(
+        "/v1/runs", json={"seed": 4, "player_name": "Ash", "abandon_active": True}, headers=AUTH
+    )
 
     assert refused.json()["error"]["code"] == "run_active"
     assert allowed.status_code == 202
@@ -166,7 +180,7 @@ def test_stream_needs_the_token(api: TestClient) -> None:
     """Connecting to the stream without the token fails."""
     run_id = create_active_run(api)
 
-    with pytest.raises(Exception), api.websocket_connect(f"/v1/runs/{run_id}/stream") as socket:  # noqa: B017, PT011
+    with pytest.raises(Exception), api.websocket_connect(f"/v1/runs/{run_id}/stream") as socket:  # noqa: B017
         socket.receive_json()
 
 
@@ -187,15 +201,26 @@ def test_an_alarm_interrupts_a_search_and_refunds_the_rest(api: TestClient) -> N
     ctx = session.run_context()
     start = ctx.state.world.t
     ctx.state.world.actors["char:vahl"].location = "loc:control"
-    alarm = ScriptStep(at_t=start + 10, actor="char:vahl", def_id="trigger_alarm", params=ActionParams(choice="fire"))
+    alarm = ScriptStep(
+        at_t=start + 10,
+        actor="char:vahl",
+        def_id="trigger_alarm",
+        params=ActionParams(choice="fire"),
+    )
     ctx.scripts = [alarm]
     view = api.get(f"/v1/runs/{run_id}/view", headers=AUTH).json()
 
-    api.post(f"/v1/runs/{run_id}/actions", json={"client_cmd_id": "s1", "affordance_id": affordance(view, "search")["id"]}, headers=AUTH)
+    api.post(
+        f"/v1/runs/{run_id}/actions",
+        json={"client_cmd_id": "s1", "affordance_id": affordance(view, "search")["id"]},
+        headers=AUTH,
+    )
     after = wait_until_free(api, run_id)
 
     kinds = [envelope.type for envelope in session.buffer]
-    stopped = next(envelope.payload for envelope in session.buffer if envelope.type == "action.interrupted")
+    stopped = next(
+        envelope.payload for envelope in session.buffer if envelope.type == "action.interrupted"
+    )
     assert "action.completed" not in kinds[kinds.index("action.accepted") :]
     assert stopped.refunded_min == 10
     assert stopped.alert.severity == "alarm"
@@ -245,7 +270,9 @@ def test_abandoning_a_stored_run_removes_it_from_the_list(tmp_path: Path) -> Non
     with TestClient(create_app(settings)) as first:
         old = create_active_run(first)
     with TestClient(create_app(settings)) as second:
-        created = second.post("/v1/runs", json={"seed": 4, "player_name": "Ash", "abandon_active": True}, headers=AUTH)
+        created = second.post(
+            "/v1/runs", json={"seed": 4, "player_name": "Ash", "abandon_active": True}, headers=AUTH
+        )
         wait_for_status(second, created.json()["run_id"], "active")
         listed = second.get("/v1/runs", headers=AUTH).json()["runs"]
 
@@ -274,4 +301,3 @@ def test_resuming_a_run_saved_by_different_content_is_incompatible(tmp_path: Pat
 
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "run_incompatible"
-    

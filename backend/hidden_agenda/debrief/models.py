@@ -21,4 +21,3 @@ class ThreadProse(BaseModel):
     """The scriptwriter's report prose for one thread, with `[evt:id]` markers."""
 
     prose: str
-    
