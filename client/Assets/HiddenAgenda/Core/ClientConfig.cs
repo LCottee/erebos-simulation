@@ -19,5 +19,7 @@ namespace HiddenAgenda
         [Min(0f)] public float timelapseMinS = 1f;
         [Min(0f)] public float timelapseMaxS = 3f;
         [Min(1)] public int playerTextMax = 400;
+        [Min(0f)] public float headYawMax = 3f;
+        [Min(0f)] public float headPitchMax = 2f;
     }
 }

@@ -1,0 +1,332 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using HA.Core.Generated;
+using UnityEngine;
+
+namespace HiddenAgenda.Net
+{
+    public sealed class BackendProcess
+    {
+        public const string StationAlreadyInUse = "STATION ALREADY IN USE";
+        public const string PayloadMissing = "PAYLOAD MISSING";
+        public const string PayloadFailedIntegrity = "PAYLOAD FAILED INTEGRITY";
+        public const string BringingSystemsOnline = "BRINGING SYSTEMS ONLINE";
+
+        private readonly ClientConfig config;
+        private readonly string executable;
+        private readonly string dataDirectory;
+        private readonly string modelsDirectory;
+        private readonly string logPath;
+        private Process process;
+        private FileStream logStream;
+        private StreamWriter logWriter;
+
+        public string Token { get; private set; }
+        public Uri BaseUrl { get; private set; }
+        public BackendClient Client { get; private set; }
+
+        public BackendProcess(ClientConfig config)
+        {
+            this.config = config;
+            var backendDirectory = Path.Combine(
+                Application.streamingAssetsPath,
+                "backend"
+            );
+            var executableName =
+                Application.platform == RuntimePlatform.WindowsPlayer ||
+                Application.platform == RuntimePlatform.WindowsEditor
+                    ? "hidden-agenda-backend.exe"
+                    : "hidden-agenda-backend";
+            executable = Path.Combine(backendDirectory, executableName);
+            dataDirectory = Path.Combine(Application.persistentDataPath, "runs");
+            modelsDirectory = Path.Combine(backendDirectory, "models");
+            logPath = Path.Combine(Application.persistentDataPath, "logs", "backend.log");
+        }
+
+        public async Task<string> StartAsync(CancellationToken cancellationToken)
+        {
+            if (TryUseDevBackend(out var devUrl, out var devToken))
+            {
+                BaseUrl = devUrl;
+                Token = devToken;
+                Client = new BackendClient(BaseUrl, Token, new HttpClient());
+            }
+            else
+            {
+                LaunchPackagedBackend();
+            }
+
+            var health = await WaitForHealth(cancellationToken);
+            if (health.Llama.Status == LlamaStatusStatus.Missing)
+            {
+                return PayloadMissing;
+            }
+
+            if (health.Llama.Status == LlamaStatusStatus.Error)
+            {
+                return PayloadFailedIntegrity;
+            }
+
+            if (health.Llama.Status == LlamaStatusStatus.Loading)
+            {
+                return await WaitForModel(cancellationToken);
+            }
+
+            return null;
+        }
+
+        public async Task ShutdownAsync()
+        {
+            if (Client != null)
+            {
+                try
+                {
+                    await Client.Shutdown();
+                }
+                catch (HttpRequestException)
+                {
+                }
+                catch (BackendError)
+                {
+                }
+            }
+
+            if (process == null)
+            {
+                DisposeLog();
+                return;
+            }
+
+            var deadline = DateTime.UtcNow.AddSeconds(config.shutdownGraceS);
+            while (!process.HasExited && DateTime.UtcNow < deadline)
+            {
+                await Task.Yield();
+            }
+
+            if (!process.HasExited)
+            {
+                KillProcessTree();
+                await Task.Yield();
+            }
+
+            DisposeLog();
+        }
+
+        public static string BuildArguments(
+            int port,
+            int parentPid,
+            string dataDirectory,
+            string modelsDirectory
+        )
+        {
+            return
+                $"--port {port} --parent-pid {parentPid} " +
+                $"--data-dir {Quote(dataDirectory)} " +
+                $"--models-dir {Quote(modelsDirectory)}";
+        }
+
+        public static bool IsLoopbackUrl(string value, out Uri url)
+        {
+            if (!Uri.TryCreate(value, UriKind.Absolute, out url))
+            {
+                return false;
+            }
+
+            return
+                (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps) &&
+                (url.Host == "127.0.0.1" || url.Host == "localhost" || url.Host == "::1");
+        }
+
+        private void LaunchPackagedBackend()
+        {
+            var port = FindFreePort();
+            Token = GenerateToken();
+            BaseUrl = new Uri($"http://127.0.0.1:{port}");
+            Directory.CreateDirectory(dataDirectory);
+            Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
+            var start = new ProcessStartInfo
+            {
+                FileName = executable,
+                Arguments = BuildArguments(
+                    port,
+                    Process.GetCurrentProcess().Id,
+                    dataDirectory,
+                    modelsDirectory
+                ),
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true
+            };
+            start.Environment["HA_TOKEN"] = Token;
+            process = Process.Start(start);
+            if (process == null)
+            {
+                throw new InvalidOperationException("The backend process did not start.");
+            }
+
+            logStream = new FileStream(
+                logPath,
+                FileMode.Append,
+                FileAccess.Write,
+                FileShare.ReadWrite
+            );
+            logWriter = new StreamWriter(logStream, Encoding.UTF8) { AutoFlush = true };
+            process.OutputDataReceived += (_, args) => WriteLog(args.Data);
+            process.ErrorDataReceived += (_, args) => WriteLog(args.Data);
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            Client = new BackendClient(BaseUrl, Token, new HttpClient());
+        }
+
+        private async Task<Health> WaitForHealth(
+            CancellationToken cancellationToken
+        )
+        {
+            var deadline = TimeSpan.FromSeconds(config.healthTimeoutS);
+            var elapsed = TimeSpan.Zero;
+            while (elapsed < deadline)
+            {
+                if (process != null && process.HasExited && process.ExitCode == 3)
+                {
+                    throw new BackendBootException(StationAlreadyInUse);
+                }
+
+                try
+                {
+                    var health = await Client.Health(cancellationToken);
+                    if (health.Status == HealthStatus.Ready)
+                    {
+                        return health;
+                    }
+                }
+                catch (HttpRequestException)
+                {
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(0.25), cancellationToken);
+                elapsed += TimeSpan.FromSeconds(0.25);
+            }
+
+            throw new BackendBootException("BACKEND START TIMED OUT");
+        }
+
+        private async Task<string> WaitForModel(
+            CancellationToken cancellationToken
+        )
+        {
+            var deadline = TimeSpan.FromSeconds(config.modelLoadTimeoutS);
+            var elapsed = TimeSpan.Zero;
+            while (elapsed < deadline)
+            {
+                var health = await Client.Health(cancellationToken);
+                if (health.Llama.Status == LlamaStatusStatus.Ready)
+                {
+                    return null;
+                }
+
+                if (health.Llama.Status == LlamaStatusStatus.Missing)
+                {
+                    return PayloadMissing;
+                }
+
+                if (health.Llama.Status == LlamaStatusStatus.Error)
+                {
+                    return PayloadFailedIntegrity;
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(0.25), cancellationToken);
+                elapsed += TimeSpan.FromSeconds(0.25);
+            }
+
+            return PayloadFailedIntegrity;
+        }
+
+        private static int FindFreePort()
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            listener.Stop();
+            return port;
+        }
+
+        private static string GenerateToken()
+        {
+            var bytes = new byte[32];
+            using var random = RandomNumberGenerator.Create();
+            random.GetBytes(bytes);
+            var hex = new StringBuilder(bytes.Length * 2);
+            foreach (var value in bytes)
+            {
+                hex.Append(value.ToString("x2"));
+            }
+
+            return hex.ToString();
+        }
+
+        private static string Quote(string value)
+        {
+            return "\"" + value.Replace("\"", "\\\"") + "\"";
+        }
+
+        private void WriteLog(string line)
+        {
+            if (line != null)
+            {
+                logWriter?.WriteLine(line);
+            }
+        }
+
+        private void DisposeLog()
+        {
+            logWriter?.Dispose();
+            logStream?.Dispose();
+            logWriter = null;
+            logStream = null;
+        }
+
+        private void KillProcessTree()
+        {
+            var killTree = process.GetType().GetMethod("Kill", new[] { typeof(bool) });
+            if (killTree == null)
+            {
+                process.Kill();
+                return;
+            }
+
+            killTree.Invoke(process, new object[] { true });
+        }
+
+        private static bool TryUseDevBackend(out Uri url, out string token)
+        {
+#if HA_DEV
+            var external = Environment.GetEnvironmentVariable("HA_BACKEND_URL");
+            if (external != null && IsLoopbackUrl(external, out url))
+            {
+                token = Environment.GetEnvironmentVariable("HA_TOKEN");
+                return !string.IsNullOrEmpty(token);
+            }
+#endif
+            url = null;
+            token = null;
+            return false;
+        }
+    }
+
+    public sealed class BackendBootException : Exception
+    {
+        public BackendBootException(string message)
+            : base(message)
+        {
+        }
+    }
+}

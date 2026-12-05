@@ -14,6 +14,11 @@ namespace HiddenAgenda.Net
 
         public event Action<object> EnvelopeReceived;
 
+        public void SetStoreHost(StoreHost host)
+        {
+            storeHost = host;
+        }
+
         private IEnumerator Start()
         {
             if (storeHost == null)
