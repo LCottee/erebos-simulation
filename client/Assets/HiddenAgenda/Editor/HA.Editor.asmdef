@@ -1,0 +1,15 @@
+{
+  "name": "HA.Editor",
+  "rootNamespace": "HiddenAgenda.Editor",
+  "references": [
+    "HA.Core",
+    "HA.Net",
+    "HA.Presentation",
+    "HA.UI",
+    "HA.Audio"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}

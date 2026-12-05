@@ -1,0 +1,8 @@
+{
+  "name": "HA.Audio",
+  "rootNamespace": "HiddenAgenda.Audio",
+  "references": [
+    "HA.Core"
+  ],
+  "autoReferenced": true
+}

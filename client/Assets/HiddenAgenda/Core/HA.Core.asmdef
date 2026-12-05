@@ -1,0 +1,12 @@
+{
+  "name": "HA.Core",
+  "rootNamespace": "HiddenAgenda",
+  "references": [
+    "Newtonsoft.Json"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Newtonsoft.Json.dll"
+  ],
+  "autoReferenced": true
+}

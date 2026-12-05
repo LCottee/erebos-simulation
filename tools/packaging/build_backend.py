@@ -44,6 +44,18 @@ def copy_models(models_dir: Path, target: Path) -> list[str]:
     return [name for name in listed if not (models_dir / name).exists()]
 
 
+def copy_llama_runtime(binary: Path, target: Path) -> None:
+    """Copy llama-server and its sibling DLLs from a Windows release folder."""
+    target.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(binary, target / LLAMA_NAME)
+    if sys.platform != "win32":
+        return
+    for dependency in sorted(binary.parent.glob("*.dll")):
+        shutil.copy2(dependency, target / dependency.name)
+    for licence in sorted(binary.parent.glob("LICENSE*")):
+        shutil.copy2(licence, target / licence.name)
+
+
 def main() -> None:
     """Runs PyInstaller, then copies `content/`, `schemas/`, the models and `llama-server` beside the
     executable, printing a warning for anything missing.
@@ -65,7 +77,7 @@ def main() -> None:
         shutil.copytree(REPO_ROOT / folder, build_dir / folder)
     missing = copy_models(args.models_dir, build_dir / "models")
     if args.llama_binary is not None:
-        shutil.copy2(args.llama_binary, build_dir / LLAMA_NAME)
+        copy_llama_runtime(args.llama_binary, build_dir)
     print(f"Built {build_dir}")
     for name in missing:
         print(f"warning: {name} is in the manifest but not in {args.models_dir}", file=sys.stderr)

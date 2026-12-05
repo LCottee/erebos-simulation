@@ -16,10 +16,13 @@ from pydantic import BaseModel
 
 from hidden_agenda.sim.derived import human_id, inventory, meeting_present, route_next, voting_crew
 from hidden_agenda.sim.models import (
+    ActorStatusChanged,
     ActorSuspicion,
+    CommandChanged,
     Event,
     ManifestChanged,
     Meeting,
+    MeetingArchived,
     MeetingChanged,
     Nomination,
     PausedTick,
@@ -437,6 +440,7 @@ def verdict(
     return [*heard, nomination.model_copy(update={"passed": passed})]
 
 
+
 def resolution_changes(ctx: RuleContext, nomination: Nomination) -> list[StateChange]:
     """Returns the state changes a passed nomination makes (docs/04 §7.2 resolution table).
 
@@ -450,10 +454,62 @@ def resolution_changes(ctx: RuleContext, nomination: Nomination) -> list[StateCh
         case "suspect":
             return [ActorSuspicion(actor=nominee.id, level="suspect")]
         case "guilty" if nomination.evidence_event_ids:
-            return [
-                ActorSuspicion(actor=nominee.id, level="guilty"),
-                ManifestChanged(actor=nominee.id, seated=False),
-            ]
+            return [ActorSuspicion(actor=nominee.id, level="guilty"), ManifestChanged(actor=nominee.id, seated=False)]
         case "clear":
             level = "suspect" if nominee.suspicion == "guilty" else "clear"
             changes: list[StateChange] = [ActorSuspicion(actor=nominee.id, level=level)]
+            if nominee.status == "detained":
+                changes.append(ActorStatusChanged(actor=nominee.id, status="free"))
+            return changes
+        case "no_confidence":
+            command = world.command.model_copy(update={"backed_successor": nomination.successor})
+            return [CommandChanged(command=command)]
+        case "strike_seat":
+            return [ManifestChanged(actor=nominee.id, seated=False)]
+    return []
+
+
+def resolve(ctx: RuleContext, meeting: Meeting) -> list[Event]:
+    """Ends the meeting, applying the leading passed nomination if there is one, and archives it."""
+    leading = next((n for n in reversed(meeting.passed) if n.passed), None)
+    changes = resolution_changes(ctx, leading) if leading is not None else []
+    text = f"{leading.charge}:{leading.nominee}" if leading is not None else None
+    ended = meeting.model_copy(update={"phase": "ended", "current": None, "resolution": text})
+    archive: list[StateChange] = [MeetingChanged(meeting=ended), MeetingArchived(meeting=ended)]
+    event = meeting_event(ctx, "meeting_resolved", None, [*changes, *archive], text)
+    return [event.model_copy(update={"targets": [leading.nominee] if leading else []})]
+
+
+def meeting_step(ctx: RuleContext, answered: str | None, pending: Pending) -> list[Event]:
+    """Advances the current meeting by one phase; does nothing if there is no meeting.
+
+    A briefing (the morning talk-only meeting) closes its floor at once, with no nominations.
+
+    Args:
+        ctx: The rule context after this tick's proposed actions resolved.
+        answered: The meeting turn the player was asked for at the start of this tick, if any.
+        pending: Numbers the placeholder ids for facts the step writes; real ids are assigned
+            when the events are committed.
+
+    Returns:
+        The meeting's events for this tick, in order.
+    """
+    world = ctx.world
+    meeting = world.meeting
+    if meeting is None or meeting.phase == "ended":
+        return []
+    match meeting.phase:
+        case "assembling":
+            return assemble(ctx, meeting) if world.t >= meeting.opens_t else []
+        case "open" if meeting.kind == "briefing" or world.t >= (meeting.closes_by_t or world.t + 1):
+            closed = meeting.model_copy(update={"phase": "resolved"})
+            return [meeting_event(ctx, "floor_closed", None, [MeetingChanged(meeting=closed)])]
+        case "open":
+            return floor_turn(ctx, meeting, answered, pending)
+        case "nomination":
+            return defence(ctx, meeting, answered)
+        case "voting":
+            return tally(ctx, meeting, answered)
+    return resolve(ctx, meeting)
+
+    

@@ -14,7 +14,7 @@ The player experiences the station through a **diegetic control room** (CRT came
 
 ## 2. Architecture in one paragraph
 
-A **Unity 6 (URP, C#) client** handles presentation only. A **Python 3.12 backend** (FastAPI + Pydantic v2 + asyncio + SQLAlchemy/SQLite) is the **authoritative simulation**. The backend runs as a **local sidecar process** launched by the client and talks to it over **HTTP (commands) + WebSocket (event stream)** on `127.0.0.1`. NPC cognition goes through one provider interface: a **packaged local GGUF via `llama-server`**, or an **OpenAI-compatible API the player pays for**. Target player hardware for the local path is **12 GB VRAM minimum / 16 GB recommended**. The dev rig is a single 24 GB GPU.
+A **Unity 6 (URP, C#) client** handles presentation only. A **Python 3.12 backend** (FastAPI + Pydantic v2 + asyncio + SQLAlchemy/SQLite) is the **authoritative simulation**. The backend runs as a **local sidecar process** launched by the client and talks to it over **HTTP (commands) + WebSocket (event stream)** on `127.0.0.1`. NPC cognition goes through one provider interface: a **packaged local GGUF via `llama-server`**, or an **OpenAI-compatible API the player pays for**. Target player hardware for the local path is **8 GB VRAM minimum / 16 GB recommended**. The dev rig is a single 24 GB GPU.
 
 ```
 ┌──────────── Unity client (C#) ────────────┐      ┌────────────── Python backend ───────────────┐
@@ -118,7 +118,7 @@ hidden-agenda/
 4. **M3 Scenario generator + anomalies + debrief (text)**.
 5. **M4 Unity aesthetic slice** (can start in parallel with M1 using fake data): control room, CRT feeds, Lab B scene, conversation UI.
 6. **M5 Integration**: Unity ↔ backend, sidecar launcher, packaged model verified at boot.
-7. **M6 Tuning & evals**: surprise metrics, leak detection, latency budget on 12 GB hardware.
+7. **M6 Tuning & evals**: surprise metrics, leak detection, latency budget on 8 GB hardware.
 
 ## 7. Coding conventions
 

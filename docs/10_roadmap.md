@@ -248,13 +248,13 @@ file produces the install fault and does not start a run. Reconnect
 midᚠrun (`since=seq`) does not duplicate events or skip a minute. A
 release build (no `HA_DEV`ᚺ no `ᚠᚠdev`) cannot fetch `/v1/dev/
 runs/.../truth` (404) and ignores `ᚠᚠmodel`.
-**Not in M5ᚹ** the 12 GB certification (that is M6)ᚺ voiceᚺ
+**Not in M5ᚹ** the 8 GB certification (that is M6)ᚺ voiceᚺ
 controller support.
 ## 8. M6 — Tuning and evals
 **Deliver**
 ᚠ `eval live` on the dev GPU for the candidate modelᚺ report
 committed under `eval/`.
-ᚠ A pass or a written gap for tier `min` (12 GB). Do not mark the
+ᚠ A pass or a written gap for tier `min` (8 GB). Do not mark the
 tier passed by extrapolating from 24 GB.
 ᚠ Tuning changes in `content/tuning.yaml` onlyᚺ with the metric
 that moved written in the commit message.
@@ -270,12 +270,12 @@ unprompted at least once per act.
 seeds or explicitly waived in `docs/00_decisions.md` with a reason.
 Every GGUF named in `models/manifest.json` is in the installᚺ its
 sha256 matchesᚺ and its licence allows commercial redistribution. At
-least one of them fits the 12 GB floor.
+least one of them fits the 8 GB floor.
 **Done when** docs/01 §10's six feel targets are either met on those
 seeds or explicitly waived in `docs/00_decisions.md` with a reason.
 Every GGUF named in `models/manifest.json` is in the installᚺ its
 sha256 matchesᚺ and its licence allows commercial redistribution. At
-least one of them fits the 12 GB floor.
+least one of them fits the 8 GB floor.
 ## 9. Prototype acceptance (all milestones)
 The prototype is finished when a new player canᚹ
 ᚠ Sit a 30–45 minute sessionᚺ one inᚠgame dayᚺ and reach a debrief.

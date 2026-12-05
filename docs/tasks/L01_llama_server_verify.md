@@ -19,7 +19,7 @@ providers.py`.
 ## Steps
 1. Put a GGUF in `models/` and write `models/manifest.json`ᚹ
 `ᚦᛒmodelsᛒᚹ ᚲᚦᛒmodel_idᛒᚹ ᛒ...ᛒᚺ ᛒlabelᛒᚹ ᛒ...ᛒᚺ ᛒfilenameᛒᚹ
-ᛒx.ggufᛒᚺ ᛒsize_bytesᛒᚹ Nᚺ ᛒsha256ᛒᚹ ᛒ...ᛒᚺ ᛒmin_vram_gbᛒᚹ 12ᚺ
+ᛒx.ggufᛒᚺ ᛒsize_bytesᛒᚹ Nᚺ ᛒsha256ᛒᚹ ᛒ...ᛒᚺ ᛒmin_vram_gbᛒᚹ 8ᚺ
 ᛒlicenceᛒᚹ ᛒ...ᛒᚱᚷᚱ`. Get the hash with `.venv/bin/python ᚠc ᛒfrom
 hidden_agenda.llm.manifest import file_sha256; from pathlib import
 Path; print(file_sha256(Path('models/x.gguf')))ᛒ`.

@@ -1,0 +1,20 @@
+{
+  "name": "HA.Tests.EditMode",
+  "rootNamespace": "HiddenAgenda.Tests.EditMode",
+  "references": [
+    "HA.Core",
+    "HA.Net",
+    "Newtonsoft.Json"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Newtonsoft.Json.dll"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false
+}

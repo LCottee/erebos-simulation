@@ -1,0 +1,13 @@
+{
+  "name": "HA.Dev",
+  "rootNamespace": "HiddenAgenda.Dev",
+  "references": [
+    "HA.Core",
+    "HA.Net",
+    "HA.UI"
+  ],
+  "defineConstraints": [
+    "HA_DEV"
+  ],
+  "autoReferenced": true
+}

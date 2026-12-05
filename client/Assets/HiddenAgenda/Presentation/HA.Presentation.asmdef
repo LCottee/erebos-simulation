@@ -1,0 +1,11 @@
+{
+  "name": "HA.Presentation",
+  "rootNamespace": "HiddenAgenda.Presentation",
+  "references": [
+    "HA.Core",
+    "HA.Net",
+    "Unity.Cinemachine",
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": true
+}

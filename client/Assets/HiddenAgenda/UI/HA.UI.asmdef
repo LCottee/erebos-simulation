@@ -1,0 +1,9 @@
+{
+  "name": "HA.UI",
+  "rootNamespace": "HiddenAgenda.UI",
+  "references": [
+    "HA.Core",
+    "HA.Net"
+  ],
+  "autoReferenced": true
+}

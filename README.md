@@ -146,7 +146,7 @@ The terminal client, the evaluation harness and the server all read the same `HA
 |---|---|---|
 | None (default) | `HA_PROVIDER=none` | Characters use rule-based behaviour only |
 | Remote API | `HA_PROVIDER=remote`, `HA_REMOTE_BASE_URL`, `HA_REMOTE_MODEL`, `HA_REMOTE_KEY` | Any OpenAI-compatible endpoint. Must be `https`, except on localhost |
-| Local model | `HA_PROVIDER=local`, `HA_LOCAL_MODEL_ID`, `HA_LLAMA_BINARY`, optionally `HA_HARDWARE_TIER` (`min`, `rec` or `dev`) | Runs a GGUF model with `llama-server`. The model must be listed in `models/manifest.json` with its size and SHA-256, and is verified before use. Plan on 12 GB of VRAM at minimum, 16 GB recommended |
+| Local model | `HA_PROVIDER=local`, `HA_LOCAL_MODEL_ID`, `HA_LLAMA_BINARY`, optionally `HA_HARDWARE_TIER` (`min`, `rec` or `dev`) | Runs a GGUF model with `llama-server`. The model must be listed in `models/manifest.json` with its size and SHA-256, and is verified before use. Plan on 8 GB of VRAM at minimum, 16 GB recommended |
 
 Example with a remote API:
 

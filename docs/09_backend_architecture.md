@@ -557,7 +557,7 @@ human rubric. The licence must allow commercial redistribution or
 the candidate is rejected before it is timed.
 Replace the tok/s planning numbers in `content/tuning.yaml` with the
 measured ones from the first `eval live` on the 24 GB dev GPU andᚺ
-when availableᚺ a 12 GB card. Until a 12 GB run existsᚺ record the
+when availableᚺ an 8 GB card. Until an 8 GB run existsᚺ record the
 gap in the report rather than inventing a pass.
 ## 7. Testing
 Invariant tests live in `backend/tests/invariants/`. Each maps to

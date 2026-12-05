@@ -19,7 +19,7 @@ thresholds in `content/tuning.yaml` under a new `evalᚹ` block.
 3. Run `HA_PROVIDER=local ... .venv/bin/python ᚠm
 hidden_agenda.tools.evals ᚠᚠseeds 0ᚠ4 ᚠᚠproviderᚠenv ᚠᚠsuite live
 ᚠᚠout eval/live_<model>.json` on the dev GPU. Commit the report.
-4. Run the same on a 12 GB card (or with `HA_HARDWARE_TIER=min`) and
+4. Run the same on an 8 GB card (or with `HA_HARDWARE_TIER=min`) and
 commitᚺ or write the gap in `docs/00_decisions.md`.
 ## Done when
 ᚠ `tests/test_evals.py` covers each new metric with the mock

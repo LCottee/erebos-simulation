@@ -1005,7 +1005,7 @@ long wait therefore never stalls. It just has fewer considered NPC
 movesᚺ and the Storyteller's S11 priority decides which NPCs get the
 remaining calls.
 **What is not possible locallyᚹ** truly concurrent reasoning for all
-six NPCs on every tick at the 12 GB floor. The design does not need
+six NPCs on every tick at the 8 GB floor. The design does not need
 it. If evals show the player regularly waiting past these capsᚺ the
 fix is in this orderᚹ
 1. Lower the strategic budget.
@@ -1043,12 +1043,12 @@ same schemas; the player supplies `base_url`ᚺ `model` name and key
 (Dᚠ27).
 Choose packaged files with the eval harness before a release (docs/
 09 §6). Each file's licence must allow commercial redistributionᚺ
-and at least one file must fit in 12 GB beside the client. Dev
+and at least one file must fit in 8 GB beside the client. Dev
 builds may pass `ᚠᚠdev ᚠᚠmodel <candidate>` to compare a file that
 is not in the allowlist. Release builds ignore that flag.
 Choose packaged files with the eval harness before a release (docs/
 09 §6). Each file's licence must allow commercial redistributionᚺ
-and at least one file must fit in 12 GB beside the client. Dev
+and at least one file must fit in 8 GB beside the client. Dev
 builds may pass `ᚠᚠdev ᚠᚠmodel <candidate>` to compare a file that
 is not in the allowlist. Release builds ignore that flag.
 ### 9.1 Prompt text

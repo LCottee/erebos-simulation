@@ -38,9 +38,9 @@ remote path (Dᚠ27). |
 Crossᚠplatform (CUDA/Vulkan/Metal)ᚺ bundleableᚺ JSONᚠschema
 constrained outputᚺ parallel slotsᚺ prompt cache. Used whenever the
 selected model is one of the packaged GGUFs. |
-| Dᚠ11 | Hardwareᚹ **dev 24 GB GPU; players 12 GB min / 16 GB
+| Dᚠ11 | Hardwareᚹ **dev 24 GB GPU; players 8 GB min / 16 GB
 recommended** | Design is tuned for ~4B–9B Q4 modelsᚺ the band that
-fits 12 GB beside the client (Pᚠ10); 24 GB rig runs a larger
+fits 8 GB beside the client (Pᚠ10); 24 GB rig runs a larger
 ᛒceilingᛒ model for comparison evals. |
 | Dᚠ12 | Persistenceᚹ **SQLite via SQLAlchemy 2 (+ Alembic)**ᚺ one
 DB file per run | Nothing for players to install; Postgres remains
