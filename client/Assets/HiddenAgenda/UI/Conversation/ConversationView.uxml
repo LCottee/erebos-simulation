@@ -1,0 +1,22 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:VisualElement name="conversation-overlay" class="conversation-overlay">
+    <ui:VisualElement name="portrait-panel" class="portrait-panel">
+      <ui:VisualElement name="portrait" class="portrait" />
+      <ui:Label name="waveform" class="waveform" text="/// AUDIO LINK ///" />
+      <ui:Label name="partner" class="partner" />
+      <ui:Label name="patience" class="patience" />
+    </ui:VisualElement>
+    <ui:VisualElement class="transcript-panel">
+      <ui:VisualElement class="conversation-header">
+        <ui:Label name="clock" />
+        <ui:Label name="cost" />
+      </ui:VisualElement>
+      <ui:ScrollView name="transcript" class="transcript" />
+      <ui:VisualElement name="input-row" class="input-row">
+        <ui:TextField name="player-input" multiline="true" />
+        <ui:Button name="send" text="SEND" />
+        <ui:Button name="end" text="END" />
+      </ui:VisualElement>
+    </ui:VisualElement>
+  </ui:VisualElement>
+</ui:UXML>

@@ -4,6 +4,8 @@
   "references": [
     "HA.Core",
     "HA.Net",
+    "HA.UI",
+    "HA.Presentation",
     "Newtonsoft.Json"
   ],
   "overrideReferences": true,

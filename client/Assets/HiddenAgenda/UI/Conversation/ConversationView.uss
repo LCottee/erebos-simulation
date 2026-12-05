@@ -1,0 +1,12 @@
+.conversation-overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; flex-direction: row; background-color: rgba(7,8,10,0.94); color: #C9D6CF; padding: 24px; }
+.portrait-panel { width: 34%; align-items: center; justify-content: center; background-color: #101216; }
+.portrait { width: 320px; height: 420px; border-width: 2px; border-color: #3E5872; }
+.waveform { color: #7FBF8E; display: none; }
+.partner, .patience { margin-top: 8px; color: #E0A040; }
+.transcript-panel { flex-grow: 1; padding-left: 18px; }
+.conversation-header, .input-row { flex-direction: row; justify-content: space-between; }
+.transcript { flex-grow: 1; margin: 10px 0; }
+.line { white-space: normal; padding: 6px; border-bottom-color: #3E5872; border-bottom-width: 1px; }
+.taken-as { color: #7FBF8E; -unity-font-style: italic; padding-left: 16px; }
+.input-row TextField { flex-grow: 1; min-height: 48px; }
+.input-row Button { color: #E0A040; }

@@ -226,7 +226,12 @@ namespace HiddenAgenda.Net
             }
 
             var body = EnvelopeReader.Deserialize<ErrorBody>(json);
-            throw new BackendError(status, body.Error.Code, body.Error.Message);
+            throw new BackendError(
+                status,
+                body.Error.Code,
+                body.Error.Message,
+                body.Error.Affordances
+            );
         }
     }
 }

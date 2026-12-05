@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:VisualElement name="terminal-root" class="terminal-root">
+    <ui:VisualElement name="top-bar" class="top-bar">
+      <ui:Label text="HTAS/OS // EREBUS DEEP FIELD STATION" />
+      <ui:Label name="clock" text="00:00" />
+    </ui:VisualElement>
+    <ui:VisualElement class="terminal-body">
+      <ui:VisualElement name="launcher" class="launcher" />
+      <ui:VisualElement name="app-area" class="app-area" />
+    </ui:VisualElement>
+  </ui:VisualElement>
+</ui:UXML>

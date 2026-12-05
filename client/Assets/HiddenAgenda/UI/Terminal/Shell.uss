@@ -1,0 +1,9 @@
+.terminal-root { flex-grow: 1; background-color: #07080A; color: #7FBF8E; padding: 12px; }
+.top-bar { height: 34px; flex-direction: row; justify-content: space-between; border-bottom-width: 1px; border-bottom-color: #7FBF8E; }
+.terminal-body { flex-grow: 1; flex-direction: row; }
+.launcher { width: 150px; padding: 8px; border-right-width: 1px; border-right-color: #3E5872; }
+.launcher Button, .app-actions Button { color: #E0A040; border-color: #E0A040; background-color: #101216; margin: 3px; }
+.app-area { flex-grow: 1; padding: 10px; }
+.app-list { flex-grow: 1; }
+.row { border-bottom-width: 1px; border-bottom-color: #3E5872; padding: 5px; white-space: normal; }
+.muted { color: #C9D6CF; }

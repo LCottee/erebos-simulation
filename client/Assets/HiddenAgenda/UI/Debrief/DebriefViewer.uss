@@ -1,0 +1,9 @@
+.debrief { flex-grow: 1; background-color: #07080A; color: #C9D6CF; padding: 24px; }
+.classification { color: #C2302A; letter-spacing: 4px; }
+.headline { color: #7FBF8E; font-size: 32px; margin: 12px 0; }
+.body { flex-grow: 1; flex-direction: row; }
+.sections { width: 210px; border-right-width: 1px; border-right-color: #3E5872; }
+.sections Button, .debrief > Button { color: #E0A040; margin: 4px; }
+.report { flex-grow: 1; padding: 16px; }
+.block-title { color: #E0A040; font-size: 20px; margin-top: 10px; }
+.block-prose, .timeline { white-space: normal; margin: 6px 0; }

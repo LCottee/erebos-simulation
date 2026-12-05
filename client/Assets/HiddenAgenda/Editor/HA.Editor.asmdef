@@ -6,7 +6,8 @@
     "HA.Net",
     "HA.Presentation",
     "HA.UI",
-    "HA.Audio"
+    "HA.Audio",
+    "Unity.Cinemachine"
   ],
   "includePlatforms": [
     "Editor"

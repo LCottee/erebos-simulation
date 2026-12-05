@@ -1,11 +1,15 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using HiddenAgenda.Presentation;
 using HiddenAgenda.Net;
 using Unity.Cinemachine;
+using HiddenAgenda.UI;
+using UnityEngine.UIElements;
 
 namespace HiddenAgenda.Editor
 {
@@ -19,6 +23,9 @@ namespace HiddenAgenda.Editor
             CreateScenes();
             CreateCrtTestScene();
             CreateControlRoomScene();
+            CreateTerminalPanel();
+            CreateFeedStages();
+            CreateLabBScene();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
@@ -263,6 +270,291 @@ namespace HiddenAgenda.Editor
             };
             AssetDatabase.CreateAsset(material, path);
             return material;
+        }
+
+        private static void CreateTerminalPanel()
+        {
+            var scenePath = Root + "/Scenes/ControlRoom.unity";
+            var scene = EditorSceneManager.OpenScene(scenePath);
+            var terminal = GameObject.Find("Terminal");
+            if (terminal == null || terminal.GetComponent<TerminalPanel>() != null)
+            {
+                return;
+            }
+
+            var settingsPath = Root + "/UI/Terminal/TerminalPanelSettings.asset";
+            var settings = AssetDatabase.LoadAssetAtPath<PanelSettings>(settingsPath);
+            if (settings == null)
+            {
+                settings = ScriptableObject.CreateInstance<PanelSettings>();
+                AssetDatabase.CreateAsset(settings, settingsPath);
+            }
+
+            var texturePath = Root + "/UI/Terminal/TerminalScreen.renderTexture";
+            var texture = AssetDatabase.LoadAssetAtPath<RenderTexture>(texturePath);
+            if (texture == null)
+            {
+                texture = new RenderTexture(640, 480, 16)
+                {
+                    name = "TerminalScreen"
+                };
+                AssetDatabase.CreateAsset(texture, texturePath);
+            }
+
+            settings.targetTexture = texture;
+            var document = terminal.AddComponent<UIDocument>();
+            document.panelSettings = settings;
+            var panel = terminal.AddComponent<TerminalPanel>();
+            panel.Configure(
+                GameObject.Find("Store Host")!.GetComponent<StoreHost>(),
+                Camera.main,
+                terminal.GetComponent<Collider>(),
+                texture,
+                settings,
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                    Root + "/UI/Terminal/Shell.uxml"
+                ),
+                AssetDatabase.LoadAssetAtPath<StyleSheet>(
+                    Root + "/UI/Terminal/Shell.uss"
+                ),
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                    Root + "/UI/Terminal/Apps/App.uxml"
+                )
+            );
+            terminal.GetComponent<Renderer>().material =
+                new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+            terminal.GetComponent<Renderer>().material.mainTexture = texture;
+            EditorSceneManager.SaveScene(scene, scenePath);
+        }
+
+        private static void CreateFeedStages()
+        {
+            var scene = EditorSceneManager.OpenScene(Root + "/Scenes/ControlRoom.unity");
+            if (GameObject.Find("Feed Stages") != null)
+            {
+                return;
+            }
+
+            var root = new GameObject("Feed Stages");
+            var stages = new List<FeedStage>();
+            stages.Add(CreateFeedStage(
+                "Lab B",
+                "loc:lab_b",
+                new Vector3(20, -100, 0),
+                new[]
+                {
+                    new KeyValuePair<string, Vector3>(
+                        "spot:lab_b.bench",
+                        new Vector3(-1.5f, 0, 0)
+                    ),
+                    new KeyValuePair<string, Vector3>(
+                        "spot:lab_b.door",
+                        new Vector3(1.5f, 0, 2)
+                    )
+                },
+                root.transform
+            ));
+            stages.Add(CreateFeedStage(
+                "Mess",
+                "loc:mess",
+                new Vector3(-20, -100, 0),
+                new[]
+                {
+                    new KeyValuePair<string, Vector3>(
+                        "spot:mess.table",
+                        new Vector3(0, 0, 0)
+                    )
+                },
+                root.transform
+            ));
+
+            var actorIds = new[]
+            {
+                "char:player",
+                "char:vahl",
+                "char:okafor",
+                "char:quinlan",
+                "char:brandt",
+                "char:reyes",
+                "char:hale"
+            };
+            var standIns = new List<StandIn>();
+            foreach (var actorId in actorIds)
+            {
+                var figure = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                figure.name = actorId;
+                figure.transform.SetParent(root.transform);
+                figure.transform.position = new Vector3(0, -100, 0);
+                figure.transform.localScale = Vector3.one * 0.6f;
+                var standIn = figure.AddComponent<StandIn>();
+                standIn.Configure(actorId);
+                standIns.Add(standIn);
+            }
+
+            var storeHost = GameObject.Find("Store Host")!.GetComponent<StoreHost>();
+            var driver = root.AddComponent<OccupancyDriver>();
+            driver.Configure(storeHost, stages, standIns);
+            var pool = root.AddComponent<FeedCameraPool>();
+            var monitors = GameObject.FindObjectsByType<CrtFeedMaterial>(
+                FindObjectsInactive.Include
+            ).Where(component =>
+                component.name.StartsWith("Feed ", StringComparison.Ordinal) ||
+                component.name == "Selected Feed"
+            ).ToList();
+            pool.Configure(
+                AssetDatabase.LoadAssetAtPath<ClientConfig>(
+                    Root + "/Config/ClientConfig.asset"
+                ),
+                storeHost,
+                stages,
+                monitors
+            );
+            EditorSceneManager.SaveScene(scene, Root + "/Scenes/ControlRoom.unity");
+        }
+
+        private static FeedStage CreateFeedStage(
+            string name,
+            string location,
+            Vector3 origin,
+            KeyValuePair<string, Vector3>[] spotValues,
+            Transform parent
+        )
+        {
+            var stageObject = new GameObject(name + " Feed Stage");
+            stageObject.transform.SetParent(parent);
+            stageObject.transform.position = origin;
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            floor.name = name + " Floor";
+            floor.transform.SetParent(stageObject.transform);
+            floor.transform.localPosition = Vector3.zero;
+            var spots = new List<FeedSpot>();
+            foreach (var value in spotValues)
+            {
+                var spot = new GameObject(value.Key);
+                spot.transform.SetParent(stageObject.transform);
+                spot.transform.localPosition = value.Value;
+                spots.Add(new FeedSpot(value.Key, spot.transform));
+            }
+
+            var cameraObject = new GameObject(name + " Camera");
+            cameraObject.transform.SetParent(stageObject.transform);
+            cameraObject.transform.localPosition = new Vector3(0, 3, -5);
+            cameraObject.transform.LookAt(stageObject.transform);
+            var stageCamera = cameraObject.AddComponent<Camera>();
+            stageCamera.enabled = false;
+            var stage = stageObject.AddComponent<FeedStage>();
+            stage.Configure(location, stageCamera, spots);
+            return stage;
+        }
+
+        private static void CreateLabBScene()
+        {
+            const string path = Root + "/Scenes/LabB.unity";
+            var scene = EditorSceneManager.OpenScene(path);
+            if (GameObject.Find("LabBShowcase") != null)
+            {
+                return;
+            }
+
+            var root = new GameObject("LabBShowcase");
+            var concrete = SolidMaterial(
+                "ConcreteLabB",
+                new Color(0.36f, 0.37f, 0.35f)
+            );
+            var voidMaterial = SolidMaterial(
+                "VoidLabB",
+                new Color(0.027f, 0.031f, 0.039f)
+            );
+            var amber = SolidMaterial(
+                "AmberLabB",
+                new Color(0.88f, 0.63f, 0.25f)
+            );
+
+            CreateCube("Floor", root.transform, new Vector3(0, -0.1f, 0), new Vector3(8, 0.2f, 9), concrete);
+            CreateCube("North Wall", root.transform, new Vector3(0, 2.2f, 4.5f), new Vector3(8, 4.4f, 0.2f), concrete);
+            CreateCube("West Wall", root.transform, new Vector3(-4, 2.2f, 0), new Vector3(0.2f, 4.4f, 9), concrete);
+            var bench = CreateCube("Lab Bench", root.transform, new Vector3(-1.2f, 0.7f, 1), new Vector3(3.2f, 1.4f, 1), voidMaterial);
+            var freezer = CreateCube("Sample Freezer", root.transform, new Vector3(2.5f, 1.2f, 3.7f), new Vector3(1.4f, 2.4f, 1), voidMaterial);
+            CreateCube("Frost", root.transform, new Vector3(2.5f, 1.8f, 3.18f), new Vector3(1.1f, 1.1f, 0.02f), amber);
+            var door = CreateCube("Lab Door", root.transform, new Vector3(3.7f, 1.7f, -3.8f), new Vector3(0.25f, 3.4f, 1.8f), voidMaterial);
+            CreateCube("Warning Stencil", root.transform, new Vector3(-2.8f, 2.4f, 4.36f), new Vector3(1.6f, 0.45f, 0.02f), amber);
+
+            var fluorescent = new GameObject("Fluorescent");
+            fluorescent.transform.SetParent(root.transform);
+            fluorescent.transform.position = new Vector3(0, 4, 0);
+            var lamp = fluorescent.AddComponent<Light>();
+            lamp.type = LightType.Rectangle;
+            lamp.color = new Color(0.79f, 0.84f, 0.81f);
+            lamp.intensity = 8f;
+            var taskLight = new GameObject("Amber Task Lamp").AddComponent<Light>();
+            taskLight.transform.SetParent(root.transform);
+            taskLight.transform.position = new Vector3(-2, 2.2f, 1);
+            taskLight.type = LightType.Point;
+            taskLight.color = new Color(0.88f, 0.63f, 0.25f);
+            taskLight.intensity = 18f;
+
+            var source = new GameObject("Lab Camera").AddComponent<Camera>();
+            source.transform.position = new Vector3(0, 1.9f, -4.2f);
+            source.gameObject.AddComponent<CinemachineBrain>();
+            var shots = new List<CinemachineCamera>
+            {
+                CreateShot("Lab B Wide", new Vector3(0, 2.3f, -4), Quaternion.Euler(8, 0, 0)),
+                CreateShot("Lab B Bench", new Vector3(-3.1f, 1.8f, -0.8f), Quaternion.Euler(0, 65, 0)),
+                CreateShot("Lab B Freezer", new Vector3(3.5f, 2f, 0.8f), Quaternion.Euler(5, -145, 0))
+            };
+            var controller = root.AddComponent<LocationSceneController>();
+            controller.Configure(source, shots);
+
+            var store = new GameObject("Lab B Preview Store").AddComponent<StoreHost>();
+            AddLabBHotspot(bench, "cont:lab_b_bench", store);
+            AddLabBHotspot(freezer, "spot:lab_b.bench", store);
+            AddLabBHotspot(door, "spot:lab_b.door", store);
+            EditorSceneManager.SaveScene(scene, path);
+        }
+
+        private static void AddLabBHotspot(
+            GameObject target,
+            string id,
+            StoreHost store
+        )
+        {
+            var hotspot = target.AddComponent<Hotspot>();
+            hotspot.Configure(id, store);
+        }
+
+        public static void CaptureLabBScreenshots()
+        {
+            var scene = EditorSceneManager.OpenScene(Root + "/Scenes/LabB.unity");
+            var outputDirectory = Path.GetFullPath(
+                Path.Combine(Application.dataPath, "../Screenshots")
+            );
+            Directory.CreateDirectory(outputDirectory);
+            var shots = GameObject.FindObjectsByType<CinemachineCamera>(
+                FindObjectsInactive.Include
+            ).OrderBy(camera => camera.name).ToArray();
+            var capture = new GameObject("Lab Screenshot Camera").AddComponent<Camera>();
+            capture.targetTexture = new RenderTexture(1280, 720, 24);
+            for (var index = 0; index < shots.Length; index++)
+            {
+                capture.transform.SetPositionAndRotation(
+                    shots[index].transform.position,
+                    shots[index].transform.rotation
+                );
+                capture.Render();
+                RenderTexture.active = capture.targetTexture;
+                var image = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+                image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+                image.Apply();
+                File.WriteAllBytes(
+                    Path.Combine(outputDirectory, $"labb_{index + 1:00}.png"),
+                    image.EncodeToPNG()
+                );
+                RenderTexture.active = null;
+                UnityEngine.Object.DestroyImmediate(image);
+            }
+
+            UnityEngine.Object.DestroyImmediate(capture.targetTexture);
+            UnityEngine.Object.DestroyImmediate(capture.gameObject);
         }
     }
 }

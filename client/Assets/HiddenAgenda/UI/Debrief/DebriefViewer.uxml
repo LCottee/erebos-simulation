@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:VisualElement class="debrief">
+    <ui:Label name="classification" text="CLASSIFIED // EREBUS DEEP FIELD STATION" class="classification" />
+    <ui:Label name="headline" class="headline" />
+    <ui:VisualElement class="body">
+      <ui:VisualElement name="sections" class="sections" />
+      <ui:ScrollView name="report" class="report" />
+    </ui:VisualElement>
+    <ui:Button name="share" text="EXPORT SHARE CARD" />
+  </ui:VisualElement>
+</ui:UXML>
