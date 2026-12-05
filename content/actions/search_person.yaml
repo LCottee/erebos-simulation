@@ -3,21 +3,19 @@ band: information
 cost_min: 5
 who: ability
 params:
-- { name: target, kind: actor, source: actors_here }
-- { name: item, kind: item, source: items_held_here, optional:
-true }
+  - { name: target, kind: actor, source: actors_here }
+  - { name: item, kind: item, source: items_held_here, optional: true }
 preconditions:
-- { check: can_act }
-- { check: same_room, target: $target }
-- any_of:
-- { check: suspicion_is, target: $target, statuses:
-[suspect, guilty] }
-- { check: target_status, target: $target, statuses:
-[restrained, detained, incapacitated, critical, dead] }
-check: any_of
-- { check: item_held_by, target: $target }
+  - { check: can_act }
+  - { check: same_room, target: $target }
+  - any_of:
+      - { check: suspicion_is, target: $target, statuses: [suspect, guilty] }
+      - { check: target_status, target: $target, statuses: [restrained, detained, incapacitated, critical, dead] }
+    check: any_of
+  - { check: item_held_by, target: $target }
 executor: search_person
 perception_scope: local
 dramatic: true
 utility: { advances: [knows, holds], risk: 0.2, tags: [confront] }
+anim: search
 label: "Search {target}"

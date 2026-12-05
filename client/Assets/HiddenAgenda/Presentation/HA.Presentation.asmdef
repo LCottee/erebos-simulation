@@ -4,6 +4,7 @@
   "references": [
     "HA.Core",
     "HA.Net",
+    "HA.UI",
     "Unity.Cinemachine",
     "Unity.InputSystem"
   ],

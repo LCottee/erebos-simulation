@@ -5,10 +5,11 @@ who: any
 allowed_statuses: [detained]
 params: []
 preconditions:
-- { check: can_act }
-- { check: can_escape }
+  - { check: can_act }
+  - { check: can_escape }
 executor: escape
 perception_scope: local
 dramatic: true
 utility: { advances: [at, status], risk: 0.6, tags: [covert] }
+anim: walk
 label: "Slip out of isolation"

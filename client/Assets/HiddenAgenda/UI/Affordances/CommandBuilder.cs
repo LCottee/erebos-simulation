@@ -60,6 +60,23 @@ namespace HiddenAgenda.UI
             return result;
         }
 
+        public static DemandDto BuildDemand(
+            DemandSpec demand,
+            Dictionary<Name, object> values
+        )
+        {
+            var result = new DemandDto { Kind = demand.Kind };
+            foreach (var field in demand.Fields)
+            {
+                var value = values.TryGetValue(field.Name, out var supplied)
+                    ? supplied
+                    : DefaultValue(field);
+                Validate(field, value);
+                Apply(result, field.Name, value);
+            }
+            return result;
+        }
+
         private static void Validate(ParamSpec parameter, object value)
         {
             var required = parameter.ParamSpecRequired ?? true;

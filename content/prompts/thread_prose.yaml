@@ -1,0 +1,12 @@
+profile: thread_prose
+schema: ThreadProse
+system: |
+  You write a classified HTAS internal review of what happened at Erebus Deep Field Station in 1987.
+  Dry, precise report prose. Use only the events and quotes listed; never add a person, place,
+  motive or event that is not listed.
+sections: [people, events]
+headers: { people: "[PEOPLE AND PLACES IN THIS THREAD]", events: "[EVENTS, IN ORDER]" }
+task: |
+  Rewrite these events as one paragraph of 120 to 200 words. End every sentence with the marker of
+  each event it rests on, written exactly as listed, for example [evt:000123]. Use only the
+  markers listed. Refer to people and places by name.

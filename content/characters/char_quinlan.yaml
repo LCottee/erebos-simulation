@@ -3,29 +3,26 @@ name: Mara Quinlan
 public_role: Security Officer
 age_band: 40s
 voice: >
-Clipped, procedural, ex-military. Asks short questions and waits
-for answers.
+  Clipped, procedural, ex-military. Asks short questions and waits for answers.
 voice_tags: [clipped, procedural, suspicious]
 catchphrases: ["Walk me through it."]
 example_lines:
-- "Where were you between two and four?"
-- "I'm not accusing anyone. Yet."
-- "That's not what the log says."
-- "Sit down."
+  - "Where were you between two and four?"
+  - "I'm not accusing anyone. Yet."
+  - "That's not what the log says."
+  - "Sit down."
 stall_lines: ["Hm.", "Hold on."]
 exit_lines: ["That's enough for now.", "We'll continue this later."]
 deflect_lines: ["That's not relevant."]
 meeting_lines:
-belief: ["The evidence points at {nominee}."]
-debt: ["I gave {nominator} my word."]
-dislike: ["I have concerns about {nominee}."]
-objective: ["This is the right call for the station."]
-defence: ["I was on rounds. The door log will show it."]
+  belief: ["The evidence points at {nominee}."]
+  debt: ["I gave {nominator} my word."]
+  dislike: ["I have concerns about {nominee}."]
+  objective: ["This is the right call for the station."]
+  defence: ["I was on rounds. The door log will show it."]
 idle_variants: [pace]
-traits: { caution: 0.7, ambition: 0.3, empathy: 0.4, loyalty: 0.8,
-credulity: 0.6,
-perceptiveness: 0.9, assertiveness: 0.7, volatility: 0.3,
-vindictiveness: 0.5, honesty: 0.8 }
+traits: { caution: 0.7, ambition: 0.3, empathy: 0.4, loyalty: 0.8, credulity: 0.6,
+          perceptiveness: 0.9, assertiveness: 0.7, volatility: 0.3, vindictiveness: 0.5, honesty: 0.8 }
 portrait_set: quinlan_v1
 voice_id: quinlan
 routine: [ { from: "06:00", to: "12:00", loc: "loc:corridor_a" } ]
@@ -34,8 +31,8 @@ seat_order: 3
 item_limit: 4
 access: [security]
 abilities:
-- { ability_id: search_person }
-- { ability_id: guard }
-- { ability_id: flag_suspect, uses: 2 }
-- { ability_id: audit_logs }
+  - { ability_id: search_person }
+  - { ability_id: guard }
+  - { ability_id: flag_suspect, uses: 2 }
+  - { ability_id: audit_logs }
 starting_items: [item:sidearm]

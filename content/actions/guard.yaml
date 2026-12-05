@@ -3,14 +3,14 @@ band: protection
 cost_min: rules.guard_min
 who: ability
 params:
-- { name: target, kind: actor, source: actors_here }
+  - { name: target, kind: actor, source: actors_here }
 preconditions:
-- { check: can_act }
-- { check: same_room, target: $target }
-- { check: target_status, target: $target, statuses: [free,
-restrained, detained, incapacitated, critical] }
+  - { check: can_act }
+  - { check: same_room, target: $target }
+  - { check: target_status, target: $target, statuses: [free, restrained, detained, incapacitated, critical] }
 effects:
-- { effect: start_activity, value: rules.guard_min }
+  - { effect: start_activity, value: rules.guard_min }
 perception_scope: local
 utility: { advances: [protects], risk: 0.1, tags: [helping] }
+anim: idle
 label: "Stand guard over {target}"

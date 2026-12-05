@@ -3,10 +3,11 @@ band: movement
 cost_min: rules.tick_min
 who: any
 params:
-- { name: target, kind: actor, source: actors_here }
+  - { name: target, kind: actor, source: actors_here }
 preconditions:
-- { check: continuing }
+  - { check: continuing }
 executor: escort
 perception_scope: local
 utility: { advances: [status], risk: 0.1 }
+anim: walk
 label: "Escort {target} to isolation"

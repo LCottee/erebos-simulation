@@ -5,11 +5,11 @@ who: ability
 uses: { ability_id: broadcast_leak }
 params: []
 preconditions:
-- { check: can_act }
-- { check: at_terminal }
-- { check: flag_is, flag: radio_up, value: true }
+  - { check: can_act }
+  - { check: at_terminal }
+  - { check: flag_is, flag: radio_up, value: true }
 effects:
-- { effect: set_flag, flag: project_leaked, value: true }
+  - { effect: set_flag, flag: project_leaked, value: true }
 perception_scope: log
 dramatic: true
 utility: { advances: [flag], risk: 0.4 }

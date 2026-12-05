@@ -4,13 +4,13 @@ cost_min: 5
 who: any
 allowed_statuses: [free, detained]
 params:
-- { name: target, kind: actor, source: actors_reachable }
-- { name: text, kind: text }
+  - { name: target, kind: actor, source: actors_reachable }
+  - { name: text, kind: text }
 preconditions:
-- { check: can_act }
-- { check: at_terminal }
+  - { check: can_act }
+  - { check: at_terminal }
 effects:
-- { effect: append_message, target: $target }
+  - { effect: append_message, target: $target }
 perception_scope: none
 text_param: { max_length: 400 }
 utility: { advances: [believes], risk: 0.1 }

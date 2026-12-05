@@ -5,12 +5,12 @@ using UnityEngine.UIElements;
 
 namespace HiddenAgenda.UI
 {
-    public sealed class AffordancePicker
+    public sealed class ParamPicker
     {
         private readonly VisualElement root;
         private readonly Dictionary<Name, Func<object>> readers = new();
 
-        public AffordancePicker(VisualElement host)
+        public ParamPicker(VisualElement host)
         {
             root = host;
             root.style.display = DisplayStyle.None;
@@ -22,6 +22,11 @@ namespace HiddenAgenda.UI
             readers.Clear();
             root.style.display = DisplayStyle.Flex;
             root.Add(new Label(affordance.Label));
+            var preview = affordance.Cost?.Minutes ?? affordance.Cost?.Each;
+            if (preview.HasValue)
+            {
+                root.Add(new Label($"+{preview.Value} min"));
+            }
             foreach (var parameter in affordance.Params)
             {
                 var row = new VisualElement();
@@ -46,8 +51,12 @@ namespace HiddenAgenda.UI
             }) { text = "CONFIRM" });
         }
 
-        private VisualElement CreateInput(ParamSpec parameter)
+        private VisualElement CreateInput(
+            ParamSpec parameter,
+            Action<Name, Func<object>> register = null
+        )
         {
+            register ??= (name, reader) => readers[name] = reader;
             var labels = new List<string>();
             foreach (var option in parameter.Options ?? new List<ParamOption>())
             {
@@ -58,21 +67,21 @@ namespace HiddenAgenda.UI
             {
                 case ParamSpecKind.Bool:
                     var toggle = new Toggle();
-                    readers[parameter.Name] = () => toggle.value;
+                    register(parameter.Name, () => toggle.value);
                     return toggle;
                 case ParamSpecKind.Int:
                     var number = new IntegerField
                     {
                         value = (int)(parameter.MinValue ?? 0)
                     };
-                    readers[parameter.Name] = () => number.value;
+                    register(parameter.Name, () => number.value);
                     return number;
                 case ParamSpecKind.Text:
                     var text = new TextField
                     {
                         maxLength = (int)(parameter.MaxLength ?? 400)
                     };
-                    readers[parameter.Name] = () => text.value;
+                    register(parameter.Name, () => text.value);
                     return text;
                 case ParamSpecKind.IdList:
                     var list = new ScrollView();
@@ -83,7 +92,7 @@ namespace HiddenAgenda.UI
                         toggles.Add(entry);
                         list.Add(entry);
                     }
-                    readers[parameter.Name] = () =>
+                    register(parameter.Name, () =>
                     {
                         var selected = new List<string>();
                         foreach (var entry in toggles)
@@ -94,21 +103,57 @@ namespace HiddenAgenda.UI
                             }
                         }
                         return selected;
-                    };
+                    });
                     return list;
                 case ParamSpecKind.Demand:
-                    var demandKind = new DropdownField(labels, 0);
-                    readers[parameter.Name] = () => new DemandDto
+                    var kinds = parameter.DemandKinds ?? new List<DemandSpec>();
+                    var demandLabels = new List<string>();
+                    foreach (var kind in kinds)
                     {
-                        Kind = parameter.DemandKinds.Count == 0
-                            ? string.Empty
-                            : parameter.DemandKinds[demandKind.index].Kind
-                    };
-                    return demandKind;
+                        demandLabels.Add(kind.Label);
+                    }
+                    var demandKind = new DropdownField(demandLabels, 0);
+                    var fields = new VisualElement();
+                    var fieldReaders = new Dictionary<Name, Func<object>>();
+                    void ShowFields()
+                    {
+                        fields.Clear();
+                        fieldReaders.Clear();
+                        var demand = kinds[demandKind.index];
+                        foreach (var field in demand.Fields)
+                        {
+                            var row = new VisualElement();
+                            row.Add(new Label(field.Name.ToString()));
+                            row.Add(CreateInput(
+                                field,
+                                (name, reader) => fieldReaders[name] = reader
+                            ));
+                            fields.Add(row);
+                        }
+                    }
+                    demandKind.RegisterValueChangedCallback(_ => ShowFields());
+                    if (kinds.Count > 0)
+                    {
+                        ShowFields();
+                    }
+                    register(parameter.Name, () =>
+                    {
+                        var selected = kinds[demandKind.index];
+                        var values = new Dictionary<Name, object>();
+                        foreach (var reader in fieldReaders)
+                        {
+                            values[reader.Key] = reader.Value();
+                        }
+                        return CommandBuilder.BuildDemand(selected, values);
+                    });
+                    var demandRoot = new VisualElement();
+                    demandRoot.Add(demandKind);
+                    demandRoot.Add(fields);
+                    return demandRoot;
                 default:
                     var dropdown = new DropdownField(labels, 0);
-                    readers[parameter.Name] = () =>
-                        parameter.Options[dropdown.index].Value;
+                    register(parameter.Name, () =>
+                        parameter.Options[dropdown.index].Value);
                     return dropdown;
             }
         }

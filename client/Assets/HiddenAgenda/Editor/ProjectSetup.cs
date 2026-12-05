@@ -9,6 +9,7 @@ using HiddenAgenda.Presentation;
 using HiddenAgenda.Net;
 using Unity.Cinemachine;
 using HiddenAgenda.UI;
+using UnityEditor.Build;
 using UnityEngine.UIElements;
 
 namespace HiddenAgenda.Editor
@@ -26,8 +27,35 @@ namespace HiddenAgenda.Editor
             CreateTerminalPanel();
             CreateFeedStages();
             CreateLabBScene();
+            CreateDebriefScene();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
+        }
+
+        public static void EnableDevDefine()
+        {
+            PlayerSettings.SetScriptingDefineSymbols(
+                NamedBuildTarget.Standalone,
+                "HA_DEV"
+            );
+            AssetDatabase.ImportAsset(
+                "Assets/HiddenAgenda/Dev/HA.Dev.asmdef",
+                ImportAssetOptions.ForceUpdate
+            );
+            AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
+        }
+
+        public static void DisableDevDefine()
+        {
+            PlayerSettings.SetScriptingDefineSymbols(
+                NamedBuildTarget.Standalone,
+                string.Empty
+            );
+            AssetDatabase.ImportAsset(
+                "Assets/HiddenAgenda/Dev/HA.Dev.asmdef",
+                ImportAssetOptions.ForceUpdate
+            );
+            AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
         }
 
         private static void CreateConfig()
@@ -555,6 +583,35 @@ namespace HiddenAgenda.Editor
 
             UnityEngine.Object.DestroyImmediate(capture.targetTexture);
             UnityEngine.Object.DestroyImmediate(capture.gameObject);
+        }
+
+        private static void CreateDebriefScene()
+        {
+            const string path = Root + "/Scenes/Debrief.unity";
+            var scene = EditorSceneManager.OpenScene(path);
+            if (GameObject.Find("DebriefView") != null)
+            {
+                return;
+            }
+
+            var root = new GameObject("DebriefView");
+            var document = root.AddComponent<UIDocument>();
+            var panel = root.AddComponent<DebriefView>();
+            var serialized = new SerializedObject(panel);
+            serialized.FindProperty("tree").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                    Root + "/UI/Debrief/DebriefView.uxml"
+                );
+            serialized.FindProperty("styles").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<StyleSheet>(
+                    Root + "/UI/Debrief/DebriefView.uss"
+                );
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            document.visualTreeAsset =
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                    Root + "/UI/Debrief/DebriefView.uxml"
+                );
+            EditorSceneManager.SaveScene(scene, path);
         }
     }
 }

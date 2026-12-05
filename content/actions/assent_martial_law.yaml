@@ -4,10 +4,9 @@ cost_min: 5
 who: any
 params: []
 preconditions:
-- { check: can_act }
-- { check: is_security }
-- { check: command_field, field: security_assents, value:
-false }
+  - { check: can_act }
+  - { check: is_security }
+  - { check: command_field, field: security_assents, value: false }
 executor: assent_martial_law
 perception_scope: station_audio
 utility: { advances: [command], risk: 0.2, tags: [command] }

@@ -1,4 +1,4 @@
-                                                                    {
+{
   "description": "The HTTP 202 response to creating a run; the scenario is still being generated.",
   "properties": {
     "run_id": {
@@ -22,5 +22,4 @@
   ],
   "title": "RunCreated",
   "type": "object"
-                                                                    }
-    
+}

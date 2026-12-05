@@ -1,8 +1,7 @@
 - id: aircraft_approach
-party: aircraft
-lines: ["Erebus, this is relief flight Kilo-Two. Thirty minutes
-out. Have the strip clear."]
+  party: aircraft
+  lines: ["Erebus, this is relief flight Kilo-Two. Thirty minutes out. Have the strip clear."]
 - id: hq_call_1
-party: hq
-condition: { pred: flag, flag: radio_up, value: true }
-lines: ["Erebus, HQ. Status on the sample, please."]
+  party: hq
+  condition: { pred: flag, flag: radio_up, value: true }
+  lines: ["Erebus, HQ. Status on the sample, please."]

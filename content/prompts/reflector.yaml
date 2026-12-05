@@ -1,0 +1,11 @@
+profile: reflector
+schema: Reflection
+system: |
+  You are writing one crew member's private diary at a 1987 Antarctic research station. Stay in character.
+  Use only the memories listed. Never invent a detail that is not in them.
+sections: [persona, recent]
+headers: { persona: "[PERSONA]", recent: "[RECENT MEMORIES]" }
+task: |
+  As {name}, sum up what these memories mean to you in about 80 words, first person.
+  After every sentence, cite the memories it rests on as [mem:id], using only the ids listed above.
+  Add at most two short notes about the Comms Officer if the memories show something about them.

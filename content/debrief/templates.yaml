@@ -1,4 +1,3 @@
 - id: outcome_default
-section: outcome
-text: "The relief aircraft landed at {deadline}. {boarded}
-boarded."
+  section: outcome
+  text: "The relief aircraft landed at {deadline}. {boarded} boarded."

@@ -1,0 +1,11 @@
+id: drop_item
+band: covert
+cost_min: 0
+who: storyteller
+params:
+  - { name: item, kind: item, source: own_inventory }
+effects:
+  - { effect: drop_item, actor: $actor, item: $item }
+perception_scope: local
+utility: { advances: [], risk: 0.0 }
+label: "Drop {item}"

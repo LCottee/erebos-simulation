@@ -1,4 +1,4 @@
-                                      {
+{
   "$defs": {
     "BoardEdge": {
       "description": "A string on the player's evidence board, connecting the entries `a` and `b`.",
@@ -41,4 +41,3 @@
   "title": "PlayerNotes",
   "type": "object"
 }
-    

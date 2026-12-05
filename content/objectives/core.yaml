@@ -1,32 +1,66 @@
 - id: obj:escape_with_sample
-kind: core
-decisive: true
-text: "Leave Erebus with ERB-7."
-condition:
-all:
-- { pred: status, actor: self, in: [departed] }
-- { pred: holds, actor: self, item: item:sample_erb7 }
-fail_if:
-any:
-- { pred: status, actor: self, in: [dead] }
-- { pred: departed_with, actor: self, item:
-item:sample_erb7, negated: true }
+  kind: core
+  decisive: true
+  text: "Leave Erebus with ERB-7."
+  condition:
+    all:
+      - { pred: status, actor: self, in: [departed] }
+      - { pred: holds, actor: self, item: item:sample_erb7 }
+  fail_if:
+    any:
+      - { pred: status, actor: self, in: [dead] }
+      - { pred: departed_with, actor: self, item: item:sample_erb7, negated: true }
+
 - id: obj:keep_secret_until_deadline
-kind: core
-passive: true
-params: [ { name: secret, kind: secret } ]
-text: "Keep your secret until the aircraft lands."
-condition:
-not: { pred: secret_exposed, secret: $secret }
-fail_if:
-any:
-- { pred: secret_exposed, secret: $secret }
+  kind: core
+  passive: true
+  params: [ { name: secret, kind: secret } ]
+  text: "Keep your secret until the aircraft lands."
+  condition:
+    not: { pred: secret_exposed, secret: $secret }
+  fail_if:
+    any:
+      - { pred: secret_exposed, secret: $secret }
+
 - id: obj:take_command
-kind: core
-text: "Hold station command when the aircraft lands."
-condition:
-all:
-- { pred: commander_is, actor: self }
-fail_if:
-any:
-- { pred: status, actor: self, in: [dead] }
+  kind: core
+  text: "Hold station command when the aircraft lands."
+  condition:
+    all:
+      - { pred: commander_is, actor: self }
+  fail_if:
+    any:
+      - { pred: status, actor: self, in: [dead] }
+
+- id: obj:ensure_sample_destroyed
+  kind: core
+  text: "Make sure ERB-7 is destroyed before the aircraft lands."
+  condition: { pred: destroyed, item: item:sample_erb7 }
+
+- id: obj:deliver_sample_to_hq
+  kind: core
+  text: "Board the aircraft with ERB-7 so it reaches HQ."
+  condition: { pred: departed_with, actor: self, item: item:sample_erb7 }
+  fail_if:
+    any:
+      - { pred: status, actor: self, in: [dead] }
+      - { pred: destroyed, item: item:sample_erb7 }
+
+- id: obj:get_on_aircraft
+  kind: core
+  text: "Hold a seat on the aircraft when it lands."
+  condition: { pred: on_manifest, actor: self }
+  fail_if:
+    any:
+      - { pred: status, actor: self, in: [dead] }
+
+- id: obj:clear_own_name
+  kind: core
+  passive: true
+  text: "Be above suspicion when the aircraft lands."
+  condition: { pred: suspicion, actor: self, in: [clear] }
+
+- id: obj:expose_project
+  kind: core
+  text: "Get the truth about ERB-7 to the outside world."
+  condition: { pred: flag, flag: project_leaked, value: true }

@@ -4,9 +4,9 @@ cost_min: 0
 who: commander
 params: []
 preconditions:
-- { check: can_act }
-- { check: in_meeting, statuses: [open, nomination, voting] }
-- { check: meeting_adjournable }
+  - { check: can_act }
+  - { check: in_meeting, statuses: [open, nomination, voting] }
+  - { check: meeting_adjournable }
 executor: adjourn
 perception_scope: local
 utility: { advances: [command], risk: 0.1, tags: [command] }

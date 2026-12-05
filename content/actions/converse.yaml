@@ -4,15 +4,16 @@ cost_min: rules.conversation_exchange_min
 who: any
 allowed_statuses: [free, detained, restrained]
 params:
-- { name: target, kind: actor, source: actors_here }
-- { name: choice, kind: choice, source: fixed_list, options:
-[in_person] }
+  - { name: target, kind: actor, source: actors_here }
+  - { name: choice, kind: choice, source: fixed_list, options: [in_person] }
 preconditions:
-- { check: can_act }
-- { check: same_room, target: $target }
-- { check: target_status, target: $target, statuses: [free,
-detained, restrained] }
+  - { check: can_act }
+  - { check: same_room, target: $target }
+  - { check: target_status, target: $target, statuses: [free, detained, restrained] }
+  - { check: not_avoided, target: $target }
 executor: converse
 perception_scope: local
+interruptible_by: ["@station_audio"]
 utility: { advances: [believes], risk: 0.1, tags: [confront] }
+anim: talk
 label: "Talk to {target}"

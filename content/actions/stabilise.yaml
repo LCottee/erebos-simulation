@@ -3,19 +3,17 @@ band: protection
 cost_min: 10
 who: any
 params:
-- { name: target, kind: actor, source: actors_here }
+  - { name: target, kind: actor, source: actors_here }
 preconditions:
-- { check: can_act }
-- { check: same_room, target: $target }
-- { check: target_status, target: $target, statuses:
-[critical] }
-- any_of:
-- { check: has_ability, ability: stabilise }
-- { check: skill_at_least, skill: medical, at_least: 2 }
-check: any_of
+  - { check: can_act }
+  - { check: same_room, target: $target }
+  - { check: target_status, target: $target, statuses: [critical] }
+  - any_of:
+      - { check: has_ability, ability: stabilise }
+      - { check: skill_at_least, skill: medical, at_least: 2 }
+    check: any_of
 effects:
-- { effect: set_status, target: $target, status: incapacitated,
-value: rules.stabilised_min }
+  - { effect: set_status, target: $target, status: incapacitated, value: rules.stabilised_min }
 perception_scope: local
 dramatic: true
 utility: { advances: [status], risk: 0.0, tags: [helping] }

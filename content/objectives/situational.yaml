@@ -1,5 +1,44 @@
 - id: obj:clear_name
-kind: situational
-text: "Clear your name before the aircraft lands."
-condition:
-{ pred: suspicion, actor: self, in: [clear] }
+  kind: situational
+  text: "Clear your name before the aircraft lands."
+  condition:
+    { pred: suspicion, actor: self, in: [clear] }
+
+- id: obj:protect
+  kind: situational
+  params: [ { name: x, kind: actor } ]
+  text: "Keep {x} alive and out of detention."
+  condition:
+    all:
+      - { pred: alive, actor: $x }
+      - { not: { pred: status, actor: $x, in: [detained] } }
+  fail_if: { pred: status, actor: $x, in: [dead] }
+
+- id: obj:expose
+  kind: situational
+  params: [ { name: x, kind: actor } ]
+  text: "Get {x} named a suspect."
+  condition: { pred: suspicion, actor: $x, in: [suspect, guilty] }
+
+- id: obj:escape
+  kind: situational
+  text: "Get off the station."
+  condition: { pred: status, actor: self, in: [departed] }
+  fail_if: { pred: status, actor: self, in: [dead] }
+
+- id: obj:obtain
+  kind: situational
+  params: [ { name: item, kind: item } ]
+  text: "Get hold of {item}."
+  condition: { pred: holds, actor: self, item: $item }
+
+- id: obj:get_seat
+  kind: situational
+  text: "Get a seat on the aircraft."
+  condition: { pred: on_manifest, actor: self }
+
+- id: obj:obsessed_with
+  kind: situational
+  params: [ { name: item, kind: item } ]
+  text: "Keep {item} close."
+  condition: { pred: holds, actor: self, item: $item }

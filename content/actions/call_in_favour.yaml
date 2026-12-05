@@ -3,18 +3,18 @@ band: social
 cost_min: 5
 who: any
 params:
-- { name: target, kind: actor, source: actors_here }
-- { name: demand, kind: demand, source: demand_menu }
-- { name: text, kind: text }
+  - { name: target, kind: actor, source: actors_here }
+  - { name: demand, kind: demand, source: demand_menu }
+  - { name: text, kind: text }
 preconditions:
-- { check: can_act }
-- { check: same_room, target: $target }
-- { check: target_status, target: $target, statuses: [free,
-detained, restrained] }
-- { check: owes_favour, target: $target }
-- { check: demand_fits, target: $target }
+  - { check: can_act }
+  - { check: same_room, target: $target }
+  - { check: target_status, target: $target, statuses: [free, detained, restrained] }
+  - { check: owes_favour, target: $target }
+  - { check: demand_fits, target: $target }
 executor: call_in_favour
 perception_scope: local
 text_param: { max_length: 300 }
 utility: { advances: [command, holds], risk: 0.1 }
 label: "Call in {target}'s favour: {demand}"
+target_trigger: demand_received

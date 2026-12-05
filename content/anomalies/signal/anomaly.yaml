@@ -1,1 +1,25 @@
 - id: signal
+  signal:
+    frequency_label: "7.205 MHz"
+    heard_with: signal_ear
+    transmissions:
+      - at: "07:40"
+        lines:
+          hoax: "...repeat, Erebus... they are not who they say... (carrier hum, a cough off-mic)"
+          buyer: "Kestrel to Magpie. Package status. Confirm by sixteen hundred."
+          unexplained: "(a slow rising tone, then numbers in a flat voice: four, nine, nine, two)"
+      - at: "10:15"
+        lines:
+          hoax: "...the sample is lying to you... check the mast hut log..."
+          buyer: "Magpie, Kestrel. Window holds. Use the second route. Do not use the strip."
+          unexplained: "(the same tone, lower now; a pause long enough to count; numbers: four, nine, nine)"
+      - at: "13:30"
+        lines:
+          hoax: "...someone on your station is not human... (feedback squeal, cut)"
+          buyer: "Kestrel. No confirmation received. Assume compromise. Burn the notes."
+          unexplained: "(a voice that sounds like yours, very far away, saying your call sign)"
+      - at: "16:20"
+        lines:
+          hoax: "...last chance, Erebus... (laughter, cut short)"
+          buyer: "Magpie, final. Transfer at boarding or not at all."
+          unexplained: "(silence on an open carrier for four minutes, then nothing)"

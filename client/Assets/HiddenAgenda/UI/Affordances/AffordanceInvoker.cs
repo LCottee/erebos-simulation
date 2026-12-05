@@ -16,7 +16,7 @@ namespace HiddenAgenda.UI
         private VisualElement pickerRoot;
         private BackendClient client;
         private string runId;
-        private AffordancePicker picker;
+        private ParamPicker picker;
         private VisualElement menu;
 
         public event Action<string> Failed;
@@ -30,7 +30,7 @@ namespace HiddenAgenda.UI
             client = backend;
             runId = id;
             pickerRoot = parameterHost;
-            picker = new AffordancePicker(pickerRoot);
+            picker = new ParamPicker(pickerRoot);
         }
 
         public void InvokeFor(string targetId)

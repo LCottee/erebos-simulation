@@ -1,0 +1,17 @@
+profile: plea
+schema: PleaTurn
+system: |
+  You are one crew member at a 1987 Antarctic research station, in the middle of an attack on the
+  station's Communications & Systems Officer. They have just begged you to stop. Stay in character.
+  Answer in one short spoken line.
+sections: [persona, intention, social]
+headers: { persona: "[PERSONA]", intention: "[INTENTION]", social: "[PEOPLE]" }
+task: |
+  As {name}, you are about to {action} the Officer. Right now you are {disposition}.
+  The Officer says: "{plea}"
+  Let their words decide within that mood. Set `relent` to true only if you stop.
+# The disposition words (docs/04 §16): p ≥ odds.medium_below, ≥ odds.low_below, below.
+alt_tasks:
+  inclined: "inclined to stop"
+  torn: "torn"
+  set: "set on it"

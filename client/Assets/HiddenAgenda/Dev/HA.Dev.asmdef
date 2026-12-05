@@ -4,7 +4,13 @@
   "references": [
     "HA.Core",
     "HA.Net",
-    "HA.UI"
+    "HA.UI",
+    "Newtonsoft.Json",
+    "Unity.InputSystem"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Newtonsoft.Json.dll"
   ],
   "defineConstraints": [
     "HA_DEV"

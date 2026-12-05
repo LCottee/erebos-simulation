@@ -1,95 +1,56 @@
-# Erebus station map (docs/01 §5). Corridor A connects every indoor
-room.
-start_location: loc:mess # everyone is at the 06:00 briefing
+# Erebus station map (docs/01 §5). Corridor A connects every indoor room.
+start_location: loc:mess        # everyone is at the 06:00 briefing
+night_location: loc:quarters    # where everyone sleeps before the night script wakes them
 locations:
-- { id: loc:control, name: Control Room, adjacent:
-[loc:corridor_a], camera: cam:01, audio_pickup: true, has_terminal:
-true,
-spots: [spot:control.console, spot:control.door] }
-- { id: loc:lab_b, name: Lab B, adjacent: [loc:corridor_a],
-camera: cam:04, audio_pickup: true, has_terminal: true,
-spots: [spot:lab_b.bench, spot:lab_b.door] }
-- { id: loc:mess, name: Mess, adjacent: [loc:corridor_a],
-camera: cam:02, audio_pickup: true, spots: [spot:mess.table] }
-- { id: loc:corridor_a, name: Corridor A, camera: cam:03, spots:
-[spot:corridor_a.ring],
-adjacent: [loc:control, loc:lab_b, loc:mess, loc:cold_store,
-loc:medbay, loc:office, loc:quarters, loc:plant, loc:garage] }
-- { id: loc:cold_store, name: Cold Store, adjacent:
-[loc:corridor_a], camera: cam:05, spots: [spot:cold_store.freezer] }
-- { id: loc:medbay, name: Medbay, adjacent: [loc:corridor_a,
-loc:isolation], camera: cam:06, has_terminal: true,
-spots: [spot:medbay.bed] }
-- { id: loc:isolation, name: Isolation, adjacent: [loc:medbay],
-has_terminal: true, spots: [spot:isolation.cot] }
-- { id: loc:office, name: Director's Office, adjacent:
-[loc:corridor_a], has_terminal: true, spots: [spot:office.desk] }
-- { id: loc:quarters, name: Crew Quarters, adjacent:
-[loc:corridor_a], spots: [spot:quarters.bunks] }
-- { id: loc:plant, name: Generator Plant, adjacent:
-[loc:corridor_a], camera: cam:07, spots: [spot:plant.generator] }
-- { id: loc:garage, name: Garage, adjacent: [loc:corridor_a,
-loc:mast_hut, loc:airstrip], camera: cam:08,
-spots: [spot:garage.snowcat] }
-- { id: loc:mast_hut, name: Radio Mast Hut, adjacent:
-[loc:garage], outdoor: true, spots: [spot:mast_hut.rack] }
-- { id: loc:airstrip, name: Airstrip, adjacent: [loc:garage],
-outdoor: true, boarding: true, spots: [spot:airstrip.apron] }
+  - { id: loc:control, name: Control Room, adjacent: [loc:corridor_a], camera: cam:01, audio_pickup: true, has_terminal: true,
+      spots: [spot:control.console, spot:control.door] }
+  - { id: loc:lab_b, name: Lab B, adjacent: [loc:corridor_a], camera: cam:04, audio_pickup: true, has_terminal: true,
+      spots: [spot:lab_b.bench, spot:lab_b.door] }
+  - { id: loc:mess, name: Mess, adjacent: [loc:corridor_a], camera: cam:02, audio_pickup: true, spots: [spot:mess.table] }
+  - { id: loc:corridor_a, name: Corridor A, camera: cam:03, spots: [spot:corridor_a.ring],
+      adjacent: [loc:control, loc:lab_b, loc:mess, loc:cold_store, loc:medbay, loc:office, loc:quarters, loc:plant, loc:garage] }
+  - { id: loc:cold_store, name: Cold Store, adjacent: [loc:corridor_a], camera: cam:05, spots: [spot:cold_store.freezer] }
+  - { id: loc:medbay, name: Medbay, adjacent: [loc:corridor_a, loc:isolation], camera: cam:06, has_terminal: true,
+      spots: [spot:medbay.bed] }
+  - { id: loc:isolation, name: Isolation, adjacent: [loc:medbay], has_terminal: true, spots: [spot:isolation.cot] }
+  - { id: loc:office, name: Director's Office, adjacent: [loc:corridor_a], has_terminal: true, spots: [spot:office.desk] }
+  - { id: loc:quarters, name: Crew Quarters, adjacent: [loc:corridor_a], spots: [spot:quarters.bunks] }
+  - { id: loc:plant, name: Generator Plant, adjacent: [loc:corridor_a], camera: cam:07, spots: [spot:plant.generator] }
+  - { id: loc:garage, name: Garage, adjacent: [loc:corridor_a, loc:mast_hut, loc:airstrip], camera: cam:08,
+      spots: [spot:garage.snowcat] }
+  - { id: loc:mast_hut, name: Radio Mast Hut, adjacent: [loc:garage], outdoor: true, spots: [spot:mast_hut.rack] }
+  - { id: loc:airstrip, name: Airstrip, adjacent: [loc:garage], outdoor: true, boarding: true, spots: [spot:airstrip.apron] }
 doors:
-- { id: door:control, a: loc:corridor_a, b: loc:control, logged:
-true }
-- { id: door:lab_b, a: loc:corridor_a, b: loc:lab_b,
-required_access: science, logged: true }
-- { id: door:mess, a: loc:corridor_a, b: loc:mess }
-- { id: door:cold_store, a: loc:corridor_a, b: loc:cold_store,
-required_access: cold_store, logged: true, restricted: true }
-- { id: door:medbay, a: loc:corridor_a, b: loc:medbay, logged:
-true }
-- { id: door:isolation, a: loc:medbay, b: loc:isolation,
-required_access: security, logged: true, restricted: true, cell:
-true }
-- { id: door:office, a: loc:corridor_a, b: loc:office, locked:
-true, required_access: director, logged: true }
-- { id: door:quarters, a: loc:corridor_a, b: loc:quarters,
-logged: true }
-- { id: door:plant, a: loc:corridor_a, b: loc:plant, locked:
-true, required_access: engineering, logged: true, fail_safe: true }
-- { id: door:garage, a: loc:corridor_a, b: loc:garage, logged:
-true }
-- { id: door:mast_hut, a: loc:garage, b: loc:mast_hut, logged:
-true }
-- { id: door:airstrip, a: loc:garage, b: loc:airstrip, logged:
-true }
+  - { id: door:control, a: loc:corridor_a, b: loc:control, logged: true }
+  - { id: door:lab_b, a: loc:corridor_a, b: loc:lab_b, required_access: science, logged: true }
+  - { id: door:mess, a: loc:corridor_a, b: loc:mess }
+  - { id: door:cold_store, a: loc:corridor_a, b: loc:cold_store, required_access: cold_store, logged: true, restricted: true }
+  - { id: door:medbay, a: loc:corridor_a, b: loc:medbay, logged: true }
+  - { id: door:isolation, a: loc:medbay, b: loc:isolation, required_access: security, logged: true, restricted: true, cell: true }
+  - { id: door:office, a: loc:corridor_a, b: loc:office, locked: true, required_access: director, logged: true }
+  - { id: door:quarters, a: loc:corridor_a, b: loc:quarters, logged: true }
+  - { id: door:plant, a: loc:corridor_a, b: loc:plant, locked: true, required_access: engineering, logged: true, fail_safe: true }
+  - { id: door:garage, a: loc:corridor_a, b: loc:garage, logged: true }
+  - { id: door:mast_hut, a: loc:garage, b: loc:mast_hut, logged: true }
+  - { id: door:airstrip, a: loc:garage, b: loc:airstrip, logged: true }
 cameras:
-- { id: cam:01, location: loc:control, label: "CAM-01
-CONTROL" }
-- { id: cam:02, location: loc:mess, label: "CAM-02 MESS" }
-- { id: cam:03, location: loc:corridor_a, label: "CAM-03
-CORRIDOR A" }
-- { id: cam:04, location: loc:lab_b, label: "CAM-04 LAB B" }
-- { id: cam:05, location: loc:cold_store, label: "CAM-05 COLD
-STORE" }
-- { id: cam:06, location: loc:medbay, label: "CAM-06 MEDBAY" }
-- { id: cam:07, location: loc:plant, label: "CAM-07 PLANT" }
-- { id: cam:08, location: loc:garage, label: "CAM-08 GARAGE" }
+  - { id: cam:01, location: loc:control, label: "CAM-01 CONTROL" }
+  - { id: cam:02, location: loc:mess, label: "CAM-02 MESS" }
+  - { id: cam:03, location: loc:corridor_a, label: "CAM-03 CORRIDOR A" }
+  - { id: cam:04, location: loc:lab_b, label: "CAM-04 LAB B" }
+  - { id: cam:05, location: loc:cold_store, label: "CAM-05 COLD STORE" }
+  - { id: cam:06, location: loc:medbay, label: "CAM-06 MEDBAY" }
+  - { id: cam:07, location: loc:plant, label: "CAM-07 PLANT" }
+  - { id: cam:08, location: loc:garage, label: "CAM-08 GARAGE" }
 containers:
-- { id: cont:cold_store_freezer, location: loc:cold_store, name:
-Freezer }
-- { id: cont:lab_b_bench, location: loc:lab_b, name: Lab bench
-drawers }
-- { id: cont:plant_duct, location: loc:plant, name: Ventilation
-duct }
-- { id: cont:reyes_locker, location: loc:quarters, name: Reyes's
-locker }
-- { id: cont:hale_locker, location: loc:quarters, name: Hale's
-locker }
-- { id: cont:quinlan_locker, location: loc:quarters, name:
-Quinlan's locker }
-- { id: cont:vahl_locker, location: loc:quarters, name: Vahl's
-locker }
-- { id: cont:okafor_locker, location: loc:quarters, name:
-Okafor's locker }
-- { id: cont:brandt_locker, location: loc:quarters, name:
-Brandt's locker }
-- { id: cont:medbay_cabinet, location: loc:medbay, name: Drug
-cabinet, required_access: medical }
+  - { id: cont:cold_store_freezer, location: loc:cold_store, name: Freezer }
+  - { id: cont:lab_b_bench, location: loc:lab_b, name: Lab bench drawers }
+  - { id: cont:plant_duct, location: loc:plant, name: Ventilation duct }
+  - { id: cont:garage_toolchest, location: loc:garage, name: Garage tool chest }
+  - { id: cont:reyes_locker, location: loc:quarters, name: Reyes's locker }
+  - { id: cont:hale_locker, location: loc:quarters, name: Hale's locker }
+  - { id: cont:quinlan_locker, location: loc:quarters, name: Quinlan's locker }
+  - { id: cont:vahl_locker, location: loc:quarters, name: Vahl's locker }
+  - { id: cont:okafor_locker, location: loc:quarters, name: Okafor's locker }
+  - { id: cont:brandt_locker, location: loc:quarters, name: Brandt's locker }
+  - { id: cont:medbay_cabinet, location: loc:medbay, name: Drug cabinet, required_access: medical }

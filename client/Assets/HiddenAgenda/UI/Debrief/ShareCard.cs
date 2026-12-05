@@ -10,7 +10,7 @@ namespace HiddenAgenda.UI
         private const int Width = 1200;
         private const int Height = 630;
 
-        public static string Export(ShareCard card, string runId)
+        public static string Export(ShareCard card, string runId, long seed)
         {
             var image = new Texture2D(Width, Height, TextureFormat.RGB24, false);
             Fill(image, new Color32(7, 8, 10, 255));
@@ -28,14 +28,14 @@ namespace HiddenAgenda.UI
                 image,
                 95,
                 Height - 70,
-                "EREBUS DEEP FIELD STATION // " + runId.ToUpperInvariant(),
+                $"EREBUS // SEED {seed} // " + runId.ToUpperInvariant(),
                 new Color32(62, 88, 114, 255),
                 2
             );
             image.Apply();
             var output = Path.Combine(
                 Application.persistentDataPath,
-                "share",
+                "sharecards",
                 runId + ".png"
             );
             Directory.CreateDirectory(Path.GetDirectoryName(output)!);

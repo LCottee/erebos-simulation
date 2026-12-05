@@ -376,7 +376,9 @@ namespace HA.Core.Generated
 
     /// <summary>
     /// The game-time cost of an affordance: a fixed number of minutes, or a formula the client
-    /// can preview.
+    /// can.
+    ///
+    /// preview.
     ///
     /// The server recomputes the cost when the command arrives, and its value is the one that
     /// counts.
@@ -397,8 +399,10 @@ namespace HA.Core.Generated
     }
 
     /// <summary>
-    /// One kind of demand the player may make, such as handing over an item, and the legal
-    /// values of each field.
+    /// One kind of demand the player may make, such as handing over an item.
+    ///
+    /// And the legal values of.
+    /// each field.
     /// </summary>
     public partial class DemandSpec
     {
@@ -413,7 +417,9 @@ namespace HA.Core.Generated
     }
 
     /// <summary>
-    /// One input the player must supply for an affordance, with its kind and its legal values or
+    /// One input the player must supply for an affordance, with its kind and its legal values
+    /// or.
+    ///
     /// limits.
     /// </summary>
     public partial class ParamSpec
@@ -463,7 +469,9 @@ namespace HA.Core.Generated
 
     /// <summary>
     /// New entries for the view's append-only lists: testimony, journal, overheard lines, radio
-    /// and signal logs.
+    /// and.
+    ///
+    /// signal logs.
     /// </summary>
     public partial class AppendPatch
     {
@@ -506,7 +514,9 @@ namespace HA.Core.Generated
 
     /// <summary>
     /// A line of a conversation between NPCs that the player overheard live, through a hidden
-    /// bug, or on a recording.
+    /// bug,.
+    ///
+    /// or on a recording.
     /// </summary>
     public partial class OverheardLine
     {
@@ -543,7 +553,9 @@ namespace HA.Core.Generated
 
     /// <summary>
     /// A transcript fragment of the unexplained outside signal; only in runs whose uncanny
-    /// element is the signal.
+    /// element.
+    ///
+    /// is the signal.
     /// </summary>
     public partial class SignalFragment
     {
@@ -561,7 +573,8 @@ namespace HA.Core.Generated
     /// One claim as the player heard it. Never says whether it is true.
     ///
     /// `tell` is true when the speaker showed a visible sign of lying, which honest speakers
-    /// sometimes show too.
+    /// sometimes
+    /// show too.
     /// </summary>
     public partial class TestimonyEntry
     {
@@ -706,7 +719,9 @@ namespace HA.Core.Generated
 
     /// <summary>
     /// A demand as the client sends it: what the player asks another character to do in a deal
-    /// or a threat.
+    /// or a.
+    ///
+    /// threat.
     ///
     /// Same fields as `Demand` in docs/04.
     /// </summary>
@@ -744,7 +759,8 @@ namespace HA.Core.Generated
     /// The HTTP 202 response to a command.
     ///
     /// `status` is `completed` for an instant action; otherwise it is `accepted` and the results
-    /// follow on the stream.
+    /// follow
+    /// on the stream.
     /// </summary>
     public partial class CommandAccepted
     {
@@ -928,7 +944,9 @@ namespace HA.Core.Generated
     }
 
     /// <summary>
-    /// A section listed in the debrief manifest; `ready` is false while its prose is still being
+    /// A section listed in the debrief manifest; `ready` is false while its prose is still
+    /// being.
+    ///
     /// written.
     /// </summary>
     public partial class DebriefSectionRef
@@ -962,7 +980,8 @@ namespace HA.Core.Generated
     }
 
     /// <summary>
-    /// The content of the shareable summary image that the client draws: headline, twists and
+    /// The content of the shareable summary image that the client draws: headline, twists and.
+    ///
     /// portraits.
     /// </summary>
     public partial class ShareCard
@@ -1002,7 +1021,8 @@ namespace HA.Core.Generated
     }
 
     /// <summary>
-    /// One streamed piece of an NPC reply, so it can be shown as it is written. Not final: the
+    /// One streamed piece of an NPC reply, so it can be shown as it is written. Not final: the.
+    ///
     /// `dialogue.line` is.
     /// </summary>
     public partial class DialogueTokenPayload
@@ -1045,7 +1065,8 @@ namespace HA.Core.Generated
     /// One WebSocket message.
     ///
     /// `seq` numbers messages so a reconnecting client can catch up; it is None only for pings
-    /// and dialogue tokens.
+    /// and
+    /// dialogue tokens.
     /// </summary>
     public partial class Envelope
     {
@@ -1070,12 +1091,16 @@ namespace HA.Core.Generated
     /// A single message safe to show the player, sent with `run.failed` or `system.resync`.
     ///
     /// A numbered change to the PlayerView; `invalidate` names parts the client should fetch
-    /// again in full.
+    /// again.
+    ///
+    /// in full.
     ///
     /// Sent when a command that costs game time has been accepted and started.
     ///
     /// A station log line the player has read, or a time-lapse line describing an event
-    /// perceived while time passed.
+    /// perceived.
+    ///
+    /// while time passed.
     ///
     /// An animation cue for a camera feed the player is watching.
     ///
@@ -1085,7 +1110,8 @@ namespace HA.Core.Generated
     ///
     /// Sent when an event interrupted a command; the minutes not yet spent are given back.
     ///
-    /// One streamed piece of an NPC reply, so it can be shown as it is written. Not final: the
+    /// One streamed piece of an NPC reply, so it can be shown as it is written. Not final: the.
+    ///
     /// `dialogue.line` is.
     ///
     /// A finished conversation line. Unlike the streamed dialogue tokens, its text is final.
@@ -1107,7 +1133,9 @@ namespace HA.Core.Generated
     /// A scripted radio reply from outside the station: headquarters or the relief aircraft.
     ///
     /// A line of a conversation between NPCs that the player overheard live, through a hidden
-    /// bug, or on a recording.
+    /// bug,.
+    ///
+    /// or on a recording.
     ///
     /// An alarm, PA line or perceived threat.
     ///
@@ -1373,7 +1401,9 @@ namespace HA.Core.Generated
 
     /// <summary>
     /// An item property or medical scan reading the player established; `unreliable` if the
-    /// player was impaired.
+    /// player.
+    ///
+    /// was impaired.
     /// </summary>
     public partial class EvidenceCard
     {
@@ -1422,7 +1452,9 @@ namespace HA.Core.Generated
 
     /// <summary>
     /// A station log line the player has read, or a time-lapse line describing an event
-    /// perceived while time passed.
+    /// perceived.
+    ///
+    /// while time passed.
     /// </summary>
     public partial class LogLine
     {
@@ -1446,7 +1478,8 @@ namespace HA.Core.Generated
     }
 
     /// <summary>
-    /// The player's own state: location, inventory, secrets, objectives, abilities and social
+    /// The player's own state: location, inventory, secrets, objectives, abilities and social.
+    ///
     /// obligations.
     /// </summary>
     public partial class SelfSlice
@@ -1654,7 +1687,9 @@ namespace HA.Core.Generated
 
     /// <summary>
     /// Where the player last perceived someone; `live` is true while that person is in the
-    /// player's room.
+    /// player's.
+    ///
+    /// room.
     /// </summary>
     public partial class Presence
     {
@@ -1717,8 +1752,10 @@ namespace HA.Core.Generated
     }
 
     /// <summary>
-    /// The public security board: commander, suspicion levels, detainees, aircraft seat manifest
-    /// and station flags.
+    /// The public security board: commander, suspicion levels, detainees.
+    ///
+    /// aircraft seat manifest and.
+    /// station flags.
     /// </summary>
     public partial class StationRecord
     {
@@ -1910,7 +1947,9 @@ namespace HA.Core.Generated
 
     /// <summary>
     /// Response body of `GET /v1/health`: protocol version, whether the backend is ready, and
-    /// the local model status.
+    /// the.
+    ///
+    /// local model status.
     /// </summary>
     public partial class Health
     {
@@ -1977,7 +2016,9 @@ namespace HA.Core.Generated
 
     /// <summary>
     /// Response body of `GET /v1/system/models`: the packaged models and how many bytes of them
-    /// are on disk.
+    /// are.
+    ///
+    /// on disk.
     /// </summary>
     public partial class ModelInventory
     {
@@ -2050,7 +2091,9 @@ namespace HA.Core.Generated
     }
 
     /// <summary>
-    /// Request body of `PUT /v1/system/provider`. The API key can be set here but is never sent
+    /// Request body of `PUT /v1/system/provider`. The API key can be set here but is never
+    /// sent.
+    ///
     /// back.
     /// </summary>
     public partial class ProviderUpdate
@@ -2109,7 +2152,9 @@ namespace HA.Core.Generated
 
     /// <summary>
     /// A run's public metadata, with nothing about objectives, secrets or which uncanny element
-    /// the run uses.
+    /// the.
+    ///
+    /// run uses.
     ///
     /// `t` is the current game time in minutes since 00:00 on day 1.
     /// </summary>
@@ -2172,7 +2217,9 @@ namespace HA.Core.Generated
 
     /// <summary>
     /// A numbered change to the PlayerView; `invalidate` names parts the client should fetch
-    /// again in full.
+    /// again.
+    ///
+    /// in full.
     /// </summary>
     public partial class ViewDelta
     {
@@ -2190,7 +2237,7 @@ namespace HA.Core.Generated
     }
 
     /// <summary>
-    /// Response of `GET /view?since=`: the envelopes sent after that sequence number.
+    /// Response of `GET /view-since=`: the envelopes sent after that sequence number.
     ///
     /// When some of them have left the replay buffer, `gap` is true and the full view is sent
     /// instead.

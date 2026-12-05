@@ -1,3 +1,8 @@
+# Act targets (docs/06 S9): what the Storyteller wants to have happened by the end of each act.
+# Each leaf is an event type in the log, so `act_option_counts` can match options by def id.
 - id: act1_accusation
-act: 1
-condition: { pred: event_count, type: speech.accuse, at_least: 1 }
+  act: 1
+  condition: { any: [ { pred: event_count, type: flag_suspect, at_least: 1 }, { pred: event_count, type: nominate, at_least: 1 } ] }
+- id: act2_escalation
+  act: 2
+  condition: { any: [ { pred: event_count, type: commitment_broken, at_least: 1 }, { pred: event_count, type: expose, at_least: 1 }, { pred: event_count, type: blackmail, at_least: 1 } ] }

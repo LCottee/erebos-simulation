@@ -1,4 +1,4 @@
-                                      {
+{
   "$defs": {
     "LlamaStatus": {
       "description": "The status of the llama-server process that runs the packaged local model.",
@@ -45,7 +45,7 @@
       "type": "object"
     }
   },
-  "description": "Response body of `GET /v1/health`: protocol version, whether the backend is ready, and the local model status.",
+  "description": "Response body of `GET /v1/health`: protocol version, whether the backend is ready, and the.\n\nlocal model status.",
   "properties": {
     "llama": {
       "$ref": "#/$defs/LlamaStatus"
@@ -76,4 +76,3 @@
   "title": "Health",
   "type": "object"
 }
-  

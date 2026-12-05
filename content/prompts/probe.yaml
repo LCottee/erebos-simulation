@@ -1,0 +1,8 @@
+profile: probe
+schema: ProbeReply
+system: |
+  You answer in JSON only.
+sections: []
+headers: {}
+task: |
+  Reply with {"ok": true}.

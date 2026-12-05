@@ -3,12 +3,11 @@ band: information
 cost_min: 5
 who: any
 params:
-- { name: item, kind: item, source: items_here }
+  - { name: item, kind: item, source: items_here }
 preconditions:
-- { check: can_act }
+  - { check: can_act }
 effects:
-- { effect: grant_knowledge, item: $item, source:
-item_properties }
+  - { effect: grant_knowledge, item: $item, source: item_properties }
 perception_scope: local
 utility: { advances: [knows], risk: 0.0 }
 label: "Inspect {item}"

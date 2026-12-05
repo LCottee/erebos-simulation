@@ -1,32 +1,27 @@
-# Sampling per LLM profile and llama-server tiers (docs/03 §9).
-Every role uses the run's selected model;
-# packaged model files are listed only in models/manifest.json (D-
-26).
+# Sampling per LLM profile and llama-server tiers (docs/03 §9). Every role uses the run's selected model;
+# packaged model files are listed only in models/manifest.json (D-26).
 profiles:
-talker: { temperature: 0.8, top_p: 0.95, repeat_penalty:
-1.1, max_tokens: 600 }
-strategist: { temperature: 0.7, max_tokens: 500 }
-scriptwriter: { temperature: 0.9, repeat_penalty: 1.1, max_tokens:
-400 }
-reflector: { temperature: 0.5, max_tokens: 320 }
-interpreter: { temperature: 0.2, max_tokens: 400 }
-negotiator: { temperature: 0.7, max_tokens: 250 }
+  talker:       { temperature: 0.8, top_p: 0.95, repeat_penalty: 1.1, max_tokens: 600 }
+  strategist:   { temperature: 0.7, max_tokens: 500 }
+  scriptwriter: { temperature: 0.9, repeat_penalty: 1.1, max_tokens: 400 }
+  flavour:      { temperature: 0.9, repeat_penalty: 1.1, max_tokens: 900 }
+  thread_prose: { temperature: 0.8, repeat_penalty: 1.1, max_tokens: 500 }
+  probe:        { temperature: 0.0, max_tokens: 20 }
+  reflector:    { temperature: 0.5, max_tokens: 320 }
+  interpreter:  { temperature: 0.2, max_tokens: 400 }
+  negotiator:   { temperature: 0.7, max_tokens: 250 }
+  plea:         { temperature: 0.8, top_p: 0.95, repeat_penalty: 1.1, max_tokens: 300 }
+  vote:         { temperature: 0.7, max_tokens: 300 }
 hardware:
-min: { ctx: 8192, parallel: 2 }
-rec: { ctx: 8192, parallel: 2 }
-dev: { ctx: 16384, parallel: 4 }
-# Appended as a user message for the one repair retry (docs/09
-§3.3). {error} is the validation error.
+  min: { ctx: 8192, parallel: 2 }
+  rec: { ctx: 8192, parallel: 2 }
+  dev: { ctx: 16384, parallel: 4 }
+# Appended as a user message for the one repair retry (docs/09 §3.3). {error} is the validation error.
 repair_message: |
-Your last answer was not valid: {error}
-Reply again with only the JSON object, following the schema
-exactly.
-# D-19 hard-block. Matching player text never reaches a model
-and returns 422 content_refused.
-# The prototype list is deliberately small; extend it here, not in
-code.
+  Your last answer was not valid: {error}
+  Reply again with only the JSON object, following the schema exactly.
+# D-19 hard-block. Matching player text never reaches a model and returns 422 content_refused.
+# The prototype list is deliberately small; extend it here, not in code.
 hard_block:
-- { id: minors_sexual, pattern: "\\b(child|minor|underage)\\b.
-{0,40}\\b(sex|sexual|nude)\\b" }
-- { id: minors_sexual_rev, pattern: "\\b(sex|sexual|nude)\\b.
-{0,40}\\b(child|minor|underage)\\b" }
+  - { id: minors_sexual, pattern: "\\b(child|minor|underage)\\b.{0,40}\\b(sex|sexual|nude)\\b" }
+  - { id: minors_sexual_rev, pattern: "\\b(sex|sexual|nude)\\b.{0,40}\\b(child|minor|underage)\\b" }

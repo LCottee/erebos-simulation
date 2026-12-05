@@ -4,10 +4,10 @@ cost_min: 0
 who: commander
 params: []
 preconditions:
-- { check: can_act }
-- { check: in_meeting, statuses: [open, nomination, voting] }
-- { check: command_field, field: veto_used, value: false }
-- { check: veto_target }
+  - { check: can_act }
+  - { check: in_meeting, statuses: [open, nomination, voting] }
+  - { check: command_field, field: veto_used, value: false }
+  - { check: veto_target }
 executor: veto
 perception_scope: local
 dramatic: true

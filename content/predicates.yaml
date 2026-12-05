@@ -1,64 +1,48 @@
-# Closed predicate vocabulary (docs/02 §2.1) and the named time
-slots prompts and claims use.
+# Closed predicate vocabulary (docs/02 §2.1) and the named time slots prompts and claims use.
 predicates:
-- { id: was_at, subject: actor, object: location }
-- { id: took, subject: actor, object: item }
-- { id: has, subject: actor, object: item }
-- { id: is_in, subject: item, object: literal } # item is
-held by a container, location or actor
-- { id: planted, subject: actor, object: item }
-- { id: opened, subject: actor, object: literal }
-- { id: door_set, subject: literal, object: literal } # door
-id, locked|unlocked (terminal log)
-- { id: door_open, subject: item, object: location } #
-keycard, location entered
-- { id: camera_set, subject: literal, object: literal } #
-camera id, online|offline (terminal log)
-- { id: log_edited, subject: location } # the
-log table was edited from this room's terminal
-- { id: frostbite, subject: actor } #
-outdoors past the safe time (environment log)
-- { id: scan_shows, subject: actor, object: literal } # a
-medical scan reading: normal, impaired, exposed_<level>
-- { id: door_seen, subject: literal, object: literal } # door
-id, locked (a move it stopped)
-- { id: erased, subject: actor, object: literal }
-- { id: forged, subject: log_record }
-- { id: met_with, subject: actor, object: actor }
-- { id: is_allied_with, subject: actor, object: actor }
-- { id: is_in_love_with, subject: actor, object: actor }
-- { id: hates, subject: actor, object: actor }
-- { id: is_synthetic, subject: actor }
-- { id: is_exposed_to, subject: actor, object: item }
-- { id: sent_signal, subject: actor }
-- { id: stole, subject: actor, object: item }
-- { id: sabotaged, subject: actor, object: literal }
-- { id: lied_about, subject: actor, object: claim }
-- { id: asserted, subject: actor, object: claim }
-- { id: has_property, subject: item, object: literal }
-- { id: was_near_scene, subject: actor, object: location }
-- { id: works_for, subject: actor, object: literal }
-- { id: owes, subject: actor, object: actor }
-- { id: plans_to, subject: actor, object: literal }
-- { id: is_culprit_of, subject: actor, object: incident }
-- { id: knows_secret_of, subject: actor, object: actor }
-- { id: attacked, subject: actor, object: actor }
-- { id: has_secret, subject: actor, object: literal } # actor,
-secret id (an exposure)
+  - { id: was_at, subject: actor, object: location }
+  - { id: took, subject: actor, object: item }
+  - { id: has, subject: actor, object: item }
+  - { id: is_in, subject: item, object: literal }        # item is held by a container, location or actor
+  - { id: planted, subject: actor, object: item }
+  - { id: opened, subject: actor, object: literal }
+  - { id: door_set, subject: literal, object: literal }   # door id, locked|unlocked (terminal log)
+  - { id: door_open, subject: item, object: location }   # keycard, location entered
+  - { id: camera_set, subject: literal, object: literal }  # camera id, online|offline (terminal log)
+  - { id: log_edited, subject: location }                 # the log table was edited from this room's terminal
+  - { id: frostbite, subject: actor }                     # outdoors past the safe time (environment log)
+  - { id: bulletin, subject: literal }                    # a deck card's observable line: the card id (environment log)
+  - { id: scan_shows, subject: actor, object: literal }   # a medical scan reading: normal, impaired, exposed_<level>
+  - { id: door_seen, subject: literal, object: literal }  # door id, locked (a move it stopped)
+  - { id: erased, subject: actor, object: literal }
+  - { id: forged, subject: log_record }
+  - { id: met_with, subject: actor, object: actor }
+  - { id: is_allied_with, subject: actor, object: actor }
+  - { id: is_in_love_with, subject: actor, object: actor }
+  - { id: hates, subject: actor, object: actor }
+  - { id: is_synthetic, subject: actor }
+  - { id: is_exposed_to, subject: actor, object: item }
+  - { id: sent_signal, subject: actor }
+  - { id: stole, subject: actor, object: item }
+  - { id: sabotaged, subject: actor, object: literal }
+  - { id: lied_about, subject: actor, object: claim }
+  - { id: asserted, subject: actor, object: claim }
+  - { id: has_property, subject: item, object: literal }
+  - { id: was_near_scene, subject: actor, object: location }
+  - { id: works_for, subject: actor, object: literal }
+  - { id: owes, subject: actor, object: actor }
+  - { id: plans_to, subject: actor, object: literal }
+  - { id: is_culprit_of, subject: actor, object: incident }
+  - { id: knows_secret_of, subject: actor, object: actor }
+  - { id: attacked, subject: actor, object: actor }
+  - { id: has_secret, subject: actor, object: literal }   # actor, secret id (an exposure)
 time_slots:
-- { name: "00:00-02:00", t_from: 0, t_to: 120, aliases:
-["midnight", "after midnight"] }
-- { name: "02:00-04:00", t_from: 120, t_to: 240, aliases:
-["two", "02:00", "small hours"] }
-- { name: "04:00-06:00", t_from: 240, t_to: 360, aliases:
-["four", "04:00", "before dawn"] }
-- { name: "06:00-08:00", t_from: 360, t_to: 480, aliases:
-["morning", "briefing"] }
-- { name: "08:00-10:00", t_from: 480, t_to: 600, aliases: [] }
-- { name: "10:00-12:00", t_from: 600, t_to: 720, aliases: [] }
-- { name: "12:00-14:00", t_from: 720, t_to: 840, aliases:
-["lunch", "noon"] }
-- { name: "14:00-16:00", t_from: 840, t_to: 960, aliases:
-["afternoon"] }
-- { name: "16:00-18:00", t_from: 960, t_to: 1080, aliases:
-["evening"] }
+  - { name: "00:00-02:00", t_from: 0, t_to: 120, aliases: ["midnight", "after midnight"] }
+  - { name: "02:00-04:00", t_from: 120, t_to: 240, aliases: ["two", "02:00", "small hours"] }
+  - { name: "04:00-06:00", t_from: 240, t_to: 360, aliases: ["four", "04:00", "before dawn"] }
+  - { name: "06:00-08:00", t_from: 360, t_to: 480, aliases: ["morning", "briefing"] }
+  - { name: "08:00-10:00", t_from: 480, t_to: 600, aliases: [] }
+  - { name: "10:00-12:00", t_from: 600, t_to: 720, aliases: [] }
+  - { name: "12:00-14:00", t_from: 720, t_to: 840, aliases: ["lunch", "noon"] }
+  - { name: "14:00-16:00", t_from: 840, t_to: 960, aliases: ["afternoon"] }
+  - { name: "16:00-18:00", t_from: 960, t_to: 1080, aliases: ["evening"] }

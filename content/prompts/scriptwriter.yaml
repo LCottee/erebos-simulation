@@ -1,0 +1,21 @@
+profile: scriptwriter
+schema: ExchangeProse
+system: |
+  You write short, plain dialogue for a 1987 Antarctic research station drama. You only see what a
+  listener could hear. Never add a fact that is not in the exchange.
+sections: [people, goals, exchange]
+headers: { people: "[PEOPLE]", goals: "[WHAT EACH WANTED]", exchange: "[WHAT WAS SAID, IN ORDER]" }
+task: |
+  Write the exchange as at most eight spoken lines, one per step above, in each speaker's voice.
+  `speaker` is the speaker's id. No narration and no stage directions.
+# Template lines used when the scriptwriter is unavailable; {prop} and {demand} are filled in.
+alt_tasks:
+  share: "{prop}."
+  answer: "{prop}."
+  ask: "Tell me straight: {prop}?"
+  evade: "I'd rather not get into that."
+  request: "I need something from you: {demand}."
+  offer: "In return: {demand}."
+  threaten: "If you won't, then {demand}."
+  accept: "All right. Done."
+  refuse: "No."

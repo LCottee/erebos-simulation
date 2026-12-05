@@ -1,4 +1,4 @@
-                                      {
+{
   "$defs": {
     "AbilityCard": {
       "description": "A special ability card the player holds.",
@@ -42,7 +42,7 @@
       "type": "object"
     },
     "Affordance": {
-      "description": "One action the player can take right now.\n\nThe id has no meaning to the client and stays the same for as long as the action remains available.",
+      "description": "One action the player can take right now.\n\nThe id has no meaning to the client and stays the same for as long as the action remains\navailable.",
       "properties": {
         "cost": {
           "$ref": "#/$defs/CostSpec"
@@ -328,7 +328,7 @@
       "type": "object"
     },
     "CostSpec": {
-      "description": "The game-time cost of an affordance: a fixed number of minutes, or a formula the client can preview.\n\nThe server recomputes the cost when the command arrives, and its value is the one that counts.",
+      "description": "The game-time cost of an affordance: a fixed number of minutes, or a formula the client can.\n\npreview.\n\nThe server recomputes the cost when the command arrives, and its value is the one that counts.",
       "properties": {
         "each": {
           "anyOf": [
@@ -387,7 +387,7 @@
       "type": "object"
     },
     "DemandSpec": {
-      "description": "One kind of demand the player may make, such as handing over an item, and the legal values of each field.",
+      "description": "One kind of demand the player may make, such as handing over an item.\n\nAnd the legal values of.\neach field.",
       "properties": {
         "fields": {
           "items": {
@@ -438,7 +438,7 @@
               "type": "string"
             },
             {
-                                                    "type": "null"
+              "type": "null"
             }
           ],
           "title": "Emotion"
@@ -513,7 +513,7 @@
       "type": "object"
     },
     "EvidenceCard": {
-      "description": "An item property or medical scan reading the player established; `unreliable` if the player was impaired.",
+      "description": "An item property or medical scan reading the player established; `unreliable` if the player.\n\nwas impaired.",
       "properties": {
         "detail": {
           "title": "Detail",
@@ -688,7 +688,7 @@
       "type": "object"
     },
     "LogLine": {
-      "description": "A station log line the player has read, or a time-lapse line describing an event perceived while time passed.",
+      "description": "A station log line the player has read, or a time-lapse line describing an event perceived.\n\nwhile time passed.",
       "properties": {
         "forged_known": {
           "title": "Forged Known",
@@ -884,7 +884,7 @@
       "title": "Message",
       "type": "object"
     },
-                                                        "Nomination": {
+    "Nomination": {
       "description": "A public nomination at a meeting, such as a charge against someone, with its votes.\n\n`threshold` is the number of yes votes needed for it to pass.",
       "properties": {
         "charge": {
@@ -1000,7 +1000,7 @@
       "type": "object"
     },
     "OverheardLine": {
-      "description": "A line of a conversation between NPCs that the player overheard live, through a hidden bug, or on a recording.",
+      "description": "A line of a conversation between NPCs that the player overheard live, through a hidden bug,.\n\nor on a recording.",
       "properties": {
         "conversation_id": {
           "title": "Conversation Id",
@@ -1058,7 +1058,7 @@
       "type": "object"
     },
     "ParamSpec": {
-      "description": "One input the player must supply for an affordance, with its kind and its legal values or limits.",
+      "description": "One input the player must supply for an affordance, with its kind and its legal values or.\n\nlimits.",
       "properties": {
         "demand_kinds": {
           "default": [],
@@ -1210,7 +1210,7 @@
       "type": "object"
     },
     "Presence": {
-      "description": "Where the player last perceived someone; `live` is true while that person is in the player's room.",
+      "description": "Where the player last perceived someone; `live` is true while that person is in the player's.\n\nroom.",
       "properties": {
         "actor_id": {
           "title": "Actor Id",
@@ -1330,7 +1330,7 @@
           ],
           "title": "Action",
           "type": "string"
-                                                                },
+        },
         "attacker_id": {
           "anyOf": [
             {
@@ -1425,7 +1425,7 @@
       "type": "object"
     },
     "SelfSlice": {
-      "description": "The player's own state: location, inventory, secrets, objectives, abilities and social obligations.",
+      "description": "The player's own state: location, inventory, secrets, objectives, abilities and social.\n\nobligations.",
       "properties": {
         "abilities": {
           "items": {
@@ -1528,7 +1528,7 @@
       "type": "object"
     },
     "SignalFragment": {
-      "description": "A transcript fragment of the unexplained outside signal; only in runs whose uncanny element is the signal.",
+      "description": "A transcript fragment of the unexplained outside signal; only in runs whose uncanny element.\n\nis the signal.",
       "properties": {
         "frequency_label": {
           "title": "Frequency Label",
@@ -1552,7 +1552,7 @@
       "type": "object"
     },
     "StationRecord": {
-      "description": "The public security board: commander, suspicion levels, detainees, aircraft seat manifest and station flags.",
+      "description": "The public security board: commander, suspicion levels, detainees.\n\naircraft seat manifest and.\nstation flags.",
       "properties": {
         "commander_id": {
           "title": "Commander Id",
@@ -1641,7 +1641,7 @@
       "type": "object"
     },
     "TestimonyEntry": {
-      "description": "One claim as the player heard it. Never says whether it is true.\n\n`tell` is true when the speaker showed a visible sign of lying, which honest speakers sometimes show too.",
+      "description": "One claim as the player heard it. Never says whether it is true.\n\n`tell` is true when the speaker showed a visible sign of lying, which honest speakers sometimes\nshow too.",
       "properties": {
         "about_ids": {
           "items": {
@@ -1721,7 +1721,7 @@
     "clock": {
       "$ref": "#/$defs/ClockSlice"
     },
-                                                                    "conversation": {
+    "conversation": {
       "anyOf": [
         {
           "$ref": "#/$defs/ConversationSlice"
@@ -1899,5 +1899,4 @@
   ],
   "title": "PlayerView",
   "type": "object"
-                                                                }
-    
+}

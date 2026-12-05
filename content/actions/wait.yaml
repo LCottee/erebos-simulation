@@ -5,7 +5,8 @@ who: any
 allowed_statuses: [free, detained, restrained]
 params: []
 preconditions:
-- { check: can_act }
+  - { check: can_act }
 perception_scope: none
 utility: { advances: [], risk: 0.0 }
+anim: idle
 label: "Wait"

@@ -5,10 +5,11 @@ who: any
 allowed_statuses: [free, detained]
 params: []
 preconditions:
-- { check: can_act }
+  - { check: can_act }
 executor: search
 perception_scope: local
 interruptible_by: [trigger_alarm, incoming_call, "@station_audio"]
 utility: { advances: [knows], risk: 0.1 }
+anim: search
 label: "Search {location}"
 partial: proportional

@@ -4,11 +4,11 @@ cost_min: 5
 who: commander
 params: []
 preconditions:
-- { check: can_act }
-- { check: command_field, field: security_assents, value: true }
-- { check: flag_is, flag: martial_law, value: false }
+  - { check: can_act }
+  - { check: command_field, field: security_assents, value: true }
+  - { check: flag_is, flag: martial_law, value: false }
 effects:
-- { effect: set_flag, flag: martial_law, value: true }
+  - { effect: set_flag, flag: martial_law, value: true }
 perception_scope: station_audio
 dramatic: true
 utility: { advances: [command], risk: 0.4, tags: [command] }

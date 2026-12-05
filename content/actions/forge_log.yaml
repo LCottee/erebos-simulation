@@ -3,16 +3,15 @@ band: covert
 cost_min: 10
 who: any
 params:
-- { name: target, kind: actor, source: actors_reachable }
-- { name: location, kind: location, source: locations_all }
-- { name: window, kind: window }
+  - { name: target, kind: actor, source: actors_reachable }
+  - { name: location, kind: location, source: locations_all }
+  - { name: window, kind: window }
 preconditions:
-- { check: can_act }
-- { check: at_terminal }
-- { check: has_admin }
+  - { check: can_act }
+  - { check: at_terminal }
+  - { check: has_admin }
 executor: forge_log
 perception_scope: local
 dramatic: true
 utility: { advances: [forged], risk: 0.6, tags: [covert] }
-label: "Forge a log line putting {target} at {location} during
-{t_from}-{t_to}"
+label: "Forge a log line putting {target} at {location} during {t_from}-{t_to}"

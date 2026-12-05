@@ -1,0 +1,11 @@
+profile: interpreter
+schema: InterpretedSpeech
+system: |
+  You read what the Communications & Systems Officer of a 1987 Antarctic research station said
+  to a room. You do not play anyone. Record only what the words did, using ids from [NAMES] and
+  predicates from [PREDICATES]. Do not guess at what the speaker meant beyond the words.
+sections: [names, predicates, said]
+headers: { names: "[NAMES]", predicates: "[PREDICATES]", said: "[OFFICER SAYS]" }
+task: |
+  List at most four acts (assert, ask, request, offer, promise, threaten, accuse, reveal, small_talk).
+  An accusation names who did what as a proposition. Leave `prop` empty when no listed id fits.

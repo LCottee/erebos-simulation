@@ -1,1 +1,9 @@
-[]
+# Starting ties before noise (docs/05 §3 step 5), directed from a to b, read from the cast's personality cores.
+- { a: char:okafor, b: char:vahl, trust: 0.4, affinity: -0.3, labels: [rival] }   # contemptuous of "bureaucrats"
+- { a: char:vahl, b: char:okafor, trust: 0.4, affinity: -0.1, labels: [rival] }   # a secretive lead scientist
+- { a: char:quinlan, b: char:vahl, trust: 0.7 }                                   # rule-bound, loyal to the chain of command
+- { a: char:hale, b: char:okafor, affinity: 0.3, labels: [mentor] }               # wants to matter to her lead
+- { a: char:okafor, b: char:hale, trust: 0.4 }                                    # she is overlooked
+- { a: char:reyes, b: char:vahl, affinity: -0.2 }                                 # cynical about management
+- { a: char:brandt, b: char:reyes, affinity: 0.3 }                                # warm, enjoys his humour
+- { a: char:quinlan, b: char:reyes, trust: 0.35 }                                 # distrusts the impulsive

@@ -3,15 +3,14 @@ band: social
 cost_min: 0
 who: player
 params:
-- { name: target, kind: actor, source: meeting_present }
-- { name: successor, kind: actor, source: meeting_present_any }
+  - { name: target, kind: actor, source: meeting_present }
+  - { name: successor, kind: actor, source: meeting_present_any }
 preconditions:
-- { check: can_act }
-- { check: in_meeting, statuses: [open] }
-- { check: nomination_valid, target: $target }
+  - { check: can_act }
+  - { check: in_meeting, statuses: [open] }
+  - { check: nomination_valid, target: $target }
 executor: nominate
 perception_scope: local
 dramatic: true
-utility: { advances: [command], risk: 0.4, tags: [confront,
-command] }
+utility: { advances: [command], risk: 0.4, tags: [confront, command] }
 label: "No confidence in {target}; back {successor}"

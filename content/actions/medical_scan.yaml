@@ -3,12 +3,12 @@ band: information
 cost_min: 15
 who: ability
 params:
-- { name: target, kind: actor, source: actors_here }
+  - { name: target, kind: actor, source: actors_here }
 preconditions:
-- { check: can_act }
-- { check: at_location, location: loc:medbay }
-- { check: same_room, target: $target }
-- { check: skill_at_least, skill: medical, at_least: 1 }
+  - { check: can_act }
+  - { check: at_location, location: loc:medbay }
+  - { check: same_room, target: $target }
+  - { check: skill_at_least, skill: medical, at_least: 1 }
 executor: medical_scan
 perception_scope: local
 utility: { advances: [knows], risk: 0.0, tags: [helping] }

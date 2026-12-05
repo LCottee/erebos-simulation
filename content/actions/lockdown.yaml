@@ -4,8 +4,8 @@ cost_min: 5
 who: commander
 params: []
 preconditions:
-- { check: can_act }
-- { check: command_field, field: lockdown_used, value: false }
+  - { check: can_act }
+  - { check: command_field, field: lockdown_used, value: false }
 executor: lockdown
 perception_scope: station_audio
 dramatic: true

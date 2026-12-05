@@ -4,11 +4,11 @@ cost_min: 10
 who: ability
 params: []
 preconditions:
-- { check: can_act }
-- { check: at_terminal }
-- { check: skill_at_least, skill: science, at_least: 1 }
+  - { check: can_act }
+  - { check: at_terminal }
+  - { check: skill_at_least, skill: science, at_least: 1 }
 effects:
-- { effect: grant_knowledge_of_kind, kind: sample }
+  - { effect: grant_knowledge_of_kind, kind: sample }
 perception_scope: none
 utility: { advances: [knows], risk: 0.0 }
 label: "Read the research logs"

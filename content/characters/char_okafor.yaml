@@ -3,29 +3,26 @@ name: Tomas Okafor
 public_role: Lead Scientist
 age_band: 40s
 voice: >
-Brilliant, impatient, condescending. Uses technical words on
-purpose and sighs at interruptions.
+  Brilliant, impatient, condescending. Uses technical words on purpose and sighs at interruptions.
 voice_tags: [arrogant, precise, secretive]
 catchphrases: ["Obviously."]
 example_lines:
-- "ERB-7 is three years of my life. Of course I want it back."
-- "You wouldn't understand the protocol if I drew it for you."
-- "Ask the people who had nothing to lose."
-- "I don't have time for this."
+  - "ERB-7 is three years of my life. Of course I want it back."
+  - "You wouldn't understand the protocol if I drew it for you."
+  - "Ask the people who had nothing to lose."
+  - "I don't have time for this."
 stall_lines: ["Hm.", "Let me finish the thought."]
 exit_lines: ["I have work that actually matters.", "We're done."]
 deflect_lines: ["That's beside the point."]
 meeting_lines:
-belief: ["It was {nominee}. The data is clear."]
-debt: ["{nominator} understands what's at stake."]
-dislike: ["{nominee} has never respected the work."]
-objective: ["This protects the project."]
-defence: ["I was in Lab B. Where else would I be?"]
+  belief: ["It was {nominee}. The data is clear."]
+  debt: ["{nominator} understands what's at stake."]
+  dislike: ["{nominee} has never respected the work."]
+  objective: ["This protects the project."]
+  defence: ["I was in Lab B. Where else would I be?"]
 idle_variants: [stay_in_cabin, pace]
-traits: { caution: 0.5, ambition: 0.9, empathy: 0.2, loyalty: 0.3,
-credulity: 0.3,
-perceptiveness: 0.7, assertiveness: 0.7, volatility: 0.5,
-vindictiveness: 0.6, honesty: 0.4 }
+traits: { caution: 0.5, ambition: 0.9, empathy: 0.2, loyalty: 0.3, credulity: 0.3,
+          perceptiveness: 0.7, assertiveness: 0.7, volatility: 0.5, vindictiveness: 0.6, honesty: 0.4 }
 portrait_set: okafor_v1
 voice_id: okafor
 routine: [ { from: "06:30", to: "12:00", loc: "loc:lab_b" } ]
@@ -34,6 +31,6 @@ seat_order: 2
 item_limit: 3
 access: [science, cold_store]
 abilities:
-- { ability_id: analyse_sample }
-- { ability_id: science_override, uses: 1 }
+  - { ability_id: analyse_sample }
+  - { ability_id: science_override, uses: 1 }
 starting_items: []

@@ -1,13 +1,12 @@
 - id: opp:dropped_keycard
-audience: player
-kind: dropped_item
-window: ["08:00", "15:00"]
-trigger: { player_stagnation_min: 30 }
-bind: { actor: { kind: actor, not: player }, item: { kind: item,
-item_kind: keycard } }
-requires:
-all:
-- { pred: holds, actor: $actor, item: $item }
-- { pred: at, actor: $actor, location: player_location }
-effects:
-- { effect: drop_item, actor: $actor, item: $item }
+  audience: player
+  kind: dropped_item
+  window: ["08:00", "15:00"]
+  trigger: { player_stagnation_min: 30 }
+  bind: { actor: { kind: actor, not: player }, item: { kind: item, item_kind: keycard } }
+  requires:
+    all:
+      - { pred: holds, actor: $actor, item: $item }
+      - { pred: at, actor: $actor, location: player_location }
+  effects:
+    - { effect: drop_item, actor: $actor, item: $item }

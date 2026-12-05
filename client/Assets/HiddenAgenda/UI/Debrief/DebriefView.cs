@@ -8,7 +8,7 @@ using HiddenAgenda.Net;
 namespace HiddenAgenda.UI
 {
     [RequireComponent(typeof(UIDocument))]
-    public sealed class DebriefViewer : MonoBehaviour
+    public sealed class DebriefView : MonoBehaviour
     {
         [SerializeField] private VisualTreeAsset tree;
         [SerializeField] private StyleSheet styles;
@@ -18,6 +18,7 @@ namespace HiddenAgenda.UI
         private CancellationTokenSource lifetime;
         private VisualElement root;
         private string runId;
+        private long seed;
 
         public async void Open(
             BackendClient backend,
@@ -30,6 +31,7 @@ namespace HiddenAgenda.UI
             lifetime = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken
             );
+            seed = (await client.GetRun(runId, lifetime.Token)).Seed;
             var manifest = await client.GetDebriefManifest(runId, lifetime.Token);
             model.SetManifest(manifest);
             DrawManifest();
@@ -110,7 +112,7 @@ namespace HiddenAgenda.UI
             {
                 if (section.Share != null)
                 {
-                    ShareCardExporter.Export(section.Share, runId);
+                    ShareCardExporter.Export(section.Share, runId, seed);
                     return;
                 }
             }

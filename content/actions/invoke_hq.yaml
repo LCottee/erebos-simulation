@@ -5,9 +5,9 @@ who: ability
 uses: { ability_id: invoke_hq }
 params: []
 preconditions:
-- { check: can_act }
-- { check: at_terminal }
-- { check: flag_is, flag: radio_up, value: true }
+  - { check: can_act }
+  - { check: at_terminal }
+  - { check: flag_is, flag: radio_up, value: true }
 executor: invoke_hq
 perception_scope: station_audio
 dramatic: true

@@ -5,7 +5,7 @@ who: any
 allowed_statuses: [free, detained, restrained]
 params: []
 preconditions:
-- { check: in_conversation }
+  - { check: in_conversation }
 executor: end_conversation
 perception_scope: none
 utility: { advances: [], risk: 0.0 }

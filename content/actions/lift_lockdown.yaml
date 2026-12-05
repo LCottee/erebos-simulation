@@ -4,11 +4,11 @@ cost_min: 5
 who: commander
 params: []
 preconditions:
-- { check: can_act }
-- { check: flag_is, flag: lockdown, value: true }
+  - { check: can_act }
+  - { check: flag_is, flag: lockdown, value: true }
 effects:
-- { effect: set_flag, flag: lockdown, value: false }
-- { effect: set_flag, flag: lockdown_until_t, value: null }
+  - { effect: set_flag, flag: lockdown, value: false }
+  - { effect: set_flag, flag: lockdown_until_t, value: null }
 perception_scope: station_audio
 utility: { advances: [at], risk: 0.1, tags: [command] }
 label: "Lift the lockdown"

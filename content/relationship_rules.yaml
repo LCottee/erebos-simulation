@@ -1,16 +1,8 @@
-- { id: commitment_broken, event_type: commitment_broken,
-perceiver: target, trust: -0.3, affinity: -0.2 }
-- { id: commitment_kept, event_type: commitment_kept, perceiver:
-target, trust: 0.1 }
-- { id: favour_done, event_type: favour_done, perceiver: target,
-affinity: 0.1 }
-- { id: blackmailed_by, event_type: blackmail, perceiver: target,
-fear: 0.3, affinity: -0.2 }
-- { id: attacked_by, event_type: attacked, perceiver: target,
-fear: 0.4, affinity: -0.3 }
-- { id: witnessed_attack, event_type: attacked, perceiver:
-witness, fear: 0.3, affinity: -0.3 }
-- { id: caught_lying, event_type: caught_lying, perceiver: target,
-trust: -0.1 }
-- { id: plead_success, event_type: plead_success, perceiver:
-target, affinity: 0.1 }
+- { id: commitment_broken, event_type: commitment_broken, perceiver: target, trust: -0.3, affinity: -0.2 }
+- { id: commitment_kept, event_type: commitment_kept, perceiver: target, trust: 0.1 }
+- { id: favour_done, event_type: favour_done, perceiver: target, affinity: 0.1 }
+- { id: blackmailed_by, event_type: blackmail, perceiver: target, fear: 0.3, affinity: -0.2 }
+- { id: attacked_by, event_type: attacked, perceiver: target, fear: 0.4, affinity: -0.3 }
+- { id: witnessed_attack, event_type: attacked, perceiver: witness, fear: 0.3, affinity: -0.3 }
+- { id: caught_lying, event_type: caught_lying, perceiver: target, trust: -0.1 }
+- { id: plead_success, event_type: plead_success, perceiver: target, affinity: 0.1 }

@@ -1,0 +1,19 @@
+profile: flavour
+schema: Flavour
+system: |
+  You write personnel-file prose for Erebus Deep Field Station, an Antarctic research station in 1987.
+  You only know what is listed. Never add a person, place, event or fact that is not listed, and
+  never hint at anyone's private life, crimes or hidden motives.
+sections: [crew, places, incident]
+headers: { crew: "[CREW: id, name, role, age, manner]", places: "[STATION ROOMS]", incident: "[THIS MORNING]" }
+task: |
+  Write `briefing`: three or four sentences to the Communications & Systems Officer about this
+  morning, in the dry voice of a station memo. Then write `bios`: one entry per crew id above, two
+  plain sentences each about the person's public role and manner. `actor` is the crew id. Refer to
+  people by name, never by id, and use no names that are not listed.
+# Words the text may capitalise mid-sentence although the input above does not contain them.
+accept_words: ["Antarctic", "Antarctica", "Officer", "Communications", "Systems", "Station", "Deep", "Field", "HQ", "HTAS"]
+# Template text used when the flavour pass fails; {name}, {public_role} and {age_band} are filled in.
+alt_tasks:
+  briefing: "Morning report. A research sample is unaccounted for. The relief aircraft lands at 18:00. Find out what happened before it does."
+  bio: "{name}, {public_role}, {age_band}. Personnel file on record."

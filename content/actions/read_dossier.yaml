@@ -4,9 +4,9 @@ cost_min: 0
 who: player
 allowed_statuses: [free, detained, restrained]
 params:
-- { name: target, kind: actor, source: actors_reachable }
+  - { name: target, kind: actor, source: actors_reachable }
 preconditions:
-- { check: can_act }
+  - { check: can_act }
 perception_scope: none
 utility: { advances: [], risk: 0.0 }
 label: "Read {target}'s dossier"

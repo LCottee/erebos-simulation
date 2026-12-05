@@ -1,0 +1,7 @@
+id: feed_glitch
+band: information
+cost_min: 0
+who: system
+perception_scope: local
+utility: { advances: [], risk: 0.0 }
+label: "The feed glitches around a figure"

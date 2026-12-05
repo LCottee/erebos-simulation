@@ -4,17 +4,16 @@ cost_min: 10
 who: any
 params: []
 preconditions:
-- { check: can_act }
-- { check: at_location, location: loc:plant }
-- any_of:
-- { check: has_access, tag: engineering }
-- { check: has_tag_item, tag: tool }
-check: any_of
-- { check: flag_is, flag: power, value: normal }
+  - { check: can_act }
+  - { check: at_location, location: loc:plant }
+  - any_of:
+      - { check: has_access, tag: engineering }
+      - { check: has_tag_item, tag: tool }
+    check: any_of
+  - { check: flag_is, flag: power, value: normal }
 effects:
-- { effect: set_flag, flag: power, value: brownout }
-- { effect: set_flag, flag: power_restore_t, value:
-rules.brownout_min }
+  - { effect: set_flag, flag: power, value: brownout }
+  - { effect: set_flag, flag: power_restore_t, value: rules.brownout_min }
 perception_scope: local
 stealthy: true
 dramatic: true

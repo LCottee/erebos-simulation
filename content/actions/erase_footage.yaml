@@ -3,14 +3,14 @@ band: covert
 cost_min: 10
 who: any
 params:
-- { name: cameras, kind: camera, source: cameras_all }
-- { name: window, kind: window }
+  - { name: cameras, kind: camera, source: cameras_all }
+  - { name: window, kind: window }
 preconditions:
-- { check: can_act }
-- { check: at_terminal }
-- { check: access_or_admin, tag: systems }
+  - { check: can_act }
+  - { check: at_terminal }
+  - { check: access_or_admin, tag: systems }
 effects:
-- { effect: erase_footage }
+  - { effect: erase_footage }
 perception_scope: local
 dramatic: true
 utility: { advances: [erased], risk: 0.5, tags: [covert] }

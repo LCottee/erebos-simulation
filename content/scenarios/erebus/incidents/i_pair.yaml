@@ -2,43 +2,31 @@ id: incident:pair
 modules: [synthetic, sample, signal]
 slots: [culprit, accomplice, false_suspect, witness_partial]
 slot_requires:
-accomplice: { any: [ { check: has_access, tag: systems }, { check:
-has_admin }, { check: has_ability, ability: jury_rig_camera } ] }
+  accomplice: { any: [ { check: has_access, tag: systems }, { check: has_admin }, { check: has_ability, ability: jury_rig_camera } ] }
 steps:
-- { id: s2, actor: accomplice, camera: cam:05, online: false,
-do_one_of: [camera_toggle, jury_rig_camera], window: ["01:30",
-"01:50"] }
-- { id: s2, actor: accomplice, camera: cam:05, online: false,
-do_one_of: [camera_toggle, jury_rig_camera], window: ["01:30",
-"01:50"] }
-- { id: s3, actor: culprit, do: move, to: loc:cold_store,
-window: ["02:00", "02:40"], after: s2 }
-- { id: s4, actor: culprit, do: take, item: item:sample_erb7,
-after: s3 }
-- { id: s5, actor: culprit, do: hide_item, item:
-item:sample_erb7, after: s4,
-to_one_of: [ { container: cont:culprit_locker, weight: 3 },
-{ container: cont:plant_duct, weight: 1 } ] }
-- { id: s6, actor: witness_partial, do: move, to:
-loc:corridor_a, window_overlaps: s3 }
+  # A terminal user goes to the control room; a jury-rigger goes to the camera itself.
+  - { id: s1, actor: accomplice, do: move, to: loc:control, window: ["01:30", "01:50"],
+      unless_do: { step: s2, def: jury_rig_camera } }
+  - { id: s1b, actor: accomplice, do: move, to: loc:cold_store, window: ["01:30", "01:50"],
+      only_if_do: { step: s2, def: jury_rig_camera } }
+  - { id: s2, actor: accomplice, after: [s1, s1b], camera: cam:05, online: false,
+      do_one_of: [camera_toggle, jury_rig_camera] }
+  - { id: s3, actor: culprit, do: move, to: loc:cold_store, window: ["02:00", "02:40"], after: s2 }
+  - { id: s4, actor: culprit, do: take, item: item:sample_erb7, after: s3 }
+  - { id: s5, actor: culprit, do: hide_item, item: item:sample_erb7, after: s4,
+      to_one_of: [ { container: cont:culprit_locker, weight: 3 }, { container: cont:plant_duct, weight: 1 } ] }
+  - { id: s6, actor: witness_partial, do: move, to: loc:corridor_a, window_overlaps: s3 }
 evidence:
-- { id: e1, from_step: s3, kind: door_log, implicates: culprit,
-strength: 0.6, requires_access: systems }
-- { id: e3, from_step: s4, kind: item_trace, item_property:
-{ key: glove_fibres, value: culprit },
-implicates: culprit, strength: 0.5, location: loc:cold_store }
-- { id: e4, from_step: s6, kind: witness, implicates: culprit,
-strength: 0.4, holder: witness_partial }
-# A handling trace left with the hidden sample; its location is
-wherever s5 hid it.
-- { id: e5, from_step: s5, kind: item_trace, item_property:
-{ key: handled_by, value: culprit },
-implicates: culprit, strength: 0.5 }
-# Placeholder for the doc's recording node: a camera motion log
-line until footage review exists.
-- { id: e6, from_step: s3, at_location: loc:corridor_a, kind:
-recording, camera: cam:03,
-implicates: culprit, strength: 0.5, requires_access: systems }
+  - { id: e1, from_step: s3, kind: door_log, implicates: culprit, strength: 0.6, requires_access: systems }
+  - { id: e2, from_step: s2, implicates: accomplice, strength: 0.5,
+      by_do: { camera_toggle: { kind: terminal_log, requires_access: systems },
+               jury_rig_camera: { kind: item_trace, item_property: { key: tool_marks, value: accomplice },
+                                  location: loc:cold_store } } }
+  - { id: e3, from_step: s4, kind: item_trace, item_property: { key: glove_fibres, value: culprit },
+      implicates: culprit, strength: 0.5, location: loc:cold_store }
+  - { id: e4, from_step: s6, kind: witness, implicates: culprit, strength: 0.4, holder: witness_partial }
+  # The hop of s3 through the corridor, on CAM-03's tape.
+  - { id: e5, from_step: s3, at_location: loc:corridor_a, kind: recording, camera: cam:03,
+      implicates: culprit, strength: 0.5, requires_access: systems }
 red_herrings:
-- { kind: planted_trace, implicates: false_suspect, strength:
-0.5, location: loc:cold_store }
+  - { kind: planted_trace, implicates: false_suspect, strength: 0.5, location: loc:cold_store }

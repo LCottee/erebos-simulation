@@ -16,7 +16,9 @@ namespace HiddenAgenda.Editor
             var contentPath = Path.GetFullPath(
                 Path.Combine(Application.dataPath, "../../content/scenarios/erebus/locations.yaml")
             );
-            var expected = ParseLocations(File.ReadAllText(contentPath));
+            var content = File.ReadAllText(contentPath);
+            var expected = ParseLocations(content);
+            var allowedHotspots = ParseHotspotIds(content);
             var problems = new List<string>();
             foreach (var stage in Resources.FindObjectsOfTypeAll<FeedStage>())
             {
@@ -32,11 +34,9 @@ namespace HiddenAgenda.Editor
                     continue;
                 }
 
-                var matchesSpot = hotspot.TargetId.StartsWith("spot:", StringComparison.Ordinal);
-                var matchesContainer = hotspot.TargetId.StartsWith("cont:", StringComparison.Ordinal);
-                if (!matchesSpot && !matchesContainer)
+                if (!allowedHotspots.Contains(hotspot.TargetId))
                 {
-                    problems.Add($"Hotspot target is not a spot or container: {hotspot.TargetId}");
+                    problems.Add($"Hotspot target is not in locations.yaml: {hotspot.TargetId}");
                 }
             }
 
@@ -102,6 +102,19 @@ namespace HiddenAgenda.Editor
                     problems.Add($"{stage.LocationId}: missing {spot}");
                 }
             }
+        }
+
+        private static HashSet<string> ParseHotspotIds(string yaml)
+        {
+            var result = new HashSet<string>();
+            foreach (Match id in Regex.Matches(
+                yaml,
+                @"\b(?:spot|cont):[\w.]+"
+            ))
+            {
+                result.Add(id.Value);
+            }
+            return result;
         }
     }
 }

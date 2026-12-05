@@ -3,11 +3,10 @@ band: information
 cost_min: 5
 who: ability
 params:
-- { name: item, kind: item, source: fixed_list, options:
-[item:sample_erb7] }
+  - { name: item, kind: item, source: fixed_list, options: [item:sample_erb7] }
 preconditions:
-- { check: can_act }
-- { check: uses_left, ability: sense_sample }
+  - { check: can_act }
+  - { check: uses_left, ability: sense_sample }
 executor: sense_sample
 perception_scope: none
 utility: { advances: [knows], risk: 0.0 }

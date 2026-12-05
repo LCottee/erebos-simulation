@@ -4,10 +4,9 @@ cost_min: 0
 who: player
 allowed_statuses: [free, detained, restrained]
 params:
-- { name: choice, kind: choice, source: fixed_list, options:
-["0", "1", "2", "3"] }
+  - { name: choice, kind: choice, source: fixed_list, options: ["0", "1", "2", "3"] }
 preconditions:
-- { check: can_act }
+  - { check: can_act }
 executor: clarify
 perception_scope: none
 utility: { advances: [], risk: 0.0 }

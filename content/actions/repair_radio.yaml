@@ -4,12 +4,12 @@ cost_min: 20
 who: any
 params: []
 preconditions:
-- { check: can_act }
-- { check: at_location, location: loc:mast_hut }
-- { check: has_access, tag: engineering }
-- { check: flag_is, flag: radio_up, value: false }
+  - { check: can_act }
+  - { check: at_location, location: loc:mast_hut }
+  - { check: has_access, tag: engineering }
+  - { check: flag_is, flag: radio_up, value: false }
 effects:
-- { effect: set_flag, flag: radio_up, value: true }
+  - { effect: set_flag, flag: radio_up, value: true }
 perception_scope: local
 utility: { advances: [radio_up], risk: 0.0, tags: [helping] }
 label: "Repair the radio mast"

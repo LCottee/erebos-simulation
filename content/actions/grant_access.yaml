@@ -3,17 +3,15 @@ band: information
 cost_min: 5
 who: commander
 params:
-- { name: target, kind: actor, source: actors_reachable }
-- { name: choice, kind: choice, source: fixed_list, options:
-[science, cold_store, engineering, medical, security, systems,
-director] }
+  - { name: target, kind: actor, source: actors_reachable }
+  - { name: choice, kind: choice, source: fixed_list, options: [science, cold_store, engineering, medical, security, systems, director] }
 preconditions:
-- { check: can_act }
-- { check: at_terminal }
-- { check: target_access, target: $target, tag: $choice, value:
-false }
+  - { check: can_act }
+  - { check: at_terminal }
+  - { check: target_access, target: $target, tag: $choice, value: false }
 effects:
-- { effect: set_access, target: $target, value: true }
+  - { effect: set_access, target: $target, value: true }
 perception_scope: none
 utility: { advances: [command], risk: 0.1, tags: [command] }
 label: "Grant {target} {choice} access"
+fulfils: { kind: grant_access, bind: { target: $creditor, choice: access_tag } }

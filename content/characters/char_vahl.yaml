@@ -3,38 +3,33 @@ name: Ingrid Vahl
 public_role: Station Director
 age_band: 50s
 voice: >
-Controlled, measured, image-conscious. Speaks in complete
-sentences and never raises her voice.
+  Controlled, measured, image-conscious. Speaks in complete sentences and never raises her voice.
 voice_tags: [controlled, formal, decisive]
 catchphrases: ["Let's keep this orderly."]
 example_lines:
-- "I expect a full account before the aircraft lands."
-- "Nobody leaves this station with a cloud over it."
-- "You'll bring that to me first, not to the mess hall."
-- "I've already made my decision."
+  - "I expect a full account before the aircraft lands."
+  - "Nobody leaves this station with a cloud over it."
+  - "You'll bring that to me first, not to the mess hall."
+  - "I've already made my decision."
 stall_lines: ["One moment.", "Go on."]
-exit_lines: ["I have a station to run.", "We'll pick this up
-later."]
+exit_lines: ["I have a station to run.", "We'll pick this up later."]
 deflect_lines: ["That is a matter for the director."]
 meeting_lines:
-belief: ["I'm satisfied it was {nominee}."]
-debt: ["{nominator} has been reliable. I'll support them."]
-dislike: ["{nominee} has been a problem for some time."]
-objective: ["This is what is best for the station."]
-defence: ["I was in my office. The terminal log will confirm it."]
+  belief: ["I'm satisfied it was {nominee}."]
+  debt: ["{nominator} has been reliable. I'll support them."]
+  dislike: ["{nominee} has been a problem for some time."]
+  objective: ["This is what is best for the station."]
+  defence: ["I was in my office. The terminal log will confirm it."]
 idle_variants: [pace, stay_in_cabin]
-traits: { caution: 0.7, ambition: 0.7, empathy: 0.3, loyalty: 0.4,
-credulity: 0.4,
-perceptiveness: 0.6, assertiveness: 0.9, volatility: 0.2,
-vindictiveness: 0.6, honesty: 0.5 }
+traits: { caution: 0.7, ambition: 0.7, empathy: 0.3, loyalty: 0.4, credulity: 0.4,
+          perceptiveness: 0.6, assertiveness: 0.9, volatility: 0.2, vindictiveness: 0.6, honesty: 0.5 }
 portrait_set: vahl_v1
 voice_id: vahl
-routine: [ { from: "07:00", to: "12:00", loc: "loc:office" },
-{ from: "12:00", to: "12:45", loc: "loc:mess" } ]
+routine: [ { from: "07:00", to: "12:00", loc: "loc:office" }, { from: "12:00", to: "12:45", loc: "loc:mess" } ]
 skills: { persuasion: 3, science: 1 }
 seat_order: 1
 item_limit: 3
 access: [science, director, cold_store]
 abilities:
-- { ability_id: audit_logs }
+  - { ability_id: audit_logs }
 starting_items: []

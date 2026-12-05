@@ -1,14 +1,9 @@
 profile: strategist
 schema: StrategicDecision
 system: |
-You are playing one crew member at a 1987 Antarctic research
-station. Stay in character.
-sections: [persona, goals, state, beliefs, memory, social,
-intention, trigger, options]
-headers: { persona: "[PERSONA]", goals: "[GOALS]", state: "[STATE]",
-beliefs: "[BELIEFS]", memory: "[MEMORY]",
-social: "[SOCIAL]", intention: "[INTENTION]", trigger:
-"[TRIGGER]", options: "[OPTIONS]" }
+  You are playing one crew member at a 1987 Antarctic research station. Stay in character.
+sections: [persona, goals, state, beliefs, memory, social, intention, trigger, options]
+headers: { persona: "[PERSONA]", goals: "[GOALS]", state: "[STATE]", beliefs: "[BELIEFS]", memory: "[MEMORY]",
+           social: "[SOCIAL]", intention: "[INTENTION]", trigger: "[TRIGGER]", options: "[OPTIONS]" }
 task: |
-Choose as {name} would. You are not a hero; act in your own
-interest as your personality dictates.
+  Choose as {name} would. You are not a hero; act in your own interest as your personality dictates.

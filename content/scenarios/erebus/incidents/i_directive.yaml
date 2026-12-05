@@ -1,0 +1,33 @@
+# The synthetic takes the sample under an HTAS directive it does not remember carrying out.
+id: incident:directive
+modules: [synthetic]
+slots: [culprit, unwitting_helper, false_suspect, witness_partial]
+slot_requires:
+  unwitting_helper: { any: [ { check: has_access, tag: systems }, { check: has_admin }, { check: has_ability, ability: jury_rig_camera } ] }
+requires_secret: { culprit: [secret:synthetic] }
+steps:
+  # The helper takes CAM-05 down: from the control room with systems access, or by hand.
+  - { id: s1, actor: unwitting_helper, do: move, to: loc:control, window: ["01:00", "01:30"],
+      unless_do: { step: s2, def: jury_rig_camera } }
+  - { id: s1b, actor: unwitting_helper, do: move, to: loc:cold_store, window: ["01:00", "01:30"],
+      only_if_do: { step: s2, def: jury_rig_camera } }
+  - { id: s2, actor: unwitting_helper, after: [s1, s1b], camera: cam:05, online: false,
+      do_one_of: [camera_toggle, jury_rig_camera] }
+  - { id: s3, actor: culprit, do: move, to: loc:cold_store, window: ["03:00", "04:00"], after: s2, remembered: false }
+  - { id: s4, actor: culprit, do: take, item: item:sample_erb7, after: s3, remembered: false }
+  - { id: s5, actor: culprit, do: hide_item, item: item:sample_erb7, after: s4, remembered: false,
+      to_one_of: [ { container: cont:garage_toolchest, weight: 2 }, { container: cont:culprit_locker, weight: 1 } ] }
+  - { id: s6, actor: witness_partial, do: move, to: loc:corridor_a, window_overlaps: s3 }
+evidence:
+  - { id: e1, from_step: s3, kind: door_log, implicates: culprit, strength: 0.6, requires_access: systems }
+  - { id: e2, from_step: s2, implicates: unwitting_helper, strength: 0.5,
+      by_do: { camera_toggle: { kind: terminal_log, requires_access: systems },
+               jury_rig_camera: { kind: item_trace, item_property: { key: tool_marks, value: unwitting_helper },
+                                  location: loc:cold_store } } }
+  - { id: e3, from_step: s4, kind: item_trace, item_property: { key: glove_fibres, value: culprit },
+      implicates: culprit, strength: 0.5, location: loc:cold_store }
+  - { id: e4, from_step: s6, kind: witness, implicates: culprit, strength: 0.4, holder: witness_partial }
+  - { id: e5, from_step: s3, at_location: loc:corridor_a, kind: recording, camera: cam:03,
+      implicates: culprit, strength: 0.5, requires_access: systems }
+red_herrings:
+  - { kind: planted_trace, implicates: false_suspect, strength: 0.5, location: loc:cold_store }

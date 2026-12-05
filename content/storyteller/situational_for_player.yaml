@@ -1,4 +1,3 @@
 - id: clear_name_for_player
-condition: { pred: suspicion, actor: player, in: [suspect,
-guilty] }
-objective_id: obj:clear_name
+  condition: { pred: suspicion, actor: player, in: [suspect, guilty] }
+  objective_id: obj:clear_name

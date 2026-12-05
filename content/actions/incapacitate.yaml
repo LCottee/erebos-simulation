@@ -3,23 +3,22 @@ band: aggression
 cost_min: 5
 who: any
 params:
-- { name: target, kind: actor, source: actors_here }
-- { name: item, kind: item, source: own_inventory }
+  - { name: target, kind: actor, source: actors_here }
+  - { name: item, kind: item, source: own_inventory }
 preconditions:
-- { check: can_act }
-- { check: has_means }
-- { check: same_room, target: $target }
-- { check: target_status, target: $target, statuses: [free,
-restrained, detained] }
-- { check: target_status, target: $target, statuses: [free,
-restrained, detained] }
-- { check: not_guarded, target: $target }
-- { check: no_cooldown, target: $target }
-- { check: target_not_helpless_player, target: $target }
-- { check: player_warned, target: $target }
+  - { check: can_act }
+  - { check: has_means }
+  - { check: same_room, target: $target }
+  - { check: target_status, target: $target, statuses: [free, restrained, detained] }
+  - { check: not_guarded, target: $target }
+  - { check: no_cooldown, target: $target }
+  - { check: target_not_helpless_player, target: $target }
+  - { check: player_warned, target: $target }
 executor: incapacitate
 perception_scope: local
 dramatic: true
 reaction: true
 utility: { advances: [status], risk: 0.7, tags: [aggression] }
+anim: struggle
+target_anim: lie_down
 label: "Knock out {target} with {item}"

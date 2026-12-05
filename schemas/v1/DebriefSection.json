@@ -67,7 +67,7 @@
       "type": "object"
     },
     "ShareCard": {
-      "description": "The content of the shareable summary image that the client draws: headline, twists and portraits.",
+      "description": "The content of the shareable summary image that the client draws: headline, twists and.\n\nportraits.",
       "properties": {
         "headline": {
           "title": "Headline",
@@ -179,4 +179,3 @@
   "title": "DebriefSection",
   "type": "object"
 }
-

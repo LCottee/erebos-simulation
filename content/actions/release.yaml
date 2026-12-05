@@ -3,13 +3,12 @@ band: protection
 cost_min: 5
 who: any
 params:
-- { name: target, kind: actor, source: actors_here }
+  - { name: target, kind: actor, source: actors_here }
 preconditions:
-- { check: can_act }
-- { check: same_room, target: $target }
-- { check: target_status, target: $target, statuses:
-[restrained, detained] }
-- { check: may_release, target: $target }
+  - { check: can_act }
+  - { check: same_room, target: $target }
+  - { check: target_status, target: $target, statuses: [restrained, detained] }
+  - { check: may_release, target: $target }
 executor: release
 perception_scope: local
 utility: { advances: [status], risk: 0.1, tags: [helping] }

@@ -3,16 +3,15 @@ band: covert
 cost_min: 5
 who: any
 params:
-- { name: item, kind: item, source: own_inventory }
-- { name: container, kind: container, source: containers_here }
+  - { name: item, kind: item, source: own_inventory }
+  - { name: container, kind: container, source: containers_here }
 preconditions:
-- { check: can_act }
-- { check: holds, item: $item }
-- { check: container_access, container: $container }
+  - { check: can_act }
+  - { check: holds, item: $item }
+  - { check: container_access, container: $container }
 effects:
-- { effect: move_item, item: $item, to: $container, concealment:
-2 }
-- { effect: trace_roll, item: $item, chance: trace.hide_item }
+  - { effect: move_item, item: $item, to: $container, concealment: 2 }
+  - { effect: trace_roll, item: $item, chance: trace.hide_item }
 perception_scope: local
 stealthy: true
 dramatic: true

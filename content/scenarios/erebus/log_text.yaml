@@ -1,20 +1,16 @@
 - { text_key: door_open, text: "{item} opened {location}" }
 - { text_key: door_locked, text: "{door} locked from terminal" }
-- { text_key: door_unlocked, text: "{door} unlocked from
-terminal" }
-- { text_key: outdoor, text: "{actor} logged outdoors at
-{location}" }
-- { text_key: weather_bulletin, text: "Weather bulletin:
-visibility falling" }
-- { text_key: door_badge, text: "Badge {subject} through door at
-{object}" }
-- { text_key: camera_motion, text: "Motion tagged on camera:
-{subject} in {object}" }
-- { text_key: camera_toggle, text: "{subject} switched {object}
-from terminal" }
-- { text_key: log_edited, text: "Audit: log table edited from the
-{subject} terminal" }
+- { text_key: door_unlocked, text: "{door} unlocked from terminal" }
+- { text_key: outdoor, text: "{actor} logged outdoors at {location}" }
+- { text_key: weather_bulletin, text: "Weather bulletin: visibility falling" }
+- { text_key: door_badge, text: "Badge {subject} through door at {object}" }
+- { text_key: camera_motion, text: "Motion tagged on camera: {subject} in {object}" }
+- { text_key: camera_toggle, text: "{subject} switched {object} from terminal" }
+- { text_key: log_edited, text: "Audit: log table edited from the {subject} terminal" }
 - { text_key: footage_erased, text: "Tape erased on {subject}" }
 - { text_key: alarm, text: "Alarm raised: {object}" }
-- { text_key: frostbite, text: "Frostbite warning: {subject}
-outdoors too long" }
+- { text_key: frostbite, text: "Frostbite warning: {subject} outdoors too long" }
+- { text_key: alert_trigger_alarm, text: "Station alarm sounding" }
+- { text_key: alert_threat, text: "{subject} threatened you" }
+- { text_key: alert_accusation, text: "{subject} accused you" }
+- { text_key: alert_attack, text: "You saw {subject} attack someone" }

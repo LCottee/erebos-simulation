@@ -1,4 +1,4 @@
-                                                                    {
+{
   "description": "The active LLM provider as the client may see it.\n\n`key_saved` says whether an API key is stored; the key itself is never sent.",
   "properties": {
     "key_saved": {
@@ -56,5 +56,4 @@
   ],
   "title": "ProviderPublic",
   "type": "object"
-                                                                    }
-    
+}

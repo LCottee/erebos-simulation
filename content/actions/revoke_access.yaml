@@ -3,24 +3,18 @@ band: information
 cost_min: 5
 who: any
 params:
-- { name: target, kind: actor, source: actors_reachable }
-- { name: choice, kind: choice, source: fixed_list, options:
-[science, cold_store, engineering, medical, security, systems,
-director] }
-- { name: choice, kind: choice, source: fixed_list, options:
-[science, cold_store, engineering, medical, security, systems,
-director] }
+  - { name: target, kind: actor, source: actors_reachable }
+  - { name: choice, kind: choice, source: fixed_list, options: [science, cold_store, engineering, medical, security, systems, director] }
 preconditions:
-- { check: can_act }
-- { check: at_terminal }
-- any_of:
-- { check: is_commander }
-- { check: systems_admin }
-check: any_of
-- { check: target_access, target: $target, tag: $choice, value:
-true }
+  - { check: can_act }
+  - { check: at_terminal }
+  - any_of:
+      - { check: is_commander }
+      - { check: systems_admin }
+    check: any_of
+  - { check: target_access, target: $target, tag: $choice, value: true }
 effects:
-- { effect: set_access, target: $target, value: false }
+  - { effect: set_access, target: $target, value: false }
 perception_scope: none
 utility: { advances: [command], risk: 0.2, tags: [command] }
 label: "Revoke {target}'s {choice} access"

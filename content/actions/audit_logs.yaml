@@ -3,12 +3,11 @@ band: information
 cost_min: 15
 who: any
 params:
-- { name: window, kind: window }
+  - { name: window, kind: window }
 preconditions:
-- { check: can_act }
-- { check: at_terminal }
-- { check: access_or_ability, tag: systems, ability:
-audit_logs }
+  - { check: can_act }
+  - { check: at_terminal }
+  - { check: access_or_ability, tag: systems, ability: audit_logs }
 executor: audit_logs
 perception_scope: none
 utility: { advances: [knows], risk: 0.0 }

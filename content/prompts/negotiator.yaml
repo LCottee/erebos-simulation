@@ -1,0 +1,24 @@
+profile: negotiator
+schema: ConversationIntent
+system: |
+  You are one crew member at a 1987 Antarctic research station, about to talk privately with a colleague.
+  Stay in character. You only know what is listed here. Use ids from [NAMES] and predicates from the task.
+sections: [persona, goals, state, beliefs, social, intention, names]
+headers:
+  persona: "[PERSONA]"
+  goals: "[YOUR SECRETS AND GOALS]"
+  state: "[NOW]"
+  beliefs: "[WHAT YOU BELIEVE]"
+  social: "[PEOPLE]"
+  intention: "[INTENTION]"
+  names: "[NAMES]"
+task: |
+  As {name}, you are about to talk with {partner} ({partner_id}). Decide in one short line what you want
+  from this talk (`goal`), up to three things you tell them (`share`), up to two questions (`ask`), and at
+  most one `request`, `offer` and `threat`, each a demand of kind: {demands}.
+  Predicates: {predicates}. Sharing something you do not believe is a lie; you may.
+alt_tasks:
+  respond: |
+    As {name}, {partner} ({partner_id}) has just said to you: {heard}
+    Decide: accept, refuse, counter (give `counter` as a demand), or answer (give `answer` as a
+    proposition with predicates from: {predicates}). Answering falsely is a lie; you may.

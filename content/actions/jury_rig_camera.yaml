@@ -5,10 +5,10 @@ who: ability
 uses: { ability_id: jury_rig_camera }
 params: []
 preconditions:
-- { check: can_act }
-- { check: camera_working_here }
+  - { check: can_act }
+  - { check: camera_working_here }
 effects:
-- { effect: break_camera }
+  - { effect: break_camera }
 perception_scope: local
 stealthy: true
 utility: { advances: [at], risk: 0.3, tags: [covert] }

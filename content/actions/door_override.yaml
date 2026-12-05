@@ -4,12 +4,12 @@ cost_min: 0
 who: ability
 uses: { ability_id: door_override }
 params:
-- { name: door, kind: door, source: doors_here }
+  - { name: door, kind: door, source: doors_here }
 preconditions:
-- { check: can_act }
-- { check: door_state, door: $door, value: true }
+  - { check: can_act }
+  - { check: door_state, door: $door, value: true }
 effects:
-- { effect: set_door, door: $door, locked: false }
+  - { effect: set_door, door: $door, locked: false }
 perception_scope: local
 stealthy: true
 utility: { advances: [at, door_locked], risk: 0.3, tags: [covert] }

@@ -1,29 +1,28 @@
-- { id: item:sample_erb7, kind: sample, name: ERB-7,
-description: "A frosted metal sample case.",
-holder: cont:cold_store_freezer, properties: [ { key: cased,
-value: "true" } ], tags: [indestructible] }
-- { id: item:snowcat_keys, kind: keys, name: Snowcat keys,
-description: "A ring of heavy keys.", holder: char:reyes }
-- { id: item:sidearm, kind: weapon, name: Sidearm, description: "A
-holstered pistol.", holder: char:quinlan,
-tags: [lethal, "means:sidearm"] }
-- { id: item:glove_hale, kind: glove, name: Work glove,
-description: "A worn insulated glove.", holder: char:hale,
-properties: [ { key: owner, value: char:hale } ], remnant:
-Charred glove scraps }
-- { id: item:keycard_hale, kind: keycard, name: Hale's keycard,
-description: "A laminated keycard.", holder: char:hale,
-properties: [ { key: keycard_of, value: char:hale } ] }
-- { id: item:spare_mic, kind: microphone, name: Spare mic,
-description: "A small microphone.", holder: char:player }
-- { id: item:sedative_1, kind: sedative, name: Sedative syringe,
-description: "A capped syringe of sedative.",
-- { id: item:sedative_1, kind: sedative, name: Sedative syringe,
-description: "A capped syringe of sedative.",
-holder: cont:medbay_cabinet, tags: ["means:sedative"] }
-- { id: item:sedative_2, kind: sedative, name: Sedative syringe,
-description: "A capped syringe of sedative.",
-holder: cont:medbay_cabinet, tags: ["means:sedative"] }
-- { id: item:wrench, kind: tool, name: Pipe wrench, description:
-"A heavy steel wrench.", holder: loc:plant,
-tags: [tool, lethal, "means:blunt"] }
+- { id: item:sample_erb7, kind: sample, name: ERB-7, description: "A frosted metal sample case.", carried_look: "a metal case",
+    holder: cont:cold_store_freezer, properties: [ { key: cased, value: "true" } ], tags: [indestructible] }
+- { id: item:snowcat_keys, kind: keys, name: Snowcat keys, description: "A ring of heavy keys.", holder: char:reyes }
+- { id: item:sidearm, kind: weapon, name: Sidearm, description: "A holstered pistol.", holder: char:quinlan,
+    tags: [lethal, "means:sidearm"] }
+- { id: item:glove_hale, kind: glove, name: Work glove, description: "A worn insulated glove.", holder: char:hale,
+    properties: [ { key: owner, value: char:hale } ], remnant: Charred glove scraps }
+- { id: item:keycard_hale, kind: keycard, name: Hale's keycard, description: "A laminated keycard.", holder: char:hale,
+    properties: [ { key: keycard_of, value: char:hale } ] }
+- { id: item:keycard_brandt, kind: keycard, name: Brandt's keycard, description: "A laminated keycard.", holder: char:brandt,
+    properties: [ { key: keycard_of, value: char:brandt } ] }
+- { id: item:keycard_okafor, kind: keycard, name: Okafor's keycard, description: "A laminated keycard.", holder: char:okafor,
+    properties: [ { key: keycard_of, value: char:okafor } ] }
+- { id: item:keycard_quinlan, kind: keycard, name: Quinlan's keycard, description: "A laminated keycard.", holder: char:quinlan,
+    properties: [ { key: keycard_of, value: char:quinlan } ] }
+- { id: item:keycard_reyes, kind: keycard, name: Reyes's keycard, description: "A laminated keycard.", holder: char:reyes,
+    properties: [ { key: keycard_of, value: char:reyes } ] }
+- { id: item:keycard_vahl, kind: keycard, name: Vahl's keycard, description: "A laminated keycard.", holder: char:vahl,
+    properties: [ { key: keycard_of, value: char:vahl } ] }
+- { id: item:keycard_player, kind: keycard, name: Your keycard, description: "A laminated keycard.", holder: char:player,
+    properties: [ { key: keycard_of, value: char:player } ] }
+- { id: item:spare_mic, kind: microphone, name: Spare mic, description: "A small microphone.", holder: char:player }
+- { id: item:sedative_1, kind: sedative, name: Sedative syringe, description: "A capped syringe of sedative.",
+    holder: cont:medbay_cabinet, tags: ["means:sedative"] }
+- { id: item:sedative_2, kind: sedative, name: Sedative syringe, description: "A capped syringe of sedative.",
+    holder: cont:medbay_cabinet, tags: ["means:sedative"] }
+- { id: item:wrench, kind: tool, name: Pipe wrench, description: "A heavy steel wrench.", carried_look: "a long tool", holder: loc:plant,
+    tags: [tool, lethal, "means:blunt"] }

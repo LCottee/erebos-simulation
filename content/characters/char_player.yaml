@@ -3,10 +3,8 @@ name: Comms Officer
 public_role: Communications & Systems Officer
 age_band: unknown
 voice: "The player."
-traits: { caution: 0.5, ambition: 0.5, empathy: 0.5, loyalty: 0.5,
-credulity: 0.5,
-perceptiveness: 0.5, assertiveness: 0.5, volatility: 0.5,
-vindictiveness: 0.5, honesty: 0.5 }
+traits: { caution: 0.5, ambition: 0.5, empathy: 0.5, loyalty: 0.5, credulity: 0.5,
+          perceptiveness: 0.5, assertiveness: 0.5, volatility: 0.5, vindictiveness: 0.5, honesty: 0.5 }
 portrait_set: none
 voice_id: none
 skills: { technical: 2 }
@@ -14,7 +12,7 @@ seat_order: 0
 item_limit: 3
 access: [systems, crew, cold_store]
 abilities:
-- { ability_id: signal_ear }
-- { ability_id: bug_room, uses: 1 }
+  - { ability_id: signal_ear }
+  - { ability_id: bug_room, uses: 1 }
 starting_items: [item:spare_mic]
 player: true

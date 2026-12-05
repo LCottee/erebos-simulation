@@ -1,6 +1,8 @@
 - id: sample
-grants:
-- { to: exposed, ability_id: sense_sample }
-item_properties:
-- { item: item:sample_erb7, property: { key: anomaly_flag,
-value: "true" } }
+  grants:
+    - { to: exposed, ability_id: sense_sample }
+  secrets:
+    - { to: exposed, secret: secret:exposed }
+  item_properties:
+    - { item: item:sample_erb7, property: { key: anomaly_flag, value: active_growth } }
+  intrusion: "You feel a strong pull to keep ERB-7 close."

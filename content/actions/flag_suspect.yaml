@@ -3,12 +3,12 @@ band: social
 cost_min: 5
 who: ability
 params:
-- { name: target, kind: actor, source: actors_reachable }
-- { name: record, kind: record, source: own_evidence }
+  - { name: target, kind: actor, source: actors_reachable }
+  - { name: record, kind: record, source: own_evidence }
 preconditions:
-- { check: can_act }
-- { check: suspicion_is, target: $target, level: clear }
-- { check: evidence_names, target: $target }
+  - { check: can_act }
+  - { check: suspicion_is, target: $target, level: clear }
+  - { check: evidence_names, target: $target }
 executor: flag_suspect
 warns: accusation
 perception_scope: local
@@ -16,3 +16,4 @@ dramatic: true
 uses: { ability_id: flag_suspect }
 utility: { advances: [suspicion], risk: 0.3, tags: [confront] }
 label: "Flag {target} as a suspect, showing {record}{item}"
+target_trigger: accused_self

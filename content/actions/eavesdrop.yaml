@@ -4,9 +4,10 @@ cost_min: rules.eavesdrop_min
 who: ability
 uses: { ability_id: eavesdrop }
 params:
-- { name: location, kind: location, source: adjacent_locations }
+  - { name: location, kind: location, source: adjacent_locations }
 preconditions:
-- { check: can_act }
+  - { check: can_act }
 perception_scope: none
 utility: { advances: [believes, knows], risk: 0.2, tags: [covert] }
+anim: idle
 label: "Listen through the wall to {location}"

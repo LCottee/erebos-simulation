@@ -4,13 +4,14 @@ cost_min: 5
 who: any
 allowed_statuses: [free, detained, restrained]
 params:
-- { name: secret, kind: secret, source: own_secrets }
-- { name: text, kind: text }
+  - { name: secret, kind: secret, source: own_secrets }
+  - { name: text, kind: text }
 preconditions:
-- { check: can_act }
+  - { check: can_act }
 executor: confess
 perception_scope: station_audio
 dramatic: true
 text_param: { max_length: 400 }
 utility: { advances: [secret_exposed], risk: 0.4 }
+anim: talk
 label: "Confess: {secret}"

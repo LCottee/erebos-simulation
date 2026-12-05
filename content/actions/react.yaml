@@ -4,13 +4,11 @@ cost_min: 0
 who: player
 allowed_statuses: [free, restrained, detained]
 params:
-- { name: choice, kind: choice, source: fixed_list, options:
-[flee, resist, call_for_help, plead] }
-- { name: location, kind: location, source: adjacent_locations,
-optional: true }
-- { name: text, kind: text }
+  - { name: choice, kind: choice, source: fixed_list, options: [flee, resist, call_for_help, plead] }
+  - { name: location, kind: location, source: adjacent_locations, optional: true }
+  - { name: text, kind: text }
 preconditions:
-- { check: reacting }
+  - { check: reacting }
 executor: react
 perception_scope: local
 text_param: { max_length: 200 }

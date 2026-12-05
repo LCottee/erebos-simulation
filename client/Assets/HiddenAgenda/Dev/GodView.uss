@@ -1,0 +1,5 @@
+.god-view { position: absolute; left: 20px; right: 20px; top: 20px; bottom: 20px; background-color: rgba(7,8,10,0.96); border-width: 2px; border-color: #C2302A; color: #C9D6CF; padding: 16px; }
+.title { color: #C2302A; font-size: 22px; }
+.buttons { flex-direction: row; }
+.buttons Button { color: #E0A040; margin-right: 5px; }
+.content { flex-grow: 1; white-space: normal; }

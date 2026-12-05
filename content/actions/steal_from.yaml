@@ -3,16 +3,17 @@ band: covert
 cost_min: 5
 who: any
 params:
-- { name: target, kind: actor, source: actors_here }
-- { name: item, kind: item, source: items_held_here }
+  - { name: target, kind: actor, source: actors_here }
+  - { name: item, kind: item, source: items_held_here }
 preconditions:
-- { check: can_act }
-- { check: same_room, target: $target }
-- { check: target_holds, target: $target, item: $item }
-- { check: under_item_limit }
+  - { check: can_act }
+  - { check: same_room, target: $target }
+  - { check: target_holds, target: $target, item: $item }
+  - { check: under_item_limit }
 executor: steal_from
 perception_scope: local
 stealthy: true
 dramatic: true
 utility: { advances: [holds], risk: 0.6, tags: [covert] }
+anim: search
 label: "Steal {item} from {target}"

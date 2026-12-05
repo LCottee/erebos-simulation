@@ -1,1 +1,5 @@
 - { a: obj:escape_with_sample, b: obj:take_command }
+- { a: obj:escape_with_sample, b: obj:ensure_sample_destroyed }
+- { a: obj:escape_with_sample, b: obj:deliver_sample_to_hq }
+- { a: obj:deliver_sample_to_hq, b: obj:ensure_sample_destroyed }
+- { a: obj:get_on_aircraft, b: obj:get_on_aircraft }

@@ -4,15 +4,14 @@ cost_min: 10
 who: any
 params: []
 preconditions:
-- { check: can_act }
-- { check: at_location, location: loc:garage }
-- { check: holds, item: item:snowcat_keys }
-- { check: flag_is, flag: outdoor_visibility, value: good }
-- { check: time_at_least, value: storyteller.act3_t }
+  - { check: can_act }
+  - { check: at_location, location: loc:garage }
+  - { check: holds, item: item:snowcat_keys }
+  - { check: flag_is, flag: outdoor_visibility, value: good }
+  - { check: time_at_least, value: storyteller.act3_t }
 effects:
-- { effect: set_status, target: $actor, status: departed }
+  - { effect: set_status, target: $actor, status: departed }
 perception_scope: local
 dramatic: true
-utility: { advances: [at, departed_with], risk: 0.8, tags:
-[covert] }
+utility: { advances: [at, departed_with], risk: 0.8, tags: [covert] }
 label: "Drive off in the snowcat"

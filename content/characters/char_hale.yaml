@@ -3,31 +3,26 @@ name: June Hale
 public_role: Junior Research Tech
 age_band: 20s
 voice: >
-Quick, anxious, earnest. Over-explains, apologises, gets sharp
-when dismissed.
+  Quick, anxious, earnest. Over-explains, apologises, gets sharp when dismissed.
 voice_tags: [anxious, earnest, curious]
 catchphrases: ["Sorry, sorry."]
 example_lines:
-- "I didn't touch it, I swear. I wasn't even cleared for the
-cold store."
-- "Has anyone actually checked the freezer telemetry?"
-- "Nobody ever listens to me until it's too late."
-- "Okay. Okay. What do you need?"
+  - "I didn't touch it, I swear. I wasn't even cleared for the cold store."
+  - "Has anyone actually checked the freezer telemetry?"
+  - "Nobody ever listens to me until it's too late."
+  - "Okay. Okay. What do you need?"
 stall_lines: ["Um.", "Let me think."]
-exit_lines: ["I need to get back to the lab.", "Sorry, I can't do
-this right now."]
+exit_lines: ["I need to get back to the lab.", "Sorry, I can't do this right now."]
 deflect_lines: ["Anyway, that doesn't matter."]
 meeting_lines:
-belief: ["I think it was {nominee}. I'm sorry."]
-debt: ["{nominator} helped me. I'll back them."]
-dislike: ["I don't feel safe around {nominee}."]
-objective: ["I think this is right."]
-defence: ["I was in my cabin. I didn't go anywhere."]
+  belief: ["I think it was {nominee}. I'm sorry."]
+  debt: ["{nominator} helped me. I'll back them."]
+  dislike: ["I don't feel safe around {nominee}."]
+  objective: ["I think this is right."]
+  defence: ["I was in my cabin. I didn't go anywhere."]
 idle_variants: [stay_in_cabin, seek_company]
-traits: { caution: 0.6, ambition: 0.6, empathy: 0.7, loyalty: 0.5,
-credulity: 0.6,
-perceptiveness: 0.6, assertiveness: 0.3, volatility: 0.4,
-vindictiveness: 0.2, honesty: 0.7 }
+traits: { caution: 0.6, ambition: 0.6, empathy: 0.7, loyalty: 0.5, credulity: 0.6,
+          perceptiveness: 0.6, assertiveness: 0.3, volatility: 0.4, vindictiveness: 0.2, honesty: 0.7 }
 portrait_set: hale_v1
 voice_id: hale
 routine: [ { from: "07:00", to: "12:00", loc: "loc:lab_b" } ]
@@ -36,7 +31,7 @@ seat_order: 6
 item_limit: 3
 access: [science, cold_store]
 abilities:
-- { ability_id: eavesdrop, uses: 3 }
-- { ability_id: overlooked }
-- { ability_id: read_research_logs }
+  - { ability_id: eavesdrop, uses: 3 }
+  - { ability_id: overlooked }
+  - { ability_id: read_research_logs }
 starting_items: [item:glove_hale]

@@ -3,13 +3,14 @@ band: social
 cost_min: 5
 who: commander
 params:
-- { name: target, kind: actor, source: actors_reachable }
-- { name: text, kind: text }
+  - { name: target, kind: actor, source: actors_reachable }
+  - { name: text, kind: text }
 preconditions:
-- { check: can_act }
+  - { check: can_act }
 effects:
-- { effect: append_order, target: $target }
+  - { effect: append_order, target: $target }
 perception_scope: local
 text_param: { max_length: 300 }
 utility: { advances: [command], risk: 0.1, tags: [command] }
 label: "Order {target}"
+target_trigger: demand_received

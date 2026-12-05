@@ -4,10 +4,10 @@ cost_min: 5
 who: any
 params: []
 preconditions:
-- { check: can_act }
-- { check: meeting_cooldown_clear }
+  - { check: can_act }
+  - { check: meeting_cooldown_clear }
 effects:
-- { effect: open_meeting, location: loc:mess }
+  - { effect: open_meeting, location: loc:mess }
 perception_scope: station_audio
 dramatic: true
 utility: { advances: [suspicion], risk: 0.2, tags: [confront] }

@@ -3,16 +3,16 @@ band: protection
 cost_min: 5
 who: any
 params:
-- { name: door, kind: door, source: doors_all }
+  - { name: door, kind: door, source: doors_all }
 preconditions:
-- { check: can_act }
-- { check: at_terminal }
-- { check: has_access, door: $door }
-- { check: door_state, door: $door, value: true }
+  - { check: can_act }
+  - { check: at_terminal }
+  - { check: has_access, door: $door }
+  - { check: door_state, door: $door, value: true }
 effects:
-- { effect: set_door, door: $door, locked: false }
-- { effect: append_log, door: $door, source: terminal, text_key:
-door_unlocked }
+  - { effect: set_door, door: $door, locked: false }
+  - { effect: append_log, door: $door, source: terminal, text_key: door_unlocked }
 perception_scope: log
 utility: { advances: [door_locked], risk: 0.1 }
 label: "Unlock {door}"
+fulfils: { kind: open_door, bind: { door: door } }

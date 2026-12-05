@@ -3,13 +3,15 @@ band: social
 cost_min: meeting.address_min
 who: any
 params:
-- { name: target, kind: actor, source: meeting_present }
-- { name: text, kind: text }
+  - { name: target, kind: actor, source: meeting_present }
+  - { name: text, kind: text }
 preconditions:
-- { check: can_act }
-- { check: in_meeting }
+  - { check: can_act }
+  - { check: in_meeting }
 executor: address_person
 perception_scope: local
 text_param: { max_length: 400 }
 utility: { advances: [believes], risk: 0.1 }
+anim: talk
 label: "Speak to {target} in front of everyone"
+interpreted: true

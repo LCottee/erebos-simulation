@@ -3,15 +3,14 @@ band: social
 cost_min: 5
 who: commander
 params:
-- { name: target, kind: actor, source: actors_reachable }
+  - { name: target, kind: actor, source: actors_reachable }
 preconditions:
-- { check: can_act }
-- { check: seats_free }
-- { check: on_manifest, target: $target, value: false }
-- { check: suspicion_is, target: $target, statuses: [clear,
-suspect] }
+  - { check: can_act }
+  - { check: seats_free }
+  - { check: on_manifest, target: $target, value: false }
+  - { check: suspicion_is, target: $target, statuses: [clear, suspect] }
 effects:
-- { effect: set_manifest, target: $target, value: true }
+  - { effect: set_manifest, target: $target, value: true }
 perception_scope: station_audio
 utility: { advances: [command], risk: 0.1, tags: [command] }
 label: "Give {target} a seat on the aircraft"

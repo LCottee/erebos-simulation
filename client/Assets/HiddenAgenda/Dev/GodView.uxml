@@ -1,0 +1,12 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+  <ui:VisualElement name="god-view" class="god-view">
+    <ui:Label text="EREBUS // GOD VIEW [DEV]" class="title" />
+    <ui:VisualElement class="buttons">
+      <ui:Button name="truth-tab" text="TRUTH" />
+      <ui:Button name="actors-tab" text="ACTORS" />
+      <ui:Button name="llm-tab" text="LLM" />
+      <ui:Button name="refresh" text="REFRESH" />
+    </ui:VisualElement>
+    <ui:ScrollView name="content" class="content" />
+  </ui:VisualElement>
+</ui:UXML>

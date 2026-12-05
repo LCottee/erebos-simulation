@@ -3,41 +3,35 @@ name: Sol Reyes
 public_role: Engineer / Mechanic
 age_band: 30s
 voice: >
-Cynical, funny, practical. Talks fast, swears mildly, jokes when
-cornered.
+  Cynical, funny, practical. Talks fast, swears mildly, jokes when cornered.
 voice_tags: [cynical, funny, practical]
 catchphrases: ["Not my circus."]
 example_lines:
-- "I fix things. I don't steal them. Big difference."
-- "You want a confession, try the chapel. Oh wait, we don't have
-one."
-- "Ask me again in a way that doesn't sound like an accusation."
-- "Look, I just want to get on that plane."
+  - "I fix things. I don't steal them. Big difference."
+  - "You want a confession, try the chapel. Oh wait, we don't have one."
+  - "Ask me again in a way that doesn't sound like an accusation."
+  - "Look, I just want to get on that plane."
 stall_lines: ["Uh. Hang on.", "Give me a sec."]
-exit_lines: ["I've got a generator to babysit.", "We're done,
-chief."]
+exit_lines: ["I've got a generator to babysit.", "We're done, chief."]
 deflect_lines: ["Anyway. Not important."]
 meeting_lines:
-belief: ["Come on, it was {nominee}. We all know it."]
-debt: ["I owe {nominator} one. I'm with them."]
-dislike: ["I don't trust {nominee}. Never have."]
-objective: ["Let's just get this done."]
-defence: ["I was in the plant all night. Check the logs."]
+  belief: ["Come on, it was {nominee}. We all know it."]
+  debt: ["I owe {nominator} one. I'm with them."]
+  dislike: ["I don't trust {nominee}. Never have."]
+  objective: ["Let's just get this done."]
+  defence: ["I was in the plant all night. Check the logs."]
 idle_variants: [pace, seek_company]
-traits: { caution: 0.3, ambition: 0.4, empathy: 0.5, loyalty: 0.5,
-credulity: 0.4,
-perceptiveness: 0.5, assertiveness: 0.6, volatility: 0.7,
-vindictiveness: 0.4, honesty: 0.4 }
+traits: { caution: 0.3, ambition: 0.4, empathy: 0.5, loyalty: 0.5, credulity: 0.4,
+          perceptiveness: 0.5, assertiveness: 0.6, volatility: 0.7, vindictiveness: 0.4, honesty: 0.4 }
 portrait_set: reyes_v1
 voice_id: reyes
-routine: [ { from: "07:00", to: "12:00", loc: "loc:plant" }, { from:
-"12:00", to: "12:45", loc: "loc:mess" } ]
+routine: [ { from: "07:00", to: "12:00", loc: "loc:plant" }, { from: "12:00", to: "12:45", loc: "loc:mess" } ]
 skills: { technical: 3, stealth: 2, combat: 1 }
 seat_order: 5
 item_limit: 3
 access: [engineering]
 abilities:
-- { ability_id: pick_lock_bonus }
-- { ability_id: repair }
-- { ability_id: jury_rig_camera, uses: 2 }
+  - { ability_id: pick_lock_bonus }
+  - { ability_id: repair }
+  - { ability_id: jury_rig_camera, uses: 2 }
 starting_items: [item:snowcat_keys]
