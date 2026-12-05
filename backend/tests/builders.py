@@ -6,9 +6,9 @@ import yaml
 
 from hidden_agenda.content_schemas.loader import load_content
 from hidden_agenda.content_schemas.models import ContentBundle
-from hidden_agenda.core.models import ActionParams, Proposition, Proposal, PublicIncident
-from hidden_agenda.runtime.models import ScriptStep
+from hidden_agenda.core.models import ActionParams, Proposal, Proposition, PublicIncident
 from hidden_agenda.runtime.context import RunContext
+from hidden_agenda.runtime.models import ScriptStep
 from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.scenario.models import Fixture
 from hidden_agenda.scenario.static import build_world
@@ -57,6 +57,15 @@ class WorldBuilder:
         item.concealment = concealment
         return self
 
+    def only_keycard(self, item: str) -> "WorldBuilder":
+        """Remove every keycard from the world except the specified one."""
+        self.world.items = {
+            item_id: state
+            for item_id, state in self.world.items.items()
+            if state.kind != "keycard" or item_id == item
+        }
+        return self
+
     def access(self, actor_id: str, access_tag: str) -> "WorldBuilder":
         """Give an actor one access tag."""
         self.world.actors[actor_id].access.add(access_tag)
@@ -87,34 +96,28 @@ def proposal(
 
 def golden_world() -> World:
     """Build the committed minimal scenario world."""
-    world = build_world(content())
-    placements = {
-        "char:brandt": "loc:mess",
-        "char:hale": "loc:quarters",
-        "char:okafor": "loc:mess",
-        "char:player": "loc:control",
-        "char:quinlan": "loc:corridor_a",
-        "char:reyes": "loc:cold_store",
-        "char:vahl": "loc:mess",
-    }
-    for actor_id, location_id in placements.items():
-        world.actors[actor_id].location = location_id
-    world.actors["char:player"].name = "Comms Officer"
-    world.items["item:glove_hale"].holder = "char:reyes"
-    world.items["item:sample_erb7"].holder = "cont:cold_store_freezer"
-    return world
+    return (
+        WorldBuilder.start()
+        .at("char:reyes", "loc:cold_store")
+        .give("item:glove_hale", "char:reyes")
+        .access("char:reyes", "science")
+        .at("char:quinlan", "loc:corridor_a")
+        .at("char:hale", "loc:quarters")
+        .at("char:player", "loc:control")
+        .build()
+    )
 
 
 def golden_scripts() -> list[ScriptStep]:
     """Return the scripted actions for the golden replay run."""
-    claim = Proposition(
+    accusation = Proposition(
         subject="char:hale",
-        predicate="is_culprit_of",
-        object=INCIDENT.id,
+        predicate="took",
+        object="item:sample_erb7",
     )
     return [
         ScriptStep(
-            at_t=360,
+            at_t=365,
             actor="char:reyes",
             def_id="plant_item",
             params=ActionParams(
@@ -123,13 +126,37 @@ def golden_scripts() -> list[ScriptStep]:
             ),
         ),
         ScriptStep(
-            at_t=365,
+            at_t=370,
             actor="char:reyes",
-            def_id="public_statement",
+            def_id="move",
+            params=ActionParams(location="loc:corridor_a"),
+        ),
+        ScriptStep(
+            at_t=375,
+            actor="char:reyes",
+            def_id="converse",
             params=ActionParams(
-                text="Hale took the sample.",
-                claims=[claim],
+                target="char:quinlan",
+                choice="in_person",
+                claims=[accusation],
             ),
+        ),
+        ScriptStep(
+            at_t=380,
+            actor="char:quinlan",
+            def_id="move",
+            params=ActionParams(location="loc:cold_store"),
+        ),
+        ScriptStep(
+            at_t=385,
+            actor="char:quinlan",
+            def_id="search",
+        ),
+        ScriptStep(
+            at_t=405,
+            actor="char:quinlan",
+            def_id="inspect",
+            params=ActionParams(item="item:glove_hale"),
         ),
     ]
 
