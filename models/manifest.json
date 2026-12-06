@@ -8,6 +8,15 @@
       "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
       "min_vram_gb": 8,
       "licence": "Apache-2.0"
+    },
+    {
+      "model_id": "qwen3-4b-instruct-2507-q4_k_m",
+      "label": "Qwen 3 4B Instruct 2507 Q4_K_M",
+      "filename": "qwen3-4b-instruct-2507-q4_k_m.gguf",
+      "size_bytes": 2497281120,
+      "sha256": "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597",
+      "min_vram_gb": 8,
+      "licence": "Apache-2.0"
     }
   ]
 }

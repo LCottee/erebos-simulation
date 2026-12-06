@@ -7,6 +7,13 @@
 - Licence: Apache License 2.0
 - A copy of the licence is required in distributions containing the model.
 
+## Qwen 3 4B Instruct 2507 Q4_K_M
+
+- Copyright 2025 Alibaba Cloud
+- Source: Qwen/Qwen3-4B-Instruct-2507; GGUF conversion by Unsloth
+- Licence: Apache License 2.0
+- A copy of the licence is required in distributions containing the model.
+
 ## llama.cpp
 
 - Version: 1.1.0-dev, build 12973, commit 59b716523

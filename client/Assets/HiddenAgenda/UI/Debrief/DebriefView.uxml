@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
   <ui:VisualElement class="debrief">
     <ui:Label name="classification" text="CLASSIFIED // EREBUS DEEP FIELD STATION" class="classification" />
-    <ui:Label name="headline" class="headline" />
+    <ui:Label name="headline" text="NO DEBRIEF LOADED" class="headline" />
     <ui:VisualElement class="body">
       <ui:VisualElement name="sections" class="sections" />
       <ui:ScrollView name="report" class="report" />

@@ -57,14 +57,17 @@ namespace HiddenAgenda.UI
             root.styleSheets.Add(styles);
             appArea = root.Q<VisualElement>("app-area");
             BuildApps(root.Q<VisualElement>("launcher"));
-            storeHost.Store.Changed += slice =>
+            storeHost.Store.Changed += OnViewChanged;
+            OnViewChanged(ViewSlice.Clock);
+        }
+
+        private void OnViewChanged(ViewSlice slice)
+        {
+            if (slice == ViewSlice.Clock && storeHost.Store.View != null)
             {
-                if (slice == ViewSlice.Clock && storeHost.Store.View != null)
-                {
-                    root.Q<Label>("clock").text =
-                        TimeFormat.Hhmm((int)storeHost.Store.View.Clock.T);
-                }
-            };
+                document.rootVisualElement.Q<Label>("clock").text =
+                    TimeFormat.Hhmm((int)storeHost.Store.View.Clock.T);
+            }
         }
 
         private Vector2 ToPanelSpace(Vector2 screenPosition)
@@ -111,6 +114,11 @@ namespace HiddenAgenda.UI
 
         private void OnDestroy()
         {
+            if (storeHost != null)
+            {
+                storeHost.Store.Changed -= OnViewChanged;
+            }
+
             foreach (var app in apps)
             {
                 app.Dispose();

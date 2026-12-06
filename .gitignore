@@ -63,3 +63,6 @@ models/*.gguf
 # PyInstaller output (tools/packaging)
 /dist/
 /build/
+
+# eval results
+backend/eval/

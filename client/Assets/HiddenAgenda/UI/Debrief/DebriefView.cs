@@ -60,6 +60,7 @@ namespace HiddenAgenda.UI
             root = document.rootVisualElement;
             root.styleSheets.Add(styles);
             root.Q<Button>("share").clicked += ExportShareCard;
+            root.Q<Button>("share").SetEnabled(false);
         }
 
         private async System.Threading.Tasks.Task LoadSection(Id id)
@@ -71,6 +72,10 @@ namespace HiddenAgenda.UI
             );
             model.Add(section);
             DrawSection(section);
+            if (section.Share != null)
+            {
+                root.Q<Button>("share").SetEnabled(true);
+            }
         }
 
         private void DrawManifest()
