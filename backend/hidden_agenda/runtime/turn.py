@@ -9,10 +9,15 @@ objectives and the Storyteller. An attack on the player pauses the tick until th
 
 import asyncio
 from collections.abc import Callable
-
 from typing import cast
 
-from hidden_agenda.core.models import ActionParams, EndReason, PendingReaction, Proposal, ReactionAction
+from hidden_agenda.core.models import (
+    ActionParams,
+    EndReason,
+    PendingReaction,
+    Proposal,
+    ReactionAction,
+)
 from hidden_agenda.epistemics.beliefs import apply_assertions
 from hidden_agenda.epistemics.inference import run_inference
 from hidden_agenda.epistemics.models import (
@@ -23,47 +28,59 @@ from hidden_agenda.epistemics.models import (
     MindsInput,
     RecordSeenAdded,
 )
-from hidden_agenda.objectives.resolution import resolve_objectives
-from hidden_agenda.sim.truth_source import TruthSource
 from hidden_agenda.llm.gateway import Gateway
+from hidden_agenda.objectives.resolution import resolve_objectives
 from hidden_agenda.runtime.cognition import Speculation, TickPlan, new_intention, plan_tick
 from hidden_agenda.runtime.committing import commit, commit_perceived, system_event
 from hidden_agenda.runtime.context import RunContext
+from hidden_agenda.runtime.director_inputs import culprit_cap
 from hidden_agenda.runtime.exchange import heard_records, render_exchange_prose
 from hidden_agenda.runtime.ids import next_id
 from hidden_agenda.runtime.memory import memory_changes, reflection_changes
 from hidden_agenda.runtime.models import TickResult
 from hidden_agenda.runtime.plea import pleaded
-from hidden_agenda.runtime.director_inputs import culprit_cap
 from hidden_agenda.runtime.storyteller import fire_queued, hold_step, post_tick_step
 from hidden_agenda.runtime.views import build_known_world, perceived_events
 from hidden_agenda.scenario.anomalies import ANOMALIES
+from hidden_agenda.sim.derived import door_between, human_id, meeting_present
+from hidden_agenda.sim.meeting import meeting_step
 from hidden_agenda.sim.models import (
-    MeetingChanged,
-    ConversationProseSet,
     ActorActivity,
     AttackCooldown,
     CommitmentChanged,
+    ConversationProseSet,
     CooldownSet,
+    Event,
     Favour,
     FavourChanged,
-    LeverageChanged,
-    Event,
-    PausedTick,
-    ReactionChanged,
-    TickPaused,
     IntentionSet,
+    LeverageChanged,
+    MeetingChanged,
     ObjectiveChanged,
+    PausedTick,
     Perception,
+    ReactionChanged,
     StateChange,
+    TickPaused,
     ValidationResult,
 )
-from hidden_agenda.sim.derived import door_between, human_id, meeting_present
-from hidden_agenda.sim.meeting import meeting_step
 from hidden_agenda.sim.rules.common import PENDING_EVENT, Pending
 from hidden_agenda.sim.rules.legal import is_offered
-from hidden_agenda.sim.rules.validate import STARTED_SUFFIX, finishes_activity, execute, failure_event, validate
-from hidden_agenda.sim.tick import BANDS, boarding_changes, clock_step, due_activities, resolution_order
+from hidden_agenda.sim.rules.validate import (
+    STARTED_SUFFIX,
+    execute,
+    failure_event,
+    finishes_activity,
+    validate,
+)
+from hidden_agenda.sim.tick import (
+    BANDS,
+    boarding_changes,
+    clock_step,
+    due_activities,
+    resolution_order,
+)
+from hidden_agenda.sim.truth_source import TruthSource
 from hidden_agenda.social.commitments import evaluate_commitments
 from hidden_agenda.social.leverage import new_leverage
 from hidden_agenda.social.relationships import apply_relationship_rules
@@ -95,7 +112,9 @@ async def overheard_prose(ctx: RunContext, gateway: Gateway, events: list[Event]
     """Writes and commits the spoken prose of each NPC-to-NPC exchange among `events` that the player heard live."""
     for event, record in heard_records(ctx, events):
         prose = await render_exchange_prose(ctx, gateway, record)
-        system_event(ctx, PROSE_TYPE, [ConversationProseSet(record_id=record.id, prose=prose)], [event.id])
+        system_event(
+            ctx, PROSE_TYPE, [ConversationProseSet(record_id=record.id, prose=prose)], [event.id]
+        )
 
 
 def run_proposal(ctx: RunContext, proposal: Proposal) -> list[Event]:
@@ -132,7 +151,9 @@ def minds_input(ctx: RunContext, tick_events: list[Event]) -> MindsInput:
     log records each actor read this tick (with the subject replaced where the reader misread it).
     """
     state = ctx.state
-    actors = [a for a in sorted(state.world.actors) if state.world.actors[a].status not in GONE_STATUSES]
+    actors = [
+        a for a in sorted(state.world.actors) if state.world.actors[a].status not in GONE_STATUSES
+    ]
     logs = {record.id: record for record in state.world.logs}
     records: dict[str, list[LogFact]] = {}
     for event in tick_events:
@@ -179,7 +200,9 @@ def minds_step(ctx: RunContext, tick_events: list[Event]) -> list[Event]:
             perceived_by=[Perception(actor=lie.listener, channel="told")],
         )
         committed.append(commit(ctx, event))
-    implicating = sorted(key for key, definition in ctx.content.item_properties.items() if definition.implicates)
+    implicating = sorted(
+        key for key, definition in ctx.content.item_properties.items() if definition.implicates
+    )
     inferred: list[MindChange] = run_inference(
         minds_input(ctx, tick_events),
         ctx.content.inference_rules,
@@ -229,7 +252,9 @@ def social_step(ctx: RunContext, tick_events: list[Event], tick_id: str) -> list
     new_cards = new_leverage(ctx.state.world, ctx.state.minds, ctx.content.secrets)
     if new_cards:
         gained: list[StateChange] = [
-            LeverageChanged(leverage=card.model_copy(update={"id": next_id(ctx.runtime.counters, "lev")}))
+            LeverageChanged(
+                leverage=card.model_copy(update={"id": next_id(ctx.runtime.counters, "lev")})
+            )
             for card in new_cards
         ]
         causes = sorted({e.id for e in tick_events if e.perceived_by or e.changes})
@@ -324,7 +349,12 @@ def commit_intentions(ctx: RunContext, plan: TickPlan, tick_id: str) -> dict[str
     if plan.votes and meeting is not None and meeting.current is not None:
         overrides = meeting.current.overrides | {v.voter: v.yes for v in plan.votes}
         current = meeting.current.model_copy(update={"overrides": overrides})
-        system_event(ctx, VOTE_OVERRIDE_TYPE, [MeetingChanged(meeting=meeting.model_copy(update={"current": current}))], [tick_id])
+        system_event(
+            ctx,
+            VOTE_OVERRIDE_TYPE,
+            [MeetingChanged(meeting=meeting.model_copy(update={"current": current}))],
+            [tick_id],
+        )
     for update in plan.intentions:
         intention = new_intention(update, next_id(ctx.runtime.counters, "intent"), world.t, ttl)
         change = IntentionSet(actor=update.actor, intention=intention)
@@ -367,7 +397,9 @@ def step_tick(
     answered: str | None = None
     if paused is not None and paused.reason == "meeting_turn":
         answering_defs = MEETING_ANSWERS.get(paused.awaiting or "", set())
-        answered = paused.awaiting if command is not None and command.def_id in answering_defs else None
+        answered = (
+            paused.awaiting if command is not None and command.def_id in answering_defs else None
+        )
         system_event(ctx, "meeting_turn_taken", [TickPaused(paused=None)], roots)
     previous = next((e.id for e in reversed(ctx.events) if e.type == "tick"), None)
     tick = clock_step(ctx.state.world, ctx.tuning.rules)
@@ -410,7 +442,6 @@ def step_tick(
     ]
     return resolve_tick(ctx, ordered, tick.id, answered, start)
 
-  
 
 def resolve_tick(
     ctx: RunContext, proposals: list[Proposal], tick_id: str, answered: str | None, start: int
@@ -453,13 +484,19 @@ def opens_reaction(ctx: RunContext, proposal: Proposal) -> bool:
     """Checks whether a proposal is a new attack on the player that the attacker was offered and that validates."""
     definition = ctx.content.actions[proposal.def_id]
     rules = ctx.rules()
-    if not definition.reaction or proposal.params.target != ctx.player_id or finishes_activity(rules, proposal):
+    if (
+        not definition.reaction
+        or proposal.params.target != ctx.player_id
+        or finishes_activity(rules, proposal)
+    ):
         return False
     known = build_known_world(ctx.state, proposal.actor, ctx.incident)
     return is_offered(rules, proposal, known) and validate(rules, proposal).ok
 
 
-def open_reaction(ctx: RunContext, proposal: Proposal, remaining: list[Proposal], tick_id: str) -> None:
+def open_reaction(
+    ctx: RunContext, proposal: Proposal, remaining: list[Proposal], tick_id: str
+) -> None:
     """Pauses the tick on an attack on the player and opens the player's reaction window.
 
     The player may flee to any adjacent room whose door they do not believe is locked, or whose
@@ -512,7 +549,10 @@ def resume_tick(ctx: RunContext, react: Proposal) -> TickResult:
     if answer.outcome == "failure":
         run_proposal(ctx, attack)
     elif answer.outcome == "success":
-        commit(ctx, failure_event(ctx.rules(), attack, ValidationResult(ok=False, reason=REACTION_STOPPED)))
+        commit(
+            ctx,
+            failure_event(ctx.rules(), attack, ValidationResult(ok=False, reason=REACTION_STOPPED)),
+        )
     return resolve_tick(ctx, paused.remaining, tick_id, None, start)
 
 
@@ -560,7 +600,9 @@ def run_held_attack(ctx: RunContext, attack: Proposal) -> None:
         return
     failed = failure_event(ctx.rules(), attack, ValidationResult(ok=False, reason=HELP_ARRIVED))
     until = world.t + ctx.tuning.lethal.attack_cooldown_min
-    cooldown = CooldownSet(cooldown=AttackCooldown(attacker=attack.actor, target=ctx.player_id, until_t=until))
+    cooldown = CooldownSet(
+        cooldown=AttackCooldown(attacker=attack.actor, target=ctx.player_id, until_t=until)
+    )
     commit_perceived(ctx, [failed.model_copy(update={"changes": [*failed.changes, cooldown]})])
 
 
@@ -570,7 +612,9 @@ def has_held_attack(ctx: RunContext) -> bool:
     return world.paused_tick is None and bool(world.pending_reactions)
 
 
-def find_interruption(ctx: RunContext, actor_id: str, events: list[Event], def_id: str | None = None) -> Event | None:
+def find_interruption(
+    ctx: RunContext, actor_id: str, events: list[Event], def_id: str | None = None
+) -> Event | None:
     """Returns the first event that should interrupt what the actor is doing, or None.
 
     That is an event made by someone else, perceived by the actor, whose action is listed in the
@@ -588,13 +632,15 @@ def find_interruption(ctx: RunContext, actor_id: str, events: list[Event], def_i
     listed = ctx.content.actions[source_def].interruptible_by
     for event in events:
         event_def = ctx.content.actions.get(event.type.removesuffix(STARTED_SUFFIX))
-        audio = event_def is not None and event_def.perception_scope == "station_audio" and STATION_AUDIO in listed
+        audio = (
+            event_def is not None
+            and event_def.perception_scope == "station_audio"
+            and STATION_AUDIO in listed
+        )
         heard = event.actor != actor_id and any(p.actor == actor_id for p in event.perceived_by)
         if heard and (audio or (event_def is not None and event_def.id in listed)):
             return event
     return None
-
-
 
 
 def interrupt_activity(ctx: RunContext, actor_id: str, cause: str) -> int:
@@ -659,7 +705,10 @@ async def advance(
             break
         first = tick_index == 0
         plan = await plan_tick(
-            ctx, gateway, busy={p.actor for p in extra or []} if first else set(), speculated=speculated if first else None
+            ctx,
+            gateway,
+            busy={p.actor for p in extra or []} if first else set(),
+            speculated=speculated if first else None,
         )
         if tick_index == 0 and extra:
             speakers = {p.actor for p in extra}

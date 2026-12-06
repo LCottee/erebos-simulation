@@ -6,11 +6,10 @@ nominate someone as guilty, suspect or clear), then voting on the nomination.
 
 import asyncio
 
-from hidden_agenda.runtime.player import player_mode, player_options
-
 from hidden_agenda.core.models import Proposition
 from hidden_agenda.epistemics.models import Belief, Claim
 from hidden_agenda.runtime.context import RunContext
+from hidden_agenda.runtime.player import player_mode, player_options
 from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.runtime.turn import advance, run_proposal
 from hidden_agenda.sim.rules.validate import validate

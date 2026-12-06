@@ -1,5 +1,5 @@
 {
-  "description": "The HTTP 202 response to a command.\n\n`status` is `completed` for an instant action; otherwise it is `accepted` and the results follow\non the stream.",
+  "description": "The HTTP 202 response to a command.\n\n`status` is `completed` for an instant action; otherwise it is `accepted` and the results follow on the stream.",
   "properties": {
     "action_id": {
       "title": "Action Id",

@@ -4,10 +4,9 @@ An open option is an action offered to the player with some parameters left for 
 used when there are too many possible combinations to list.
 """
 
-from hidden_agenda.runtime.player import bind_open, player_options
-
 from hidden_agenda.core.models import ActionParams, Proposition
 from hidden_agenda.runtime.context import RunContext
+from hidden_agenda.runtime.player import bind_open, player_options
 from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.runtime.turn import run_instant, run_proposal
 from hidden_agenda.sim.models import AbilityState, Leverage, SecretState

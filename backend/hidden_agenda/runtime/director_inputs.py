@@ -239,7 +239,6 @@ def eligible_cards(ctx: RunContext) -> list[str]:
     return eligible
 
 
-
 def channel_rooms(ctx: RunContext) -> set[str]:
     """Returns the rooms the player has a channel on: the room they are in, rooms they watch on camera and
     rooms they can hear.
@@ -247,10 +246,14 @@ def channel_rooms(ctx: RunContext) -> set[str]:
     world = ctx.state.world
     cameras = {loc.camera: loc.id for loc in world.locations.values() if loc.camera is not None}
     rooms = {world.actors[ctx.player_id].location, *world.player_channels.audio}
-    return rooms | {cameras[camera] for camera in world.player_channels.cameras if camera in cameras}
+    return rooms | {
+        cameras[camera] for camera in world.player_channels.cameras if camera in cameras
+    }
 
 
-def build_director_inputs(ctx: RunContext, pending: list[PendingInfo] | None = None) -> DirectorInputs:
+def build_director_inputs(
+    ctx: RunContext, pending: list[PendingInfo] | None = None
+) -> DirectorInputs:
     """Returns the Storyteller's summary of the run at the current tick.
 
     Args:
@@ -260,21 +263,43 @@ def build_director_inputs(ctx: RunContext, pending: list[PendingInfo] | None = N
     story = ctx.tuning.storyteller
     start_t = ctx.tuning.rules.start_t
     player = world.actors[ctx.player_id]
-    npcs = sorted(a for a, actor in world.actors.items() if a != ctx.player_id and actor.status not in GONE_STATUSES)
+    npcs = sorted(
+        a
+        for a, actor in world.actors.items()
+        if a != ctx.player_id and actor.status not in GONE_STATUSES
+    )
     channels = channel_rooms(ctx)
     talk = world.conversation
-    talk_at = None if talk is None else player.location if talk.channel == "in_person" else world.actors[talk.partner].location
+    talk_at = (
+        None
+        if talk is None
+        else player.location
+        if talk.channel == "in_person"
+        else world.actors[talk.partner].location
+    )
     contact, progress, action, seen = last_times(ctx, start_t)
     recent = world.t - story.open_thread_min
     threads = {
         other
         for e in ctx.events
         if e.t >= recent and e.actor is not None
-        for other in ([*e.targets] if e.actor == ctx.player_id else [e.actor] if ctx.player_id in e.targets else [])
+        for other in (
+            [*e.targets]
+            if e.actor == ctx.player_id
+            else [e.actor]
+            if ctx.player_id in e.targets
+            else []
+        )
         if other in world.actors and other != ctx.player_id
     }
-    open_objectives = {a for a in npcs if any(o.status == "open" for o in world.objectives.get(a, []))}
-    adrift = [a for a in npcs if world.objectives.get(a) and a not in open_objectives and world.actors[a].status == "free"]
+    open_objectives = {
+        a for a in npcs if any(o.status == "open" for o in world.objectives.get(a, []))
+    }
+    adrift = [
+        a
+        for a in npcs
+        if world.objectives.get(a) and a not in open_objectives and world.actors[a].status == "free"
+    ]
     act_ends, unmet = act_bounds(ctx)
     warn = act_ends - world.t <= story.act_warning_min
     free_npcs = [world.actors[a] for a in npcs if world.actors[a].status == "free"]
@@ -290,21 +315,27 @@ def build_director_inputs(ctx: RunContext, pending: list[PendingInfo] | None = N
         npc_locations={a: world.actors[a].location for a in npcs},
         pending=pending or [],
         player_in_conversation_at=talk_at,
-        player_warned_by={w.attacker for w in world.warnings if world.t - w.t <= story.warning_valid_min},
+        player_warned_by={
+            w.attacker for w in world.warnings if world.t - w.t <= story.warning_valid_min
+        },
         player_status=player.status,
         player_suspicion=player.suspicion,
         player_evidence_for=evidence_for(ctx),
         open_threads=sorted(threads),
         npcs_adrift=adrift,
         npcs_with_objectives=sorted(open_objectives),
-        open_threats=sum(1 for c in world.commitments.values() if c.kind == THREAT_KIND and c.status == "open"),
+        open_threats=sum(
+            1 for c in world.commitments.values() if c.kind == THREAT_KIND and c.status == "open"
+        ),
         broken_commitments=sum(1 for e in ctx.events if e.type == BROKEN_TYPE and e.t >= recent),
         mean_npc_stress=sum(a.stress for a in free_npcs) / len(free_npcs) if free_npcs else 0.0,
         radio_up=world.flags.radio_up,
         eligible_cards=eligible_cards(ctx),
         opportunity_kinds={c.id: c.kind for c in ctx.content.deck.values() if c.kind is not None},
         act_targets_unmet=unmet,
-        act_option_counts=act_option_counts(ctx, unmet, sorted(open_objectives)) if warn and unmet else {},
+        act_option_counts=act_option_counts(ctx, unmet, sorted(open_objectives))
+        if warn and unmet
+        else {},
         act_ends_t=act_ends,
         seat_order=sorted(world.actors, key=lambda a: world.actors[a].seat_order),
         last_contact_t=contact,
@@ -320,4 +351,3 @@ def build_director_inputs(ctx: RunContext, pending: list[PendingInfo] | None = N
         deck=world.deck,
         state=world.director,
     )
-    

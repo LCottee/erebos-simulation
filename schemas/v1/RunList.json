@@ -1,7 +1,7 @@
 {
   "$defs": {
     "RunMeta": {
-      "description": "A run's public metadata, with nothing about objectives, secrets or which uncanny element the.\n\nrun uses.\n\n`t` is the current game time in minutes since 00:00 on day 1.",
+      "description": "A run's public metadata, with nothing about objectives, secrets or which uncanny element the run uses.\n\n`t` is the current game time in minutes since 00:00 on day 1.",
       "properties": {
         "model_label": {
           "anyOf": [

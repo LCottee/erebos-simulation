@@ -5,6 +5,7 @@ match the request's JSON Schema. Streaming uses server-sent events, where each l
 with "data:" carries one JSON chunk of the answer.
 """
 
+import hashlib
 import json
 from collections.abc import Callable
 
@@ -32,6 +33,7 @@ class OpenAICompatibleProvider:
         key_source: KeySource,
         client: httpx.AsyncClient,
         local_sampling: bool = False,
+        local_slots: int = 0,
     ) -> None:
         """Creates a provider.
 
@@ -47,6 +49,7 @@ class OpenAICompatibleProvider:
         self.key_source = key_source
         self.client = client
         self.local_sampling = local_sampling
+        self.local_slots = local_slots
 
     def body(self, request: LlmRequest, stream: bool) -> dict[str, object]:
         """Builds the JSON request body: model, messages, sampling settings and the required output schema."""
@@ -69,6 +72,10 @@ class OpenAICompatibleProvider:
         }
         if self.local_sampling:
             body["repeat_penalty"] = sampling.repeat_penalty
+            body["cache_prompt"] = True
+            if request.actor and self.local_slots > 1 and request.priority != 0:
+                actor_hash = hashlib.sha256(request.actor.encode()).digest()
+                body["id_slot"] = 1 + int.from_bytes(actor_hash[:2]) % (self.local_slots - 1)
         if stream:
             body["stream_options"] = {"include_usage": True}
         return body

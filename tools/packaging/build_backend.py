@@ -35,10 +35,15 @@ def copy_models(models_dir: Path, target: Path) -> list[str]:
     target.mkdir(parents=True, exist_ok=True)
     manifest_path = models_dir / MANIFEST_NAME
     if not manifest_path.exists():
-        (target / MANIFEST_NAME).write_text(json.dumps({"models": []}), encoding="utf-8")
+        (target / MANIFEST_NAME).write_text(
+            json.dumps({"models": []}), encoding="utf-8"
+        )
         return []
     shutil.copy2(manifest_path, target / MANIFEST_NAME)
-    listed = [entry["filename"] for entry in json.loads(manifest_path.read_text(encoding="utf-8"))["models"]]
+    listed = [
+        entry["filename"]
+        for entry in json.loads(manifest_path.read_text(encoding="utf-8"))["models"]
+    ]
     for name in [name for name in listed if (models_dir / name).exists()]:
         shutil.copy2(models_dir / name, target / name)
     return [name for name in listed if not (models_dir / name).exists()]
@@ -61,7 +66,9 @@ def main() -> None:
     executable, printing a warning for anything missing.
     """
     parser = argparse.ArgumentParser(description="Package the Hidden Agenda backend")
-    parser.add_argument("--llama-binary", type=Path, default=None, help="llama-server for the target OS")
+    parser.add_argument(
+        "--llama-binary", type=Path, default=None, help="llama-server for the target OS"
+    )
     parser.add_argument("--models-dir", type=Path, default=REPO_ROOT / "models")
     parser.add_argument("--dist", type=Path, default=REPO_ROOT / "dist")
     args = parser.parse_args()
@@ -80,11 +87,16 @@ def main() -> None:
         copy_llama_runtime(args.llama_binary, build_dir)
     print(f"Built {build_dir}")
     for name in missing:
-        print(f"warning: {name} is in the manifest but not in {args.models_dir}", file=sys.stderr)
+        print(
+            f"warning: {name} is in the manifest but not in {args.models_dir}",
+            file=sys.stderr,
+        )
     if args.llama_binary is None:
-        print("warning: no --llama-binary; only remote or rules-only play will work", file=sys.stderr)
+        print(
+            "warning: no --llama-binary; only remote or rules-only play will work",
+            file=sys.stderr,
+        )
 
 
 if __name__ == "__main__":
     main()
-

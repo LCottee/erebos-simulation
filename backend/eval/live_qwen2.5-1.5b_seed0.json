@@ -1,0 +1,35 @@
+{
+  "runs": [
+    {
+      "seed": 0,
+      "ended": true,
+      "t": 1080,
+      "events": 1152,
+      "npc_actions": 147,
+      "intentions": 3,
+      "llm_calls": 169,
+      "fallbacks": 43,
+      "p95_latency_ms": 2312.0,
+      "prompt_leaks": [],
+      "view_leaks": [],
+      "threads": 0,
+      "distinct_intentions_per_npc": 0.5,
+      "non_top_action_rate": 0.0,
+      "player_involving_actions_by_act": {
+        "1": 0,
+        "2": 1,
+        "3": 1
+      },
+      "surprise_proxy": 24,
+      "schema_repairs": 44,
+      "p0_first_token_ms": []
+    }
+  ],
+  "leak_free": true,
+  "fallback_rate": 0.25443786982248523,
+  "p95_latency_ms": 2312.0,
+  "schema_repair_rate": 0.2603550295857988,
+  "commit_cap_breach_rate": 0.25443786982248523,
+  "total_surprise_proxy": 24,
+  "suite": "live"
+}

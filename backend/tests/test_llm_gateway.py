@@ -8,6 +8,7 @@ import asyncio
 import hashlib
 import json
 from pathlib import Path
+from typing import cast
 
 import httpx
 import pytest
@@ -24,6 +25,7 @@ from hidden_agenda.llm.models import (
     P2_SPECULATIVE,
     BudgetState,
     ChatMessage,
+    LlmRequest,
     ModelEntry,
     ModelManifest,
 )
@@ -64,6 +66,26 @@ def gateway(provider: MockProvider, cassette: Cassette | None = None) -> Gateway
 def valid_answer(say: str = "hi", choice: str = "A") -> str:
     """Returns the JSON text of a valid `Answer`."""
     return json.dumps({"say": say, "choice": choice})
+
+
+def test_local_requests_cache_and_pin_non_player_slots() -> None:
+    """NPC calls enable cache reuse and consistently use a non-player slot."""
+    provider = OpenAICompatibleProvider(
+        "http://localhost/v1",
+        "local",
+        lambda: None,
+        httpx.AsyncClient(),
+        local_sampling=True,
+        local_slots=4,
+    )
+    llm_request = cast(LlmRequest, request())
+
+    first = provider.body(llm_request, False)
+    second = provider.body(llm_request, False)
+
+    assert first["cache_prompt"] is True
+    assert first["id_slot"] == second["id_slot"]
+    assert 1 <= cast(int, first["id_slot"]) <= 3
 
 
 def test_a_conversation_call_is_not_stuck_behind_a_slow_speculative_call() -> None:

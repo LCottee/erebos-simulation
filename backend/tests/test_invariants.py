@@ -34,7 +34,7 @@ def test_1_only_apply_writes_state_and_only_runtime_calls_it() -> None:
                 and isinstance(node.func, ast.Name)
                 and node.func.id in STATE_WRITERS
             ):
-                callers.add(str(path.relative_to(PACKAGE)))
+                callers.add(path.relative_to(PACKAGE).as_posix())
 
     assert callers <= ALLOWED_WRITERS
 

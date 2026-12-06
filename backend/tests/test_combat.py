@@ -4,12 +4,11 @@ player's chance to react to an attack (docs/04 §5.1, §16).
 
 import asyncio
 
-from hidden_agenda.runtime.player import player_mode, player_options
-
 from hidden_agenda.api.project import reaction_slice
 from hidden_agenda.core.models import Relationship
 from hidden_agenda.runtime.cognition import TickPlan
 from hidden_agenda.runtime.context import RunContext
+from hidden_agenda.runtime.player import player_mode, player_options
 from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.runtime.turn import advance, run_proposal, step_tick
 from hidden_agenda.sim.models import PlayerWarning

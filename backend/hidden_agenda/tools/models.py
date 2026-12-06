@@ -21,6 +21,12 @@ class RunMetrics(BaseModel):
     prompt_leaks: list[str]
     view_leaks: list[str]
     threads: int
+    distinct_intentions_per_npc: float
+    non_top_action_rate: float
+    player_involving_actions_by_act: dict[int, int]
+    surprise_proxy: int
+    schema_repairs: int
+    p0_first_token_ms: list[float]
 
 
 class EvalReport(BaseModel):
@@ -32,3 +38,7 @@ class EvalReport(BaseModel):
     leak_free: bool
     fallback_rate: float
     p95_latency_ms: float
+    schema_repair_rate: float
+    commit_cap_breach_rate: float
+    total_surprise_proxy: int
+    suite: str

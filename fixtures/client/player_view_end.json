@@ -902,7 +902,7 @@
     {
       "id": "aff:5efca78ba16064ee",
       "verb": "clarify",
-      "label": "That is not what I meant (â€¦)",
+      "label": "That is not what I meant (…)",
       "target_id": null,
       "cost": {
         "minutes": 0,
@@ -945,7 +945,7 @@
       "risk": "none"
     }
   ],
-    "conversation": {
+  "conversation": {
     "id": "conv:2",
     "channel": "in_person",
     "partner_id": "char:okafor",
@@ -961,4 +961,4 @@
     "text": "",
     "board": []
   }
-  }
+}

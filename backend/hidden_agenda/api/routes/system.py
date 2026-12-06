@@ -7,8 +7,6 @@ reports its progress through `/v1/health`.
 """
 
 import asyncio
-import os
-import signal
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Request
@@ -142,8 +140,8 @@ async def put_provider(body: ProviderUpdate, request: Request) -> ProviderPublic
 
 @router.post("/shutdown", status_code=ACCEPTED)
 async def shutdown(request: Request) -> None:
-    """Saves every loaded run to disk, then asks the server process to exit by sending itself SIGINT."""
+    """Saves every loaded run to disk, then asks Uvicorn to exit cleanly."""
     manager: RunManager = request.app.state.manager
     for session in manager.sessions.values():
         session.save()
-    os.kill(os.getpid(), signal.SIGINT)
+    request.app.state.server.should_exit = True

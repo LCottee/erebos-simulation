@@ -75,6 +75,23 @@ def calls_by(mock: MockProvider, actor: str) -> list[int]:
     ]
 
 
+def test_strategist_static_prompt_prefix_is_stable() -> None:
+    """System and persona text remain byte-identical across strategist calls."""
+    ctx, mock, gateway = station(hold)
+
+    asyncio.run(advance(ctx, 120, gateway=gateway))
+
+    prompts = [
+        call.messages
+        for call in mock.calls
+        if call.actor == OKAFOR and call.schema_name == "StrategicDecision"
+    ]
+    assert len(prompts) >= 2
+    first = prompts[0][0].content + prompts[0][1].content.split("[GOALS]")[0]
+    second = prompts[1][0].content + prompts[1][1].content.split("[GOALS]")[0]
+    assert first == second
+
+
 def test_an_ordered_npc_makes_an_urgent_strategic_call_within_the_urgent_gap() -> None:
     """After Vahl gives Okafor an order, Okafor makes a second call sooner than the normal minimum gap."""
     ctx, mock, gateway = station(hold)

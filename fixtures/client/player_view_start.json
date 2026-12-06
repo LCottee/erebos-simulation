@@ -472,7 +472,7 @@
       "camera": "cam:05",
       "t_from": 240,
       "t_to": 360,
-            "overwrites_t": 720
+      "overwrites_t": 720
     },
     {
       "camera": "cam:05",
@@ -934,7 +934,7 @@
         "minutes": 5,
         "per_minutes": null,
         "param": null,
-                    "each": null
+        "each": null
       },
       "params": [],
       "preview": null,
@@ -1048,7 +1048,7 @@
     {
       "id": "aff:5efca78ba16064ee",
       "verb": "clarify",
-      "label": "That is not what I meant (â€¦)",
+      "label": "That is not what I meant (…)",
       "target_id": null,
       "cost": {
         "minutes": 0,
@@ -1093,7 +1093,7 @@
     {
       "id": "aff:d688010f0eb47883",
       "verb": "give",
-      "label": "Give â€¦ to â€¦",
+      "label": "Give … to …",
       "target_id": null,
       "cost": {
         "minutes": 5,
@@ -1167,7 +1167,7 @@
     {
       "id": "aff:302fbff5b3cc6ed8",
       "verb": "read_dossier",
-      "label": "Read â€¦'s dossier",
+      "label": "Read …'s dossier",
       "target_id": null,
       "cost": {
         "minutes": 0,
@@ -1220,7 +1220,7 @@
     {
       "id": "aff:dca33f17d35e1fe0",
       "verb": "watch_feed",
-      "label": "Watch â€¦",
+      "label": "Watch …",
       "target_id": null,
       "cost": {
         "minutes": 0,

@@ -1,12 +1,49 @@
 .venv/
 __pycache__/
 *.pyc
+*.pyo
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
 *.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db-shm
+*.db-wal
 *.egg-info/
+*.egg/
+pip-wheel-metadata/
 .DS_Store
+Thumbs.db
+
+# Runtime output and local secrets
+*.log
+*.log.*
+backend.lock
+provider.json
+saves/
+backend/saves/
+
+# Python packaging and local environments
+build/
+dist/
+.tox/
+.nox/
+.hypothesis/
+
+# Node/codegen tooling
+node_modules/
+npm-debug.log*
+.codegen-temp/
+
+# IDE and editor state
+.vs/
+.idea/
+.vscode/
 
 # Unity (client/)
 client/[Ll]ibrary/
@@ -15,6 +52,10 @@ client/[Oo]bj/
 client/[Bb]uild/
 client/[Ll]ogs/
 client/[Uu]ser[Ss]ettings/
+client/[Mm]emoryCaptures/
+client/[Rr]ecordings/
+client/[Bb]uilds/
+client/[Ss]creenshots/*.log
 
 # Model weights are packages at build time, not committed
 models/*.gguf

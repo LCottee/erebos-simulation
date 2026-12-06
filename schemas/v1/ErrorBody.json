@@ -1,7 +1,7 @@
 {
   "$defs": {
     "Affordance": {
-      "description": "One action the player can take right now.\n\nThe id has no meaning to the client and stays the same for as long as the action remains\navailable.",
+      "description": "One action the player can take right now.\n\nThe id has no meaning to the client and stays the same for as long as the action remains available.",
       "properties": {
         "cost": {
           "$ref": "#/$defs/CostSpec"
@@ -72,7 +72,7 @@
       "type": "object"
     },
     "CostSpec": {
-      "description": "The game-time cost of an affordance: a fixed number of minutes, or a formula the client can.\n\npreview.\n\nThe server recomputes the cost when the command arrives, and its value is the one that counts.",
+      "description": "The game-time cost of an affordance: a fixed number of minutes, or a formula the client can preview.\n\nThe server recomputes the cost when the command arrives, and its value is the one that counts.",
       "properties": {
         "each": {
           "anyOf": [
@@ -131,7 +131,7 @@
       "type": "object"
     },
     "DemandSpec": {
-      "description": "One kind of demand the player may make, such as handing over an item.\n\nAnd the legal values of.\neach field.",
+      "description": "One kind of demand the player may make, such as handing over an item, and the legal values of each field.",
       "properties": {
         "fields": {
           "items": {
@@ -158,7 +158,7 @@
       "type": "object"
     },
     "ErrorDetail": {
-      "description": "A stable error code and a message safe to show the player.\n\n`affordances` lists the actions available now when the one the player chose is no longer\noffered.",
+      "description": "A stable error code and a message safe to show the player.\n\n`affordances` lists the actions available now when the one the player chose is no longer offered.",
       "properties": {
         "action_id": {
           "anyOf": [
@@ -223,7 +223,7 @@
       "type": "object"
     },
     "ParamSpec": {
-      "description": "One input the player must supply for an affordance, with its kind and its legal values or.\n\nlimits.",
+      "description": "One input the player must supply for an affordance, with its kind and its legal values or limits.",
       "properties": {
         "demand_kinds": {
           "default": [],

@@ -1,8 +1,14 @@
-"""Shared test builders for the Hidden Agenda backend."""
+"""Shared test helpers: loads the real content, builds worlds, and sets up the golden scenario.
 
+The golden scenario is a fixed seed plus a short script in which Reyes plants Hale's glove in the
+cold-store freezer, accuses Hale to Quinlan, and Quinlan goes and finds the glove.
+"""
+
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
+from pydantic import BaseModel
 
 from hidden_agenda.content_schemas.loader import load_content
 from hidden_agenda.content_schemas.models import ContentBundle
@@ -15,6 +21,7 @@ from hidden_agenda.scenario.static import build_world
 from hidden_agenda.sim.models import World
 
 CONTENT_ROOT = Path(__file__).resolve().parents[2] / "content"
+GOLDEN_SEED = 5
 INCIDENT = PublicIncident(
     id="incident:pair",
     item="item:sample_erb7",
@@ -24,21 +31,21 @@ INCIDENT = PublicIncident(
 )
 
 
+@lru_cache(maxsize=1)
 def content() -> ContentBundle:
-    """Load the real content bundle for tests."""
+    """Loads the repository's real content files once and returns the cached bundle."""
     return load_content(CONTENT_ROOT)
 
 
-class WorldBuilder:
-    """Build a small test world by starting from the station and changing facts."""
+class WorldBuilder(BaseModel):
+    """Builds a start-of-day world and moves things around before the run starts."""
 
-    def __init__(self) -> None:
-        self.world = build_world(content())
+    world: World
 
     @classmethod
     def start(cls) -> "WorldBuilder":
         """Create a builder with the normal start-of-day world."""
-        return cls()
+        return cls(world=build_world(content()))
 
     def at(self, actor_id: str, location_id: str) -> "WorldBuilder":
         """Place an actor at a location."""
@@ -68,7 +75,7 @@ class WorldBuilder:
 
     def access(self, actor_id: str, access_tag: str) -> "WorldBuilder":
         """Give an actor one access tag."""
-        self.world.actors[actor_id].access.add(access_tag)
+        self.world.actors[actor_id].access = self.world.actors[actor_id].access | {access_tag}
         return self
 
     def build(self) -> World:
@@ -161,12 +168,12 @@ def golden_scripts() -> list[ScriptStep]:
     ]
 
 
-def golden_run() -> RunContext:
-    """Create the golden replay run context."""
+def golden_run(seed: int = GOLDEN_SEED) -> RunContext:
+    """Starts a new run of the golden scenario with its script and the public incident."""
     return new_run(
         content(),
         golden_world(),
-        seed=3,
+        seed,
         scripts=golden_scripts(),
         incident=INCIDENT,
     )

@@ -1,7 +1,7 @@
 {
   "$defs": {
     "DebriefSectionRef": {
-      "description": "A section listed in the debrief manifest; `ready` is false while its prose is still being.\n\nwritten.",
+      "description": "A section listed in the debrief manifest; `ready` is false while its prose is still being written.",
       "properties": {
         "id": {
           "enum": [

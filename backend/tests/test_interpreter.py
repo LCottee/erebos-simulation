@@ -7,8 +7,6 @@ language-model call; if it is too slow, the speech still happens but carries no 
 import asyncio
 import json
 
-from hidden_agenda.runtime.player import player_options
-
 from hidden_agenda.api.dto.commands import Command, CommandParams
 from hidden_agenda.api.session import RunSession
 from hidden_agenda.api.settings import ProtocolSettings
@@ -17,6 +15,7 @@ from hidden_agenda.llm.cassette import Cassette
 from hidden_agenda.llm.gateway import Gateway
 from hidden_agenda.llm.models import LlmRequest
 from hidden_agenda.llm.providers.mock import MockProvider
+from hidden_agenda.runtime.player import player_options
 from hidden_agenda.sim.models import Event
 from tests.builders import content
 

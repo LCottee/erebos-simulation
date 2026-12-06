@@ -1,4 +1,4 @@
-# Hand-written starting state (docs/10 §3): the golden world. Fields equal to their defaults are omitted.
+# Hand-written starting state (docs/10 ?3): the golden world. Fields equal to their defaults are omitted.
 incident:
   id: incident:pair
   item: item:sample_erb7
@@ -441,4 +441,145 @@ world:
       - means:sidearm
     item:snowcat_keys:
       holder: char:reyes
-      id: item:snowcat_k
+      id: item:snowcat_keys
+      kind: keys
+      name: Snowcat keys
+    item:spare_mic:
+      holder: char:player
+      id: item:spare_mic
+      kind: microphone
+      name: Spare mic
+    item:wrench:
+      holder: loc:plant
+      id: item:wrench
+      kind: tool
+      name: Pipe wrench
+      tags:
+      - lethal
+      - means:blunt
+      - tool
+  locations:
+    loc:airstrip:
+      adjacent:
+      - loc:garage
+      boarding: true
+      id: loc:airstrip
+      name: Airstrip
+      outdoor: true
+      spots:
+      - spot:airstrip.apron
+    loc:cold_store:
+      adjacent:
+      - loc:corridor_a
+      camera: cam:05
+      id: loc:cold_store
+      name: Cold Store
+      spots:
+      - spot:cold_store.freezer
+    loc:control:
+      adjacent:
+      - loc:corridor_a
+      audio_pickup: true
+      camera: cam:01
+      has_terminal: true
+      id: loc:control
+      name: Control Room
+      spots:
+      - spot:control.console
+      - spot:control.door
+    loc:corridor_a:
+      adjacent:
+      - loc:control
+      - loc:lab_b
+      - loc:mess
+      - loc:cold_store
+      - loc:medbay
+      - loc:office
+      - loc:quarters
+      - loc:plant
+      - loc:garage
+      camera: cam:03
+      id: loc:corridor_a
+      name: Corridor A
+      spots:
+      - spot:corridor_a.ring
+    loc:garage:
+      adjacent:
+      - loc:corridor_a
+      - loc:mast_hut
+      - loc:airstrip
+      camera: cam:08
+      id: loc:garage
+      name: Garage
+      spots:
+      - spot:garage.snowcat
+    loc:isolation:
+      adjacent:
+      - loc:medbay
+      has_terminal: true
+      id: loc:isolation
+      name: Isolation
+      spots:
+      - spot:isolation.cot
+    loc:lab_b:
+      adjacent:
+      - loc:corridor_a
+      audio_pickup: true
+      camera: cam:04
+      has_terminal: true
+      id: loc:lab_b
+      name: Lab B
+      spots:
+      - spot:lab_b.bench
+      - spot:lab_b.door
+    loc:mast_hut:
+      adjacent:
+      - loc:garage
+      id: loc:mast_hut
+      name: Radio Mast Hut
+      outdoor: true
+      spots:
+      - spot:mast_hut.rack
+    loc:medbay:
+      adjacent:
+      - loc:corridor_a
+      - loc:isolation
+      camera: cam:06
+      has_terminal: true
+      id: loc:medbay
+      name: Medbay
+      spots:
+      - spot:medbay.bed
+    loc:mess:
+      adjacent:
+      - loc:corridor_a
+      audio_pickup: true
+      camera: cam:02
+      id: loc:mess
+      name: Mess
+      spots:
+      - spot:mess.table
+    loc:office:
+      adjacent:
+      - loc:corridor_a
+      has_terminal: true
+      id: loc:office
+      name: Director's Office
+      spots:
+      - spot:office.desk
+    loc:plant:
+      adjacent:
+      - loc:corridor_a
+      camera: cam:07
+      id: loc:plant
+      name: Generator Plant
+      spots:
+      - spot:plant.generator
+    loc:quarters:
+      adjacent:
+      - loc:corridor_a
+      id: loc:quarters
+      name: Crew Quarters
+      spots:
+      - spot:quarters.bunks
+  t: 360

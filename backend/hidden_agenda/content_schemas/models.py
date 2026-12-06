@@ -618,6 +618,18 @@ class LockedTuning(TuningModel):
     social: LockedSocialTuning
 
 
+class EvalTuning(TuningModel):
+    """Acceptance thresholds for automated and live evaluation metrics."""
+
+    schema_repair_rate_max: float
+    fallback_rate_max: float
+    p0_p95_s_max: float
+    commit_cap_breach_rate_max: float
+    non_top_action_rate_min: float
+    distinct_intentions_per_npc_min: float
+    surprise_proxy_min: int
+
+
 class Tuning(TuningModel):
     """Every balance number in the game, loaded from content/tuning.yaml."""
 
@@ -649,6 +661,7 @@ class Tuning(TuningModel):
     anomaly: AnomalyTuning
     debrief: DebriefTuning
     locked: LockedTuning
+    eval: EvalTuning
 
 
 EntityKind = Literal[

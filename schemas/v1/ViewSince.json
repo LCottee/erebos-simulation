@@ -119,7 +119,7 @@
       "type": "object"
     },
     "Affordance": {
-      "description": "One action the player can take right now.\n\nThe id has no meaning to the client and stays the same for as long as the action remains\navailable.",
+      "description": "One action the player can take right now.\n\nThe id has no meaning to the client and stays the same for as long as the action remains available.",
       "properties": {
         "cost": {
           "$ref": "#/$defs/CostSpec"
@@ -237,7 +237,7 @@
       "type": "object"
     },
     "AppendPatch": {
-      "description": "New entries for the view's append-only lists: testimony, journal, overheard lines, radio and.\n\nsignal logs.",
+      "description": "New entries for the view's append-only lists: testimony, journal, overheard lines, radio and signal logs.",
       "properties": {
         "journal": {
           "default": [],
@@ -452,7 +452,7 @@
       "type": "object"
     },
     "CostSpec": {
-      "description": "The game-time cost of an affordance: a fixed number of minutes, or a formula the client can.\n\npreview.\n\nThe server recomputes the cost when the command arrives, and its value is the one that counts.",
+      "description": "The game-time cost of an affordance: a fixed number of minutes, or a formula the client can preview.\n\nThe server recomputes the cost when the command arrives, and its value is the one that counts.",
       "properties": {
         "each": {
           "anyOf": [
@@ -525,7 +525,7 @@
       "type": "object"
     },
     "DemandSpec": {
-      "description": "One kind of demand the player may make, such as handing over an item.\n\nAnd the legal values of.\neach field.",
+      "description": "One kind of demand the player may make, such as handing over an item, and the legal values of each field.",
       "properties": {
         "fields": {
           "items": {
@@ -638,7 +638,7 @@
       "type": "object"
     },
     "DialogueTokenPayload": {
-      "description": "One streamed piece of an NPC reply, so it can be shown as it is written. Not final: the.\n\n`dialogue.line` is.",
+      "description": "One streamed piece of an NPC reply, so it can be shown as it is written. Not final: the `dialogue.line` is.",
       "properties": {
         "conversation_id": {
           "title": "Conversation Id",
@@ -704,7 +704,7 @@
       "type": "object"
     },
     "Envelope": {
-      "description": "One WebSocket message.\n\n`seq` numbers messages so a reconnecting client can catch up; it is None only for pings and\ndialogue tokens.",
+      "description": "One WebSocket message.\n\n`seq` numbers messages so a reconnecting client can catch up; it is None only for pings and dialogue tokens.",
       "properties": {
         "payload": {
           "anyOf": [
@@ -840,7 +840,7 @@
       "type": "object"
     },
     "EvidenceCard": {
-      "description": "An item property or medical scan reading the player established; `unreliable` if the player.\n\nwas impaired.",
+      "description": "An item property or medical scan reading the player established; `unreliable` if the player was impaired.",
       "properties": {
         "detail": {
           "title": "Detail",
@@ -1125,7 +1125,7 @@
       "type": "object"
     },
     "LogLine": {
-      "description": "A station log line the player has read, or a time-lapse line describing an event perceived.\n\nwhile time passed.",
+      "description": "A station log line the player has read, or a time-lapse line describing an event perceived while time passed.",
       "properties": {
         "forged_known": {
           "title": "Forged Known",
@@ -1520,7 +1520,7 @@
       "type": "object"
     },
     "OverheardLine": {
-      "description": "A line of a conversation between NPCs that the player overheard live, through a hidden bug,.\n\nor on a recording.",
+      "description": "A line of a conversation between NPCs that the player overheard live, through a hidden bug, or on a recording.",
       "properties": {
         "conversation_id": {
           "title": "Conversation Id",
@@ -1578,7 +1578,7 @@
       "type": "object"
     },
     "ParamSpec": {
-      "description": "One input the player must supply for an affordance, with its kind and its legal values or.\n\nlimits.",
+      "description": "One input the player must supply for an affordance, with its kind and its legal values or limits.",
       "properties": {
         "demand_kinds": {
           "default": [],
@@ -2196,7 +2196,7 @@
       "type": "object"
     },
     "Presence": {
-      "description": "Where the player last perceived someone; `live` is true while that person is in the player's.\n\nroom.",
+      "description": "Where the player last perceived someone; `live` is true while that person is in the player's room.",
       "properties": {
         "actor_id": {
           "title": "Actor Id",
@@ -2470,7 +2470,7 @@
       "type": "object"
     },
     "SelfSlice": {
-      "description": "The player's own state: location, inventory, secrets, objectives, abilities and social.\n\nobligations.",
+      "description": "The player's own state: location, inventory, secrets, objectives, abilities and social obligations.",
       "properties": {
         "abilities": {
           "items": {
@@ -2573,7 +2573,7 @@
       "type": "object"
     },
     "SignalFragment": {
-      "description": "A transcript fragment of the unexplained outside signal; only in runs whose uncanny element.\n\nis the signal.",
+      "description": "A transcript fragment of the unexplained outside signal; only in runs whose uncanny element is the signal.",
       "properties": {
         "frequency_label": {
           "title": "Frequency Label",
@@ -2597,7 +2597,7 @@
       "type": "object"
     },
     "StationRecord": {
-      "description": "The public security board: commander, suspicion levels, detainees.\n\naircraft seat manifest and.\nstation flags.",
+      "description": "The public security board: commander, suspicion levels, detainees, aircraft seat manifest and station flags.",
       "properties": {
         "commander_id": {
           "title": "Commander Id",
@@ -2699,7 +2699,7 @@
       "type": "object"
     },
     "TestimonyEntry": {
-      "description": "One claim as the player heard it. Never says whether it is true.\n\n`tell` is true when the speaker showed a visible sign of lying, which honest speakers sometimes\nshow too.",
+      "description": "One claim as the player heard it. Never says whether it is true.\n\n`tell` is true when the speaker showed a visible sign of lying, which honest speakers sometimes show too.",
       "properties": {
         "about_ids": {
           "items": {
@@ -2760,7 +2760,7 @@
       "type": "object"
     },
     "ViewDelta": {
-      "description": "A numbered change to the PlayerView; `invalidate` names parts the client should fetch again.\n\nin full.",
+      "description": "A numbered change to the PlayerView; `invalidate` names parts the client should fetch again in full.",
       "properties": {
         "invalidate": {
           "default": [],
@@ -2791,7 +2791,7 @@
       "type": "object"
     }
   },
-  "description": "Response of `GET /view-since=`: the envelopes sent after that sequence number.\n\nWhen some of them have left the replay buffer, `gap` is true and the full view is sent instead.",
+  "description": "Response of `GET /view?since=`: the envelopes sent after that sequence number.\n\nWhen some of them have left the replay buffer, `gap` is true and the full view is sent instead.",
   "properties": {
     "envelopes": {
       "default": [],

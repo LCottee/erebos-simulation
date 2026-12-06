@@ -227,7 +227,7 @@
       "type": "object"
     },
     "DemandDto": {
-      "description": "A demand as the client sends it: what the player asks another character to do in a deal or a.\n\nthreat.\n\nSame fields as `Demand` in docs/04.",
+      "description": "A demand as the client sends it: what the player asks another character to do in a deal or a threat.\n\nSame fields as `Demand` in docs/04.",
       "properties": {
         "access_tag": {
           "anyOf": [

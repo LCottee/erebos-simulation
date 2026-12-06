@@ -2,7 +2,16 @@ Library/
 Temp/
 Obj/
 Build/
+Builds/
 Logs/
 UserSettings/
+MemoryCaptures/
+Recordings/
 *.csproj
 *.sln
+*.log
+*.log.*
+*.vsconfig
+.vs/
+.idea/
+.vscode/

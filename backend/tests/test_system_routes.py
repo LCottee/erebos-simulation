@@ -5,6 +5,7 @@ returned, and a broken local model stops new runs from starting.
 """
 
 import json
+import os
 import stat
 from pathlib import Path
 
@@ -70,9 +71,25 @@ def test_a_good_test_call_saves_the_key_privately_and_never_returns_it(tmp_path:
     assert response.json()["key_saved"] is True
     assert response.json()["remote_model"] == "m"
     assert all(KEY not in body for body in bodies)
-    assert stat.S_IMODE(saved.stat().st_mode) == 0o600
+    if os.name != "nt":
+        assert stat.S_IMODE(saved.stat().st_mode) == 0o600
     assert json.loads(saved.read_text())["api_key"] == KEY
     assert gateway is not None
+
+
+def test_shutdown_requests_clean_uvicorn_exit(tmp_path: Path) -> None:
+    """The shutdown route asks Uvicorn to exit instead of killing the process."""
+
+    class Server:
+        should_exit = False
+
+    app = create_app(Settings(token=TOKEN, data_dir=tmp_path))
+    with TestClient(app) as client:
+        app.state.server = Server()
+        response = client.post("/v1/system/shutdown", headers=AUTH)
+
+    assert response.status_code == 202
+    assert app.state.server.should_exit is True
 
 
 def test_the_saved_provider_is_loaded_at_boot_and_an_omitted_key_is_kept(tmp_path: Path) -> None:

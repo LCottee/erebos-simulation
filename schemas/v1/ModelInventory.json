@@ -45,7 +45,7 @@
       "type": "object"
     }
   },
-  "description": "Response body of `GET /v1/system/models`: the packaged models and how many bytes of them are.\n\non disk.",
+  "description": "Response body of `GET /v1/system/models`: the packaged models and how many bytes of them are on disk.",
   "properties": {
     "bytes_on_disk": {
       "title": "Bytes On Disk",

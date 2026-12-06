@@ -30,6 +30,8 @@ def process_alive(pid: int) -> bool:
         return False
     except PermissionError:
         return True
+    except OSError:
+        return False
     return True
 
 
@@ -89,9 +91,11 @@ def main() -> None:
     if settings.data_dir is not None and lock_path is None:
         print("Another backend is using this data folder.", file=sys.stderr)
         sys.exit(EXIT_CODE_LOCKED)
-    config = uvicorn.Config(create_app(settings), host=LOOPBACK, port=settings.port)
+    app = create_app(settings)
+    server = uvicorn.Server(uvicorn.Config(app, host=LOOPBACK, port=settings.port))
+    app.state.server = server
     try:
-        asyncio.run(serve(uvicorn.Server(config), args.parent_pid))
+        asyncio.run(serve(server, args.parent_pid))
     finally:
         if lock_path is not None:
             lock_path.unlink(missing_ok=True)

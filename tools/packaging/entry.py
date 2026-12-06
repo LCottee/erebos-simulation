@@ -4,4 +4,3 @@ from backend.hidden_agenda.main import main
 
 if __name__ == "__main__":
     main()
-

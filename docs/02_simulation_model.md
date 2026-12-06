@@ -44,20 +44,26 @@ Prefixes: `char`, `loc`, `spot`, `item`, `cont`, `door`, `cam`,
 Content ids use the same form (`secret:erased`, `obj:take_command`,
 `deck:storm_front`).
 ```python
-ActorId = Annotated[str,
-StringConstraints(pattern=r"^char:[a-z0-9_]+$")]
-LocationId = Annotated[str,
-StringConstraints(pattern=r"^loc:[a-z0-9_]+$")]
-ItemId, ContainerId, CameraId, DoorId, SpotId, SecretId,
-ObjectiveId, EventId, ClaimId, FactId # same pattern, own prefix
+ActorId = Annotated[str, StringConstraints(pattern=r"^char:[a-z0-9_]+$")]
+LocationId = Annotated[str, StringConstraints(pattern=r"^loc:[a-z0-9_]+$")]
+(
+    ItemId,
+    ContainerId,
+    CameraId,
+    DoorId,
+    SpotId,
+    SecretId,
+)
+ObjectiveId, EventId, ClaimId, FactId  # same pattern, own prefix
 HolderId = ActorId | LocationId | ContainerId
-IdSet = Annotated[set[str], PlainSerializer(sorted,
-return_type=list[str])] # every set field uses this
-ActorStatus = Literal["free", "restrained", "incapacitated",
-"critical", "detained", "dead", "departed"]
+IdSet = Annotated[
+    set[str], PlainSerializer(sorted, return_type=list[str])
+]  # every set field uses this
+ActorStatus = Literal[
+    "free", "restrained", "incapacitated", "critical", "detained", "dead", "departed"
+]
 SuspicionLevel = Literal["clear", "suspect", "guilty"]
-Channel = Literal["sight", "audio", "feed", "log", "trace", "told",
-"station_audio"]
+Channel = Literal["sight", "audio", "feed", "log", "trace", "told", "station_audio"]
 ```
 `busy` is not a status. An actor is busy when `activity is not
 None`. `impaired` is a separate flag, because an impaired actor can

@@ -776,6 +776,13 @@ Actor-subject lines only |
 | Q-31 | Tuning to check in M6: follow-through `intent_bonus` (0.3)
 barely clears `followup_margin` (0.25); one commitment's obligation
 (0.09) is cancelled by vindictiveness ≥ 0.45 | As stated |
+| Q-32 | The min-tier five-seed live eval of Qwen 2.5 1.5B Q4_K_M
+did not finish within 40 minutes on an RTX 3080 10 GB. The completed
+seed-0 report is leak-free, but its fallback rate (25.4%) and schema
+repair rate (26.0%) miss the locked targets. Can this model be used as
+an accessibility tier, or must local packaging wait for a more
+instruction-reliable quantization/model? | Measure a five-seed run on
+the final candidate; do not claim M6 certification yet |
 ## Known gaps
 Not decisions, just work not done yet. Each needs no owner input,
 only time.

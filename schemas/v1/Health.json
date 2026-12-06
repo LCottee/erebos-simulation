@@ -45,7 +45,7 @@
       "type": "object"
     }
   },
-  "description": "Response body of `GET /v1/health`: protocol version, whether the backend is ready, and the.\n\nlocal model status.",
+  "description": "Response body of `GET /v1/health`: protocol version, whether the backend is ready, and the local model status.",
   "properties": {
     "llama": {
       "$ref": "#/$defs/LlamaStatus"

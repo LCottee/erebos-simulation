@@ -1,5 +1,5 @@
 {
-  "description": "Request body of `PUT /v1/system/provider`. The API key can be set here but is never sent.\n\nback.",
+  "description": "Request body of `PUT /v1/system/provider`. The API key can be set here but is never sent back.",
   "properties": {
     "api_key": {
       "anyOf": [

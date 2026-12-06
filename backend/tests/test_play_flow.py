@@ -8,7 +8,6 @@ import asyncio
 import json
 
 from fastapi.testclient import TestClient
-from hidden_agenda.runtime.player import player_options
 
 from hidden_agenda.api.app import create_app
 from hidden_agenda.api.dto.commands import Command, CommandParams
@@ -18,6 +17,7 @@ from hidden_agenda.llm.cassette import Cassette
 from hidden_agenda.llm.gateway import Gateway
 from hidden_agenda.llm.models import LlmRequest
 from hidden_agenda.llm.providers.mock import MockProvider
+from hidden_agenda.runtime.player import player_options
 from hidden_agenda.runtime.turn import advance
 from tests.builders import content
 

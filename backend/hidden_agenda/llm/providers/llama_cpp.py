@@ -74,6 +74,7 @@ class LlamaServer:
         self.on_status = on_status
         self.port = 0
         self.process: asyncio.subprocess.Process | None = None
+        self.ready_timeout_s = 0.0
 
     @property
     def base_url(self) -> str:
@@ -86,6 +87,7 @@ class LlamaServer:
         Raises:
             ProviderError: If the server does not become ready within `ready_timeout_s` seconds.
         """
+        self.ready_timeout_s = ready_timeout_s
         self.port = free_port()
         self.on_status("loading", None)
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -155,7 +157,23 @@ class LlamaCppProvider:
 
     async def complete(self, request: LlmRequest, on_token: TokenSink | None) -> ProviderReply:
         """Sends the request to the local server, including llama.cpp-only sampling settings."""
+        try:
+            return await self.client_complete(request, on_token)
+        except ProviderError:
+            if not await self.server.restart(self.server.ready_timeout_s):
+                raise
+            return await self.client_complete(request, on_token)
+
+    async def client_complete(
+        self, request: LlmRequest, on_token: TokenSink | None
+    ) -> ProviderReply:
+        """Sends one request through the current server's OpenAI-compatible endpoint."""
         openai_client = OpenAICompatibleProvider(
-            self.server.base_url, self.model_id, lambda: None, self.client, local_sampling=True
+            self.server.base_url,
+            self.model_id,
+            lambda: None,
+            self.client,
+            local_sampling=True,
+            local_slots=self.server.tier.parallel,
         )
         return await openai_client.complete(request, on_token)

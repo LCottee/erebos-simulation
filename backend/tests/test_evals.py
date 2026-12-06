@@ -31,6 +31,9 @@ def test_a_full_mock_run_is_leak_free_and_counts_calls() -> None:
     assert metrics.llm_calls > 0
     assert metrics.prompt_leaks == []
     assert metrics.view_leaks == []
+    assert metrics.distinct_intentions_per_npc >= 0
+    assert metrics.surprise_proxy >= 0
+    assert set(metrics.player_involving_actions_by_act) == {1, 2, 3}
 
 
 def test_prompt_leak_is_detected() -> None:

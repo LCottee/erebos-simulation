@@ -440,7 +440,6 @@ def verdict(
     return [*heard, nomination.model_copy(update={"passed": passed})]
 
 
-
 def resolution_changes(ctx: RuleContext, nomination: Nomination) -> list[StateChange]:
     """Returns the state changes a passed nomination makes (docs/04 §7.2 resolution table).
 
@@ -454,7 +453,10 @@ def resolution_changes(ctx: RuleContext, nomination: Nomination) -> list[StateCh
         case "suspect":
             return [ActorSuspicion(actor=nominee.id, level="suspect")]
         case "guilty" if nomination.evidence_event_ids:
-            return [ActorSuspicion(actor=nominee.id, level="guilty"), ManifestChanged(actor=nominee.id, seated=False)]
+            return [
+                ActorSuspicion(actor=nominee.id, level="guilty"),
+                ManifestChanged(actor=nominee.id, seated=False),
+            ]
         case "clear":
             level = "suspect" if nominee.suspicion == "guilty" else "clear"
             changes: list[StateChange] = [ActorSuspicion(actor=nominee.id, level=level)]
@@ -501,7 +503,9 @@ def meeting_step(ctx: RuleContext, answered: str | None, pending: Pending) -> li
     match meeting.phase:
         case "assembling":
             return assemble(ctx, meeting) if world.t >= meeting.opens_t else []
-        case "open" if meeting.kind == "briefing" or world.t >= (meeting.closes_by_t or world.t + 1):
+        case "open" if meeting.kind == "briefing" or world.t >= (
+            meeting.closes_by_t or world.t + 1
+        ):
             closed = meeting.model_copy(update={"phase": "resolved"})
             return [meeting_event(ctx, "floor_closed", None, [MeetingChanged(meeting=closed)])]
         case "open":
@@ -511,5 +515,3 @@ def meeting_step(ctx: RuleContext, answered: str | None, pending: Pending) -> li
         case "voting":
             return tally(ctx, meeting, answered)
     return resolve(ctx, meeting)
-
-    

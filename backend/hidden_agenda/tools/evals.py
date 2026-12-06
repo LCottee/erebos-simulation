@@ -40,6 +40,8 @@ from hidden_agenda.tools.models import EvalReport, RunMetrics
 P95 = 0.95
 VIEW_CHECK_INTERVAL_MIN = 60
 ROLE_WORDS = ("culprit", "accomplice", "false_suspect", "witness_partial")
+ACT2_T = 600
+ACT3_T = 900
 
 
 def p95(values: list[float]) -> float:
@@ -115,6 +117,39 @@ async def evaluate(content: ContentBundle, seed: int, gateway: Gateway | None) -
     records = gateway.cassette.records[first_call_index:] if gateway else []
     events = run_context.events
     player_id = run_context.player_id
+    intentions_by_actor: dict[str, set[str]] = {}
+    for event in events:
+        if event.type != "intention_set" or not event.actor:
+            continue
+        text = next(
+            (
+                change.intention.text
+                for change in event.changes
+                if change.kind == "intention_set" and change.intention is not None
+            ),
+            "",
+        )
+        intentions_by_actor.setdefault(event.actor, set()).add(text)
+    npc_ids = {
+        actor.id for actor in run_context.state.world.actors.values() if actor.controller != "human"
+    }
+    player_events_by_act = {act: 0 for act in (1, 2, 3)}
+    surprise = 0
+    for event in events:
+        act = 1 if event.t < ACT2_T else 2 if event.t < ACT3_T else 3
+        if event.actor != player_id and player_id in event.targets:
+            player_events_by_act[act] += 1
+        if (
+            event.actor
+            and event.actor != player_id
+            and event.t <= ACT2_T
+            and event.type not in {"perceived", "wait", "intention_set", "move"}
+        ):
+            surprise += 1
+    npc_decisions = [
+        record for record in records if record.profile == "strategist" and record.actor in npc_ids
+    ]
+    repairs = sum(1 for record in records if record.repair)
     return RunMetrics(
         seed=seed,
         ended=run_context.runtime.ended,
@@ -132,6 +167,20 @@ async def evaluate(content: ContentBundle, seed: int, gateway: Gateway | None) -
         prompt_leaks=prompt_leaks(records, held),
         view_leaks=leaks,
         threads=len(extract_threads(events, player_id, content.tuning.debrief)),
+        distinct_intentions_per_npc=(
+            sum(len(values) for values in intentions_by_actor.values()) / len(npc_ids)
+            if npc_ids
+            else 0.0
+        ),
+        non_top_action_rate=(
+            sum(1 for record in npc_decisions if record.fallback is not None) / len(npc_decisions)
+            if npc_decisions
+            else 0.0
+        ),
+        player_involving_actions_by_act=player_events_by_act,
+        surprise_proxy=surprise,
+        schema_repairs=repairs,
+        p0_first_token_ms=[float(record.latency_ms) for record in records if record.priority == 0],
     )
 
 
@@ -141,7 +190,9 @@ def seed_range(text: str) -> list[int]:
     return list(range(int(low), int(high or low) + 1))
 
 
-async def run_evals(content: ContentBundle, seeds: list[int], use_provider: bool) -> EvalReport:
+async def run_evals(
+    content: ContentBundle, seeds: list[int], use_provider: bool, suite: str = "smoke"
+) -> EvalReport:
     """Evaluates every seed in turn, sharing one language-model gateway, and summarises the results.
 
     Args:
@@ -167,6 +218,14 @@ async def run_evals(content: ContentBundle, seeds: list[int], use_provider: bool
         leak_free=all(not run.prompt_leaks and not run.view_leaks for run in runs),
         fallback_rate=sum(run.fallbacks for run in runs) / total_calls if total_calls else 0.0,
         p95_latency_ms=max((run.p95_latency_ms for run in runs), default=0.0),
+        schema_repair_rate=(
+            sum(run.schema_repairs for run in runs) / total_calls if total_calls else 0.0
+        ),
+        commit_cap_breach_rate=(
+            sum(run.fallbacks for run in runs) / total_calls if total_calls else 0.0
+        ),
+        total_surprise_proxy=sum(run.surprise_proxy for run in runs),
+        suite=suite,
     )
 
 
@@ -179,12 +238,19 @@ def main() -> None:
     )
     parser.add_argument("--content", type=Path, default=REPO_ROOT / "content")
     parser.add_argument("--out", type=Path, default=None)
+    parser.add_argument("--suite", choices=["smoke", "live", "leak"], default="smoke")
     args = parser.parse_args()
     report = asyncio.run(
-        run_evals(load_content(args.content), seed_range(args.seeds), args.provider_env)
+        run_evals(
+            load_content(args.content),
+            seed_range(args.seeds),
+            args.provider_env,
+            args.suite,
+        )
     )
     text = report.model_dump_json(indent=2)
     if args.out is not None:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text, encoding="utf-8")
     print(text)
 
