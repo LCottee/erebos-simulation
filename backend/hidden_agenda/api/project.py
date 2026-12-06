@@ -355,7 +355,7 @@ def occupancy(ctx: RunContext) -> list[Presence]:
             t_seen=ctx.state.world.t,
             channel="sight",
             live=actor_id in in_same_room,
-        )  # fmt: skip
+        )
         for actor_id, location in sorted(known.actor_locations.items())
         if actor_id != ctx.player_id
     ]
@@ -373,7 +373,7 @@ def feeds(ctx: RunContext) -> list[FeedSlice]:
             watching=camera.id in watching,
             audio=False,
             label=camera.label,
-        )  # fmt: skip
+        )
         for camera in sorted(world.cameras.values(), key=lambda c: c.id)
     ]
 
@@ -584,7 +584,7 @@ def dossiers(ctx: RunContext) -> list[Dossier]:
             public_role=character.public_role,
             public_bio=bios.get(character.id, character.voice.strip()),
             access_public=list(character.access),
-        )  # fmt: skip
+        )
         for character in ctx.content.characters.values()
         if character.id in ctx.state.world.actors and character.id != ctx.player_id
     ]
@@ -639,7 +639,7 @@ def overheard(ctx: RunContext, events: list[Event] | None = None) -> list[Overhe
             speaker_id=line.speaker,
             text=line.text,
             via=heard_via[record.id],
-        )  # fmt: skip
+        )
         for record in ctx.state.world.conversation_records
         if record.id in heard_via
         for line in record.prose
@@ -692,7 +692,7 @@ def event_cues(ctx: RunContext, event: Event, camera: str, t: int) -> list[FeedC
             spot=world.actors[actor_id].spot,
             anim=animation,
             carry_desc=carry_desc,
-        )  # fmt: skip
+        )
         for actor_id, animation, carry_desc in animated
     ]
 
@@ -830,7 +830,7 @@ def reels(ctx: RunContext) -> list[ReelStatus]:
             t_from=block_start,
             t_to=block_start + block,
             overwrites_t=block_start + block + rules.recording_retention_min,
-        )  # fmt: skip
+        )
         for camera in sorted(world.cameras)
         for block_start in range(0, world.t + 1, block)
         if block_start + block + rules.recording_retention_min > world.t

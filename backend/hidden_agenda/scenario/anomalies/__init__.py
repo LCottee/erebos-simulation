@@ -250,7 +250,7 @@ class Signal:
                         )
                     )
                 ],
-            )  # fmt: skip
+            )
             for transmission in schedule.transmissions
             if world.t - tick < clock_minutes(transmission.at) <= world.t
         ]

@@ -89,7 +89,6 @@ def main() -> None:
     settings = Settings().model_copy(update=overrides)
     lock_path = take_lock(settings.data_dir) if settings.data_dir is not None else None
     if settings.data_dir is not None and lock_path is None:
-        print("Another backend is using this data folder.", file=sys.stderr)
         sys.exit(EXIT_CODE_LOCKED)
     app = create_app(settings)
     server = uvicorn.Server(uvicorn.Config(app, host=LOOPBACK, port=settings.port))

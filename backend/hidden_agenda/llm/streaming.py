@@ -12,7 +12,7 @@ ESCAPES = {'"': '"', "\\": "\\", "/": "/", "n": "\n", "t": "\t", "r": "", "b": "
 
 
 class FieldStreamer:
-    """Decodes the value of one string field from JSON text that arrives in pieces.
+    r"""Decodes the value of one string field from JSON text that arrives in pieces.
 
     Each call to `feed` returns the newly decoded characters of the field. Handles the common
     backslash escapes; a `\\uXXXX` escape is emitted as its character once all four hex digits arrive.

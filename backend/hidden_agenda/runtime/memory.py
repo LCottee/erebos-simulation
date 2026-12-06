@@ -73,7 +73,7 @@ def memory_changes(ctx: RunContext, tick_events: list[Event]) -> list[StateChang
     for event in perceived_events(tick_events, minds):
         template = ctx.content.memory_templates.get(event.type)
         actor = event.perceiver
-        if template is None or actor == ctx.player_id or event.actor == actor:
+        if template is None or actor in (ctx.player_id, event.actor):
             continue
         trigger = classify(event, actor, ctx)
         salience = (

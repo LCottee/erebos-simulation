@@ -44,7 +44,7 @@ async def models(request: Request) -> ModelInventory:
             size_bytes=check.entry.size_bytes,
             matches=check.matches,
             min_vram_gb=check.entry.min_vram_gb,
-        )  # fmt: skip
+        )
         for check in checks
     ]
     return ModelInventory(

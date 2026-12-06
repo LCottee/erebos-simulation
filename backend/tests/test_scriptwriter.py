@@ -70,7 +70,7 @@ def test_the_check_accepts_marked_prose_and_names_the_faults() -> None:
     """Well-cited prose of the right length passes; outside citations, uncited sentences, outsider names and short
     prose fail.
     """
-    ctx, thread = thread_run()
+    ctx, _thread = thread_run()
     good = report(ctx, rounds=9)
 
     assert prose_problem(good, IDS, ["Felix Brandt"], WORDS) is None

@@ -84,7 +84,7 @@ async def ask_vote(
             advances=[],
             entities=[nomination.nominee],
             targets_player=nomination.nominee == ctx.player_id,
-        )  # fmt: skip
+        )
         for yes in order
     ]
     view = build_knowledge_view(
