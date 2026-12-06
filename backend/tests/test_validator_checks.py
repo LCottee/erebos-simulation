@@ -41,9 +41,7 @@ def test_erased_tape_drops_the_recording_node() -> None:
     """A recording counts as evidence until the tape around its moment is erased."""
     bundle, case = content(), scenario()
     node = next(evidence for evidence in case.truth.evidence if evidence.kind == "recording")
-    entry = next(
-        recording for recording in case.world.recordings if recording.event_id == node.artifact
-    )
+    entry = next(recording for recording in case.world.recordings if recording.event_id == node.artifact)
     wiped = case.world.model_copy(deep=True)
     wiped.erased.append(
         ErasedWindow(
@@ -82,10 +80,7 @@ def test_a_seat_for_everyone_is_a_problem() -> None:
     case = scenario()
     roomy = case.world.model_copy(update={"manifest": sorted(case.world.actors)})
 
-    assert (
-        "everyone has a seat"
-        in validate(case.model_copy(update={"world": roomy}), content()).problems
-    )
+    assert "everyone has a seat" in validate(case.model_copy(update={"world": roomy}), content()).problems
 
 
 def test_no_hidden_attachment_is_a_problem() -> None:
@@ -96,7 +91,4 @@ def test_no_hidden_attachment_is_a_problem() -> None:
         for relationship in relationships.values():
             relationship.labels = set()
 
-    assert (
-        "no hidden attachment"
-        in validate(case.model_copy(update={"minds": minds}), content()).problems
-    )
+    assert "no hidden attachment" in validate(case.model_copy(update={"minds": minds}), content()).problems

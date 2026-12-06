@@ -1,10 +1,17 @@
 # U06 — CRT/VHS feed material and effects slider
 
-**Area:** client/Presentation · **Depends on:** U01 · **Size:** M
+**Area:** client/Presentation · **Depends on:** Unity project (completed) · **Size:** M
 
 ## Goal
 
 One cheap URP fragment shader that makes a 320×240 RenderTexture look like a 1980s surveillance monitor, with an effects-intensity setting that really scales it.
+
+## Current status and remaining work
+
+The shader and a rendered test-pattern preview exist. The user confirmed the
+preview and intensity slider work. The burned-in feed timestamp is not wired
+into the monitor display. Verify tracking behaviour in the Editor, add the
+timestamp, and measure pass count and GPU time on target hardware.
 
 ## Read first
 

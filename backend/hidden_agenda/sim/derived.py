@@ -14,9 +14,7 @@ NO_LOCATION = None
 
 def inventory(world: World, actor_id: str) -> list[ItemId]:
     """Returns the ids of the non-destroyed items the actor carries, sorted by id."""
-    return sorted(
-        item.id for item in world.items.values() if item.holder == actor_id and not item.destroyed
-    )
+    return sorted(item.id for item in world.items.values() if item.holder == actor_id and not item.destroyed)
 
 
 def item_location(world: World, item_id: str) -> LocationId | None:
@@ -101,9 +99,7 @@ def in_player_conversation(world: World, actor_id: str) -> bool:
 
 def occupants(world: World, location_id: str) -> list[ActorId]:
     """Returns every actor at a location who has not left on the aircraft, sorted by id."""
-    return sorted(
-        a.id for a in world.actors.values() if a.location == location_id and a.status != "departed"
-    )
+    return sorted(a.id for a in world.actors.values() if a.location == location_id and a.status != "departed")
 
 
 def door_between(world: World, location_a: str, location_b: str) -> Door | None:
@@ -153,6 +149,12 @@ def camera_effectively_online(world: World, camera_id: str) -> bool:
     return camera.online and not camera.broken and not darkened
 
 
+def route_step_allowed(world: World, actor_id: str, here: str, there: str) -> bool:
+    """Returns whether the actor can cross from one room to its neighbour."""
+    door = door_between(world, here, there)
+    return door is None or door_passable(world, door, actor_id)
+
+
 def route_next(world: World, actor_id: str, goal: str) -> LocationId | None:
     """Returns the next room an actor should step into to reach `goal` by the shortest open route.
 
@@ -166,12 +168,12 @@ def route_next(world: World, actor_id: str, goal: str) -> LocationId | None:
     while frontier and goal not in first_step_toward:
         next_frontier: list[str] = []
         for here in frontier:
-            for there in sorted(world.locations[here].adjacent):
-                door = door_between(world, here, there)
-                if there in first_step_toward or (
-                    door is not None and not door_passable(world, door, actor_id)
-                ):
-                    continue
+            reachable = [
+                there
+                for there in sorted(world.locations[here].adjacent)
+                if there not in first_step_toward and route_step_allowed(world, actor_id, here, there)
+            ]
+            for there in reachable:
                 first_step_toward[there] = there if here == start else first_step_toward[here]
                 next_frontier.append(there)
         frontier = next_frontier
@@ -206,8 +208,7 @@ def has_ability(world: World, actor_id: str, ability_id: str, unlocked_only: boo
     unlocked abilities count; pass `unlocked_only=False` to count locked ones too.
     """
     return any(
-        a.ability_id == ability_id and (a.unlocked or not unlocked_only)
-        for a in world.actors[actor_id].abilities
+        a.ability_id == ability_id and (a.unlocked or not unlocked_only) for a in world.actors[actor_id].abilities
     )
 
 

@@ -28,7 +28,7 @@ from hidden_agenda.runtime.models import CognitionState
 from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.runtime.start import start_run
 from hidden_agenda.runtime.storyteller import hold_step, post_tick_step
-from hidden_agenda.sim.models import LogRecord
+from hidden_agenda.sim.models import LogRecord, SpokenClaimInput
 from hidden_agenda.sim.rules.common import Pending
 from hidden_agenda.sim.rules.executors import EXECUTORS
 from hidden_agenda.sim.rules.executors.talk import spoken_claim_changes
@@ -65,9 +65,7 @@ def force_rolls(ctx: RunContext, probability: float) -> None:
 
 def dramatic(actor: str) -> Proposal:
     """Builds a strategic proposal by the actor to destroy Hale's glove, which counts as a dramatic action."""
-    return proposal(actor, "destroy_item", item="item:glove_hale").model_copy(
-        update={"source": "strategic"}
-    )
+    return proposal(actor, "destroy_item", item="item:glove_hale").model_copy(update={"source": "strategic"})
 
 
 def test_an_unseen_dramatic_proposal_is_held_and_released_after_the_maximum_hold() -> None:
@@ -178,7 +176,14 @@ def told(ctx: RunContext, speaker: str) -> AssertionAdded:
     now = ctx.state.world.t
     lie = Proposition(subject=VAHL, predicate="was_at", object="loc:garage", t_from=now, t_to=now)
     changes = spoken_claim_changes(
-        ctx.rules(), speaker, [lie], [PLAYER], "Vahl was in the garage.", Pending()
+        ctx.rules(),
+        SpokenClaimInput(
+            speaker=speaker,
+            props=[lie],
+            listeners=[PLAYER],
+            text="Vahl was in the garage.",
+        ),
+        Pending(),
     )
     system_event(ctx, "test_spoken", changes, [])
     return next(change for change in changes if isinstance(change, AssertionAdded))
@@ -224,9 +229,7 @@ def test_an_impaired_player_reads_logs_marked_unreliable() -> None:
     world.actors[ctx.player_id].impaired_until_t = world.t + 60
     world.actors[ctx.player_id].location = "loc:control"
     prop = Proposition(subject=HALE, predicate="was_at", object="loc:garage", t_from=300, t_to=300)
-    world.logs.append(
-        LogRecord(id="log:900", t=300, source="environment", prop=prop, text_key="frostbite")
-    )
+    world.logs.append(LogRecord(id="log:900", t=300, source="environment", prop=prop, text_key="frostbite"))
     force_rolls(ctx, 1.0)
 
     [event] = EXECUTORS["read_logs"](
@@ -246,9 +249,7 @@ def test_a_suspect_player_is_dealt_clear_name() -> None:
 
     post_tick_step(ctx, TICK)
 
-    assert "obj:clear_name" in {
-        objective.objective_id for objective in ctx.state.world.objectives[PLAYER]
-    }
+    assert "obj:clear_name" in {objective.objective_id for objective in ctx.state.world.objectives[PLAYER]}
     assert any(e.type == "director.deal_situational_objective" for e in ctx.events)
 
 
@@ -258,19 +259,14 @@ def test_new_orders_only_when_the_core_objective_fails_early() -> None:
     early = inputs(player_core_failed=True, player_templates=["clear_name_for_player"])
     late = early.model_copy(update={"t": early.deadline_t - story.live_goal_lead_min + 10})
 
-    assert [directive.template_id for directive in live_goals(early, story)] == [
-        "clear_name_for_player"
-    ]
+    assert [directive.template_id for directive in live_goals(early, story)] == ["clear_name_for_player"]
     assert live_goals(late, story) == []
 
 
 def test_cognition_jobs_are_ordered_by_priority_then_urgency() -> None:
     """S11: an urgent NPC gets its model call first, unless the Storyteller has given another NPC priority."""
     ctx = started_run((PLAYER, "loc:mess"))
-    views = {
-        actor: build_knowledge_view(ctx, actor, CognitionState(), ctx.state.world.t)
-        for actor in (HALE, REYES)
-    }
+    views = {actor: build_knowledge_view(ctx, actor, CognitionState(), ctx.state.world.t) for actor in (HALE, REYES)}
     ctx.runtime.cognition = {HALE: CognitionState(), REYES: CognitionState(urgent=True)}
 
     assert strategic_job_order(ctx, [HALE, REYES], views) == [REYES, HALE]

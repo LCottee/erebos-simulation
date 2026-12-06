@@ -1,4 +1,4 @@
-"""Live run sessions: the in-memory state of each run the client is playing (docs/08 §5–§8).
+"""Live run sessions: the in-memory state of each run the client is playing (docs/08 §5\u2013§8).
 
 A session numbers every WebSocket message it sends (an "envelope") so a reconnecting client can
 catch up, accepts each player command only once even when the client retries it, and resolves
@@ -43,6 +43,7 @@ from hidden_agenda.api.dto.player import (
     PlayerMode,
     PlayerNotes,
     PlayerView,
+    PlayerViewMeta,
     PlayerViewPatch,
     RunEndedPayload,
     RunProgressPayload,
@@ -69,11 +70,12 @@ from hidden_agenda.llm.gateway import Gateway
 from hidden_agenda.llm.moderation import hard_blocked
 from hidden_agenda.persistence.store import RunStore, open_store
 from hidden_agenda.runtime.checkpoint import SEED_KEY, checkpoint, resume_run
-from hidden_agenda.runtime.cognition import Speculation, speculate
+from hidden_agenda.runtime.cognition import speculate
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.conversation import exchange_proposals, npc_reply
 from hidden_agenda.runtime.flavour import fallback_flavour, write_flavour
 from hidden_agenda.runtime.interpret import interpret
+from hidden_agenda.runtime.models import AdvanceOptions, Speculation
 from hidden_agenda.runtime.player import PlayerOption, bind_open, player_mode, player_options
 from hidden_agenda.runtime.start import start_run
 from hidden_agenda.runtime.thread_prose import write_all_prose
@@ -107,9 +109,7 @@ MODEL_KEY = "model_label"
 class ApiError(Exception):
     """An API failure that is safe to show the player, with its HTTP status and stable error code (docs/08 §11)."""
 
-    def __init__(
-        self, status: int, code: str, message: str, affordances: list[Affordance] | None = None
-    ) -> None:
+    def __init__(self, status: int, code: str, message: str, affordances: list[Affordance] | None = None) -> None:
         """Creates the error.
 
         Args:
@@ -147,18 +147,10 @@ def view_patch(previous: PlayerView, current: PlayerView) -> PlayerViewPatch:
     `cleared`, and the append-only lists (testimony, journal and so on) send only their new entries.
     """
     changed = {
-        name: getattr(current, name)
-        for name in REPLACE_SLICES
-        if getattr(previous, name) != getattr(current, name)
+        name: getattr(current, name) for name in REPLACE_SLICES if getattr(previous, name) != getattr(current, name)
     }
-    cleared = [
-        name
-        for name in NULLABLE
-        if getattr(previous, name) is not None and getattr(current, name) is None
-    ]
-    appended = {
-        name: getattr(current, name)[len(getattr(previous, name)) :] for name in APPEND_SLICES
-    }
+    cleared = [name for name in NULLABLE if getattr(previous, name) is not None and getattr(current, name) is None]
+    appended = {name: getattr(current, name)[len(getattr(previous, name)) :] for name in APPEND_SLICES}
     append = AppendPatch(**appended) if any(appended.values()) else None
     return PlayerViewPatch(**changed, cleared=cleared, append=append)
 
@@ -171,12 +163,11 @@ class RunSession:
     """
 
     def __init__(
-        self, run_id: str, seed: int, player_name: str, protocol: ProtocolSettings, gateway: Gateway | None,
-        provider: RunProvider | None = None,
-    ) -> None:  # fmt: skip
+        self, run_id: str, seed: int, player_name: str, protocol: ProtocolSettings, gateway: Gateway | None
+    ) -> None:
         """Creates a session in the `generating` state; the run context arrives when generation finishes."""
         self.run_id = run_id
-        self.provider = provider or RunProvider()
+        self.provider = RunProvider()
         self.seed = seed
         self.player_name = player_name
         self.protocol = protocol
@@ -210,9 +201,7 @@ class RunSession:
             raise ApiError(CONFLICT, "wrong_mode", "The run is not ready.")
         return self.ctx
 
-    def emit(
-        self, envelope_type: EnvelopeType, payload: EnvelopePayload, sequenced: bool = True
-    ) -> Envelope:
+    def emit(self, envelope_type: EnvelopeType, payload: EnvelopePayload, sequenced: bool = True) -> Envelope:
         """Sends an envelope to every WebSocket subscriber and returns it.
 
         A sequenced envelope gets the next sequence number and is kept in the replay buffer so
@@ -221,9 +210,7 @@ class RunSession:
         if sequenced:
             self.seq += 1
         now = self.ctx.state.world.t if self.ctx is not None else 0
-        envelope = Envelope(
-            seq=self.seq if sequenced else None, t=now, type=envelope_type, payload=payload
-        )
+        envelope = Envelope(seq=self.seq if sequenced else None, t=now, type=envelope_type, payload=payload)
         if sequenced:
             self.buffer.append(envelope)
         for queue in self.subscribers:
@@ -238,7 +225,11 @@ class RunSession:
         ctx = self.run_context()
         busy = self.task is not None and not self.task.done() and not self.exchange_in_background
         mode: PlayerMode | None = "resolving" if busy else None
-        return player_view(ctx, self.run_id, self.seq, self.notes, mode, self.pending_min)
+        return player_view(
+            ctx,
+            PlayerViewMeta(run_id=self.run_id, seq=self.seq, mode=mode, pending_min=self.pending_min),
+            self.notes,
+        )
 
     def push_delta(self) -> None:
         """Emits a `view.delta` with what changed since the last view sent.
@@ -270,9 +261,7 @@ class RunSession:
         """
         if self.buffer and self.buffer[0].seq is not None and self.buffer[0].seq > seq + 1:
             return ViewSince(gap=True, view=self.view())
-        return ViewSince(
-            gap=False, envelopes=[e for e in self.buffer if e.seq is not None and e.seq > seq]
-        )
+        return ViewSince(gap=False, envelopes=[e for e in self.buffer if e.seq is not None and e.seq > seq])
 
     def meta(self) -> RunMeta:
         """Returns the run's public metadata, with nothing about objectives, secrets or the hidden truth."""
@@ -296,10 +285,16 @@ class RunSession:
             self.store.append_calls(self.gateway.cassette.records[stored_calls:])
         self.updated_at = datetime.now(UTC)
         meta = self.meta()
-        self.store.write_meta({
-            STATUS_KEY: meta.status, NAME_KEY: meta.player_name, T_KEY: str(meta.t),
-            UPDATED_KEY: meta.updated_at.isoformat(), PROVIDER_KEY: meta.provider_kind, MODEL_KEY: meta.model_label or "",
-        })  # fmt: skip
+        self.store.write_meta(
+            {
+                STATUS_KEY: meta.status,
+                NAME_KEY: meta.player_name,
+                T_KEY: str(meta.t),
+                UPDATED_KEY: meta.updated_at.isoformat(),
+                PROVIDER_KEY: meta.provider_kind,
+                MODEL_KEY: meta.model_label or "",
+            }
+        )
 
     async def generate(self, content: ContentBundle, path: Path | None) -> None:
         """Generates the scenario in a worker thread, then emits `run.ready`, or `run.failed` if generation gave up.
@@ -308,20 +303,14 @@ class RunSession:
             content: The loaded game content.
             path: The run's SQLite file; None keeps the database in memory.
         """
-        self.emit(
-            "run.progress", RunProgressPayload(phase="generating", detail="Assigning quarters")
-        )
+        self.emit("run.progress", RunProgressPayload(phase="generating", detail="Assigning quarters"))
         try:
             ctx = await asyncio.to_thread(start_run, content, self.seed, self.player_name)
         except GenerationFailed:
             self.status = "failed"
             self.emit("run.failed", MessagePayload(message=FAILED_TEXT))
             return
-        ctx.flavour = (
-            await write_flavour(ctx, self.gateway)
-            if self.gateway is not None
-            else fallback_flavour(ctx)
-        )
+        ctx.flavour = await write_flavour(ctx, self.gateway) if self.gateway is not None else fallback_flavour(ctx)
         self.ctx = ctx
         self.store = open_store(path)
         self.status = "active"
@@ -344,14 +333,10 @@ class RunSession:
         if player_mode(ctx) == "ended":
             raise ApiError(CONFLICT, "wrong_mode", "The run has ended.")
         options = player_options(ctx)
-        chosen = next(
-            (option for option in options if option.affordance_id == command.affordance_id), None
-        )
+        chosen = next((option for option in options if option.affordance_id == command.affordance_id), None)
         if chosen is None:
             current = [affordance(ctx, option) for option in options]
-            raise ApiError(
-                CONFLICT, "stale_affordance", "That option is no longer available.", current
-            )
+            raise ApiError(CONFLICT, "stale_affordance", "That option is no longer available.", current)
         return chosen
 
     def bind(self, option: PlayerOption, command: Command) -> Proposal:
@@ -395,9 +380,7 @@ class RunSession:
         previous_command = self.commands.get(command.client_cmd_id)
         if previous_command is not None:
             if previous_command.body_hash != body_hash:
-                raise ApiError(
-                    CONFLICT, "command_mismatch", "That command id was used with a different body."
-                )
+                raise ApiError(CONFLICT, "command_mismatch", "That command id was used with a different body.")
             return previous_command.accepted
         if self.task is not None and self.exchange_in_background:
             await asyncio.wait({self.task})
@@ -453,9 +436,7 @@ class RunSession:
         definition = ctx.content.actions[proposal.def_id]
         if definition.interpreted and self.gateway is not None and proposal.params.text:
             claims = await interpret(ctx, self.gateway, proposal.params.text)
-            proposal = proposal.model_copy(
-                update={"params": proposal.params.model_copy(update={"claims": claims})}
-            )
+            proposal = proposal.model_copy(update={"params": proposal.params.model_copy(update={"claims": claims})})
         talking = proposal.def_id == "say" and ctx.state.world.conversation is not None
         if talking:
             await self.exchange(proposal, interruptions)
@@ -465,21 +446,16 @@ class RunSession:
                 cost_min,
                 command=proposal,
                 gateway=self.gateway,
-                stop_when=stop_when,
-                speculated=speculated,
+                options=AdvanceOptions(stop_when=stop_when, speculated=speculated),
             )
         refunded_min = (
-            interrupt_activity(ctx, ctx.player_id, interruptions[0].id)
-            if interruptions and not talking
-            else 0
+            interrupt_activity(ctx, ctx.player_id, interruptions[0].id) if interruptions and not talking else 0
         )
         self.exchange_in_background, self.pending_min = False, 0
         self.release(first_new_event)
         self.stream_meeting(first_new_event)
         if interruptions:
-            self.emit(
-                "action.interrupted", self.interruption(action_id, interruptions[0], refunded_min)
-            )
+            self.emit("action.interrupted", self.interruption(action_id, interruptions[0], refunded_min))
         else:
             self.emit(
                 "action.completed",
@@ -548,9 +524,7 @@ class RunSession:
             await task
         return {}
 
-    def interruption(
-        self, action_id: str, event: Event, refunded_min: int
-    ) -> ActionInterruptedPayload:
+    def interruption(self, action_id: str, event: Event, refunded_min: int) -> ActionInterruptedPayload:
         """Builds the `action.interrupted` payload, with the interrupting event as its alert.
 
         Args:
@@ -559,9 +533,7 @@ class RunSession:
             refunded_min: Game minutes of the action that were not spent and are given back.
         """
         ctx = self.run_context()
-        journal_text = next(
-            (entry.text for entry in journal(ctx) if entry.id == event.id), event.type
-        )
+        journal_text = next((entry.text for entry in journal(ctx) if entry.id == event.id), event.type)
         alert = event_alert(ctx, event) or Alert(
             id=event.id, t=event.t, severity="warn", text=journal_text, actor_id=event.actor
         )
@@ -629,7 +601,11 @@ class RunSession:
         self.exchange_in_background, self.pending_min = True, minutes
         self.push_delta()
         await advance(
-            ctx, minutes, command=said, gateway=self.gateway, extra=replies, stop_when=stop_when
+            ctx,
+            minutes,
+            command=said,
+            gateway=self.gateway,
+            options=AdvanceOptions(extra=replies, stop_when=stop_when),
         )
         if (outcome.end or interruptions) and ctx.state.world.conversation is not None:
             self.end_conversation(partner)
@@ -646,9 +622,7 @@ class RunSession:
             return
         for event in ctx.events[first_new_event:]:
             if event.type == "vote" and event.actor is not None:
-                vote = MeetingVotePayload(
-                    meeting_id=meeting.id, voter_id=event.actor, yes=event.outcome == "success"
-                )
+                vote = MeetingVotePayload(meeting_id=meeting.id, voter_id=event.actor, yes=event.outcome == "success")
                 self.emit("meeting.vote", vote)
             elif event.type == "meeting_resolved":
                 self.emit(
@@ -657,9 +631,7 @@ class RunSession:
                 )
         paused = ctx.state.world.paused_tick
         if paused is not None and paused.reason == "meeting_turn":
-            self.emit(
-                "meeting.turn", MeetingTurnPayload(meeting_id=meeting.id, floor=ctx.player_id)
-            )
+            self.emit("meeting.turn", MeetingTurnPayload(meeting_id=meeting.id, floor=ctx.player_id))
 
     def release(self, first_new_event: int) -> None:
         """Streams new events to the client, or holds them back while a conversation is open.
@@ -737,9 +709,7 @@ class RunManager:
 
     def active(self) -> RunSession | None:
         """Returns the loaded run that is generating or in progress, if any."""
-        return next(
-            (s for s in self.sessions.values() if s.status in {"generating", "active"}), None
-        )
+        return next((s for s in self.sessions.values() if s.status in {"generating", "active"}), None)
 
     def stored_active(self) -> RunMeta | None:
         """Returns a run saved as in progress in `data_dir` but not loaded, such as one left behind by a restart."""
@@ -808,9 +778,8 @@ class RunManager:
             open_store(saved_path).write_meta({STATUS_KEY: "abandoned"})
         run_id = f"run:{int(time.time() * 1000):x}{secrets.token_hex(5)}"
         run_seed = seed if seed is not None else secrets.randbits(SEED_BITS)
-        session = RunSession(
-            run_id, run_seed, player_name, self.protocol, self.gateway, self.provider
-        )
+        session = RunSession(run_id, run_seed, player_name, self.protocol, self.gateway)
+        session.provider = self.provider
         self.sessions[run_id] = session
         session.task = asyncio.create_task(session.generate(self.content, self.path_for(run_id)))
         return session
@@ -831,17 +800,14 @@ class RunManager:
         try:
             ctx = resume_run(self.content, store)
         except ValueError as error:
-            raise ApiError(
-                CONFLICT, "run_incompatible", "This run was saved by a different version."
-            ) from error
+            raise ApiError(CONFLICT, "run_incompatible", "This run was saved by a different version.") from error
         player_name = ctx.state.world.actors[ctx.player_id].name
         meta = store.read_meta()
         played_with = RunProvider.model_validate(
             {"kind": meta.get(PROVIDER_KEY, "none"), "model_label": meta.get(MODEL_KEY) or None}
         )
-        session = RunSession(
-            run_id, ctx.seed, player_name, self.protocol, self.gateway, played_with
-        )
+        session = RunSession(run_id, ctx.seed, player_name, self.protocol, self.gateway)
+        session.provider = played_with
         session.ctx, session.store, session.status = (
             ctx,
             store,

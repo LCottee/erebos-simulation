@@ -29,9 +29,7 @@ def ended_session(run_id: str, request: Request) -> RunSession:
 async def get_manifest(run_id: str, request: Request) -> DebriefManifest:
     """Returns the debrief's headline and its list of sections, with which ones are ready to read."""
     session = ended_session(run_id, request)
-    sections = build_sections(
-        session.run_context(), session.notes.text, session.notes.board, session.prose
-    )
+    sections = build_sections(session.run_context(), session.notes.text, session.notes.board, session.prose)
     return manifest(run_id, sections, session.pending_sections())
 
 
@@ -39,6 +37,4 @@ async def get_manifest(run_id: str, request: Request) -> DebriefManifest:
 async def get_section(run_id: str, section_id: SectionId, request: Request) -> DebriefSection:
     """Returns one rendered debrief section."""
     session = ended_session(run_id, request)
-    return build_sections(
-        session.run_context(), session.notes.text, session.notes.board, session.prose
-    )[section_id]
+    return build_sections(session.run_context(), session.notes.text, session.notes.board, session.prose)[section_id]

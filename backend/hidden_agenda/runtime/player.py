@@ -64,13 +64,13 @@ class PlayerOption(BaseModel):
 
 
 def affordance_id(option: ActionOption) -> str:
-    """Returns a stable id for an option: "aff:" plus the first 16 hex characters of the SHA-256 of its
+    """Returns the stable id for one action option.
+
+    Returns a stable id for an option: "aff:" plus the first 16 hex characters of the SHA-256 of its
     action definition id and canonical parameters.
     """
     params = option.params.model_dump(mode="json", exclude_defaults=True)
-    canonical = json.dumps(
-        {"def": option.def_id, "params": params}, sort_keys=True, separators=(",", ":")
-    )
+    canonical = json.dumps({"def": option.def_id, "params": params}, sort_keys=True, separators=(",", ":"))
     return "aff:" + hashlib.sha256(canonical.encode()).hexdigest()[:AFFORDANCE_HEX]
 
 
@@ -84,11 +84,7 @@ def instant_options(ctx: RunContext) -> list[ActionOption]:
     options: list[ActionOption] = []
     for def_id in sorted(ctx.content.actions):
         definition = ctx.content.actions[def_id]
-        if (
-            definition.band != "instant"
-            or definition.params
-            or not who_allowed(rules, definition, player)
-        ):
+        if definition.band != "instant" or definition.params or not who_allowed(rules, definition, player):
             continue
         proposal = Proposal(
             actor=player,
@@ -99,10 +95,7 @@ def instant_options(ctx: RunContext) -> list[ActionOption]:
             causes=[],
             source="player",
         )
-        if all(
-            run_check(rules, proposal, precondition, None)
-            for precondition in definition.preconditions
-        ):
+        if all(run_check(rules, proposal, precondition, None) for precondition in definition.preconditions):
             options.append(
                 ActionOption(
                     option_id=f"{def_id}:1",
@@ -155,9 +148,7 @@ def player_options(ctx: RunContext) -> list[PlayerOption]:
     bound = legal_actions(ctx.rules(), ctx.player_id, known)
     bindings_per_def = Counter(option.def_id for option in bound)
     too_many = {
-        def_id
-        for def_id, count in bindings_per_def.items()
-        if count >= ctx.tuning.options.max_bindings_per_def
+        def_id for def_id, count in bindings_per_def.items() if count >= ctx.tuning.options.max_bindings_per_def
     }
     options = [option for option in bound if option.def_id not in too_many] + instant_options(ctx)
     instant = {
@@ -166,9 +157,7 @@ def player_options(ctx: RunContext) -> list[PlayerOption]:
         if definition.band == "instant" and bindable(definition)
     }
     open_options = [
-        opened
-        for def_id in sorted(too_many | instant)
-        if (opened := open_option(ctx, def_id, known)) is not None
+        opened for def_id in sorted(too_many | instant) if (opened := open_option(ctx, def_id, known)) is not None
     ]
     allowed = {"in_conversation": CONVERSATION_DEFS, "in_meeting": MEETING_DEFS}.get(mode)
     if allowed is not None:
@@ -202,9 +191,7 @@ def reaction_options(ctx: RunContext) -> list[PlayerOption]:
     reaction = ctx.state.world.pending_reactions[0]
     definition = ctx.content.actions[REACT]
     restrained = ctx.state.world.actors[ctx.player_id].status == "restrained"
-    choices = [
-        choice for choice in REACT_CHOICES if not (restrained and choice in {"flee", "resist"})
-    ]
+    choices = [choice for choice in REACT_CHOICES if not (restrained and choice in {"flee", "resist"})]
     if not reaction.flee_destinations:
         choices = [choice for choice in choices if choice != "flee"]
     result: list[PlayerOption] = []
@@ -221,9 +208,7 @@ def reaction_options(ctx: RunContext) -> list[PlayerOption]:
                 option=option,
                 cost_min=0,
                 band=definition.band,
-                text_max=definition.text_param.max_length
-                if definition.text_param and choice == "plead"
-                else None,
+                text_max=definition.text_param.max_length if definition.text_param and choice == "plead" else None,
                 open_params=flee if choice == "flee" else [],
             )
         )
@@ -295,11 +280,7 @@ def bind_open(ctx: RunContext, option: PlayerOption, picks: ActionParams) -> Act
         param = by_name[open_param.name]
         if param.kind == "window":
             slot = next(
-                (
-                    candidate
-                    for candidate in ctx.content.time_slots
-                    if candidate.t_from == picks.t_from
-                ),
+                (candidate for candidate in ctx.content.time_slots if candidate.t_from == picks.t_from),
                 None,
             )
             if slot is None or slot.name not in open_param.values:

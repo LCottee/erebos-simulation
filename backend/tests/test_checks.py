@@ -36,9 +36,7 @@ def run_at(builder: WorldBuilder, t: int | None = None) -> RunContext:
 
 def check(ctx: RunContext, actor: str, spec: Mapping[str, object], **params: object) -> bool:
     """Runs one check, written as its YAML mapping, against the true world for the actor and parameters."""
-    return run_check(
-        ctx.rules(), proposal(actor, "wait", **params), CheckSpec.model_validate(spec), None
-    )
+    return run_check(ctx.rules(), proposal(actor, "wait", **params), CheckSpec.model_validate(spec), None)
 
 
 def test_location_checks_compare_the_actors_room_and_its_neighbours() -> None:
@@ -56,9 +54,7 @@ def test_has_admin_needs_an_admin_secret() -> None:
     ctx = run_at(WorldBuilder.start())
     assert not check(ctx, PLAYER, {"check": "has_admin"})
 
-    ctx.state.world.secrets["secret:knows_password"] = SecretState(
-        id="secret:knows_password", holder=PLAYER
-    )
+    ctx.state.world.secrets["secret:knows_password"] = SecretState(id="secret:knows_password", holder=PLAYER)
 
     assert check(ctx, PLAYER, {"check": "has_admin"})
     assert not check(ctx, HALE, {"check": "has_admin"})
@@ -212,7 +208,7 @@ def test_attack_and_pick_cooldowns() -> None:
 
 
 def armed_hale_alone_with_player(t: int) -> RunContext:
-    """Starts a run at game time `t` with a stressed, hostile Hale holding the sidearm, alone with the player in Lab B."""
+    """Starts a run at `t` with a hostile Hale and sidearm, alone with the player in Lab B."""
     builder = WorldBuilder.start().at(HALE, "loc:lab_b").at(PLAYER, "loc:lab_b")
     for actor in content().characters:
         if actor not in {HALE, PLAYER}:

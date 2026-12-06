@@ -76,18 +76,14 @@ def test_the_check_accepts_marked_prose_and_names_the_faults() -> None:
     assert prose_problem(good, IDS, ["Felix Brandt"], WORDS) is None
     assert prose_problem(report(ctx, cite="evt:000001", rounds=9), IDS, [], WORDS) is not None
     assert prose_problem(good + " Then nothing happened.", IDS, [], WORDS) is not None
-    assert (
-        prose_problem(good + " Felix Brandt saw it [evt:900001].", IDS, ["Felix Brandt"], WORDS)
-        is not None
-    )
+    assert prose_problem(good + " Felix Brandt saw it [evt:900001].", IDS, ["Felix Brandt"], WORDS) is not None
     assert prose_problem(report(ctx, rounds=2), IDS, [], WORDS) is not None
 
 
 def test_markers_are_stripped_for_display() -> None:
     """Event markers and the spaces before them are removed for display."""
     assert (
-        strip_markers("Hale went in [evt:900001]. Vahl left [evt:900002] [evt:900003].")
-        == "Hale went in. Vahl left."
+        strip_markers("Hale went in [evt:900001]. Vahl left [evt:900002] [evt:900003].") == "Hale went in. Vahl left."
     )
 
 
@@ -134,7 +130,7 @@ def test_prose_citing_an_outside_event_is_repaired_once_then_the_template_is_use
 def test_the_session_lists_threads_as_pending_until_the_prose_is_written() -> None:
     """The threads section is pending while prose is written, then a section-ready message is sent."""
     bundle = content()
-    mock = MockProvider(responders={"ThreadProse": lambda request: "not json"})
+    mock = MockProvider(responders={"ThreadProse": lambda _request: "not json"})
     session = RunSession(
         "run:test",
         3,

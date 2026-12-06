@@ -17,6 +17,17 @@ from hidden_agenda.sim.rules.checks import ability_ready, run_check
 UNBOUND_KINDS = {"text"}
 GONE_STATUSES = {"dead", "departed"}
 BOOL_VALUES = ["true", "false"]
+SPATIAL_SOURCES = {
+    "own_inventory",
+    "items_here",
+    "items_held_here",
+    "actors_here",
+    "adjacent_locations",
+    "containers_here",
+    "doors_here",
+    "doors_all",
+    "cameras_all",
+}
 
 
 def who_allowed(ctx: RuleContext, definition: ActionDef, actor_id: str) -> bool:
@@ -25,22 +36,23 @@ def who_allowed(ctx: RuleContext, definition: ActionDef, actor_id: str) -> bool:
     human = actor.controller == "human"
     match definition.who:
         case "npc":
-            return not human
+            allowed = not human
         case "player":
-            return human
+            allowed = human
         case "commander":
-            return ctx.world.command.commander == actor_id
+            allowed = ctx.world.command.commander == actor_id
         case "storyteller" | "system":
-            return False
+            allowed = False
         case "ability":
             unlocked_ids = {ability.ability_id for ability in actor.abilities if ability.unlocked}
-            return any(
+            allowed = any(
                 ability_def.def_id == definition.id
                 for ability_id, ability_def in ctx.content.abilities.items()
                 if ability_id in unlocked_ids
             )
         case _:
-            return True
+            allowed = True
+    return allowed
 
 
 def items_here(ctx: RuleContext, actor_id: str, known: KnownWorld | None) -> list[str]:
@@ -59,9 +71,7 @@ def items_here(ctx: RuleContext, actor_id: str, known: KnownWorld | None) -> lis
         and item.holder != actor_id
         and item.holder not in world.actors
         and not item.destroyed
-        and (
-            known is None or item.concealment == 0 or known.item_holders.get(item.id) == item.holder
-        )
+        and (known is None or item.concealment == 0 or known.item_holders.get(item.id) == item.holder)
     ]
 
 
@@ -83,9 +93,7 @@ def items_held_here(ctx: RuleContext, actor_id: str, known: KnownWorld | None) -
     )
 
 
-def param_values(
-    ctx: RuleContext, actor_id: str, param: ParamDef, known: KnownWorld | None
-) -> list[str]:
+def param_values(ctx: RuleContext, actor_id: str, param: ParamDef, known: KnownWorld | None) -> list[str]:
     """Returns the candidate values for one action parameter, as strings, from the parameter's `source`.
 
     For example `items_here` lists item ids in the actor's room and `adjacent_locations` lists
@@ -93,38 +101,14 @@ def param_values(
 
     Args:
         known: The actor's beliefs, or None to list values from the true world (used by `validate`).
+        actor_id: The actor id.
+        ctx: The active run or rule context.
+        param: The `param` input.
     """
     world = ctx.world
-    here = world.actors[actor_id].location
-    values: list[str] = []
+    if param.source in SPATIAL_SOURCES:
+        return spatial_values(ctx, actor_id, param, known)
     match param.source:
-        case "own_inventory":
-            values = inventory(world, actor_id)
-        case "items_here":
-            values = items_here(ctx, actor_id, known)
-        case "items_held_here":
-            values = items_held_here(ctx, actor_id, known)
-        case "actors_here":
-            present = known.occupants if known is not None else list(world.actors)
-            values = sorted(
-                other
-                for other in present
-                if world.actors[other].location == here and other != actor_id
-            )
-        case "adjacent_locations":
-            values = sorted(world.locations[here].adjacent)
-        case "containers_here":
-            values = sorted(
-                container.id
-                for container in world.containers.values()
-                if container.location == here
-            )
-        case "doors_here":
-            values = sorted(door.id for door in world.doors.values() if here in {door.a, door.b})
-        case "doors_all":
-            values = sorted(world.doors)
-        case "cameras_all":
-            values = sorted(world.cameras)
         case "fixed_list":
             values = list(param.options)
         case "demand_menu":
@@ -138,36 +122,61 @@ def param_values(
     return values
 
 
+def spatial_values(ctx: RuleContext, actor_id: str, param: ParamDef, known: KnownWorld | None) -> list[str]:
+    """Returns values for parameters sourced from the station map or its contents."""
+    world = ctx.world
+    here = world.actors[actor_id].location
+    match param.source:
+        case "own_inventory":
+            values = inventory(world, actor_id)
+        case "items_here":
+            values = items_here(ctx, actor_id, known)
+        case "items_held_here":
+            values = items_held_here(ctx, actor_id, known)
+        case "actors_here":
+            present = known.occupants if known is not None else list(world.actors)
+            values = sorted(other for other in present if world.actors[other].location == here and other != actor_id)
+        case "adjacent_locations":
+            values = sorted(world.locations[here].adjacent)
+        case "containers_here":
+            values = sorted(container.id for container in world.containers.values() if container.location == here)
+        case "doors_here":
+            values = sorted(door.id for door in world.doors.values() if here in {door.a, door.b})
+        case "doors_all":
+            values = sorted(world.doors)
+        case "cameras_all":
+            values = sorted(world.cameras)
+        case _:
+            values = []
+    return values
+
+
 def social_values(ctx: RuleContext, actor_id: str, param: ParamDef) -> list[str]:
     """Returns candidate parameter values for sources about people, secrets and evidence rather than the station map."""
     world, minds = ctx.world, ctx.minds
     match param.source:
         case "actors_reachable":
-            return sorted(
+            values = sorted(
                 other.id
                 for other in world.actors.values()
                 if other.id != actor_id and other.status not in GONE_STATUSES
             )
         case "locations_all":
-            return sorted(world.locations)
+            values = sorted(world.locations)
         case "meeting_present":
-            return sorted(attendee for attendee in meeting_present(world) if attendee != actor_id)
+            values = sorted(attendee for attendee in meeting_present(world) if attendee != actor_id)
         case "meeting_present_any":
-            return meeting_present(world)
+            values = meeting_present(world)
         case "own_secrets":
-            return sorted(
-                secret.id for secret in world.secrets.values() if secret.holder == actor_id
-            )
+            values = sorted(secret.id for secret in world.secrets.values() if secret.holder == actor_id)
         case "own_leverage":
-            return sorted(
-                card.id
-                for card in world.leverage.values()
-                if card.holder == actor_id and not card.spent
-            )
+            values = sorted(card.id for card in world.leverage.values() if card.holder == actor_id and not card.spent)
         case "own_evidence":
             seen = {record.record_id for record in minds.records_seen.get(actor_id, [])}
-            return sorted({*inventory(world, actor_id), *seen})
-    return []
+            values = sorted({*inventory(world, actor_id), *seen})
+        case _:
+            values = []
+    return values
 
 
 def bind(params: ActionParams, param: ParamDef, value: str, ctx: RuleContext) -> ActionParams:
@@ -177,22 +186,21 @@ def bind(params: ActionParams, param: ParamDef, value: str, ctx: RuleContext) ->
     """
     match param.kind:
         case "window":
-            slot = next(
-                candidate for candidate in ctx.content.time_slots if candidate.name == value
-            )
-            return params.model_copy(update={"t_from": slot.t_from, "t_to": slot.t_to})
+            slot = next(candidate for candidate in ctx.content.time_slots if candidate.name == value)
+            updated = params.model_copy(update={"t_from": slot.t_from, "t_to": slot.t_to})
         case "camera":
-            return params.model_copy(update={"cameras": [value]})
+            updated = params.model_copy(update={"cameras": [value]})
         case "minutes":
-            return params.model_copy(update={"minutes": int(value)})
+            updated = params.model_copy(update={"minutes": int(value)})
         case "bool":
-            return params.model_copy(update={param.name: value == BOOL_VALUES[0]})
+            updated = params.model_copy(update={param.name: value == BOOL_VALUES[0]})
         case "demand":
-            return params.model_copy(update={"demand": Demand.model_validate_json(value)})
+            updated = params.model_copy(update={"demand": Demand.model_validate_json(value)})
         case "record" if value in ctx.world.items:
-            return params.model_copy(update={"item": value})
+            updated = params.model_copy(update={"item": value})
         case _:
-            return params.model_copy(update={param.name: value})
+            updated = params.model_copy(update={param.name: value})
+    return updated
 
 
 def bound_value(params: ActionParams, param: ParamDef, ctx: RuleContext) -> str | None:
@@ -207,21 +215,22 @@ def bound_value(params: ActionParams, param: ParamDef, ctx: RuleContext) -> str 
                 ),
                 None,
             )
-            return slot.name if slot else None
+            value = slot.name if slot else None
         case "camera":
-            return params.cameras[0] if len(params.cameras) == 1 else None
+            value = params.cameras[0] if len(params.cameras) == 1 else None
         case "minutes":
-            return str(params.minutes) if params.minutes is not None else None
+            value = str(params.minutes) if params.minutes is not None else None
         case "bool":
             flag = getattr(params, param.name, None)
-            return None if flag is None else BOOL_VALUES[0] if flag else BOOL_VALUES[1]
+            value = None if flag is None else BOOL_VALUES[0] if flag else BOOL_VALUES[1]
         case "record":
-            return params.record or params.item
+            value = params.record or params.item
         case "demand":
-            return demand_key(params.demand) if params.demand else None
+            value = demand_key(params.demand) if params.demand else None
         case _:
-            value = getattr(params, param.name, None)
-            return value if isinstance(value, str) else None
+            bound = getattr(params, param.name, None)
+            value = bound if isinstance(bound, str) else None
+    return value
 
 
 def option_label(ctx: RuleContext, definition: ActionDef, proposal: Proposal) -> str:
@@ -240,9 +249,7 @@ def option_label(ctx: RuleContext, definition: ActionDef, proposal: Proposal) ->
         for key, value in proposal.params.model_dump().items()
     }
     values["location"] = (
-        values["location"]
-        if proposal.params.location
-        else names[world.actors[proposal.actor].location]
+        values["location"] if proposal.params.location else names[world.actors[proposal.actor].location]
     )
     values["cameras"] = ", ".join(proposal.params.cameras)
     demand = proposal.params.demand
@@ -255,9 +262,7 @@ def option_label(ctx: RuleContext, definition: ActionDef, proposal: Proposal) ->
 
 def binds_params(check: CheckSpec) -> bool:
     """Checks whether a precondition refers to a `$parameter`, so it must be run once per parameter binding."""
-    return any(
-        isinstance(value, str) and value.startswith("$") for value in check.model_dump().values()
-    )
+    return any(isinstance(value, str) and value.startswith("$") for value in check.model_dump().values())
 
 
 def legal_actions(ctx: RuleContext, actor_id: str, known: KnownWorld) -> list[ActionOption]:

@@ -64,9 +64,7 @@ def test_culprit_knows_what_it_took() -> None:
     """The culprit starts the day knowing it took the item."""
     scenario = generate(content(), 4)
     culprit = scenario.truth.roles["culprit"]
-    known = [
-        scenario.minds.facts[entry.fact_id].prop for entry in scenario.minds.knowledge[culprit]
-    ]
+    known = [scenario.minds.facts[entry.fact_id].prop for entry in scenario.minds.knowledge[culprit]]
 
     assert any(prop.predicate == "took" and prop.subject == culprit for prop in known)
 
@@ -85,9 +83,7 @@ def test_validator_rejects_a_draft_without_its_evidence() -> None:
 def test_two_paths_finds_a_split_a_greedy_search_misses() -> None:
     """The path search finds the split a+b / c+d, which taking the strongest node first would miss."""
     nodes = [
-        EvidenceInstance(
-            id=node_id, kind="item_trace", implicates="char:x", strength=strength, artifact=node_id
-        )
+        EvidenceInstance(id=node_id, kind="item_trace", implicates="char:x", strength=strength, artifact=node_id)
         for node_id, strength in [("a", 0.6), ("b", 0.4), ("c", 0.5), ("d", 0.5)]
     ]
 
@@ -148,10 +144,7 @@ def test_a_culprit_who_does_not_remember_knows_nothing_of_the_theft() -> None:
     scenario = generate(content(), 2, "incident:compulsion")
     culprit = scenario.truth.roles["culprit"]
 
-    known = [
-        scenario.minds.facts[entry.fact_id].prop
-        for entry in scenario.minds.knowledge.get(culprit, [])
-    ]
+    known = [scenario.minds.facts[entry.fact_id].prop for entry in scenario.minds.knowledge.get(culprit, [])]
 
     assert scenario.world.secrets["secret:exposed"].holder == culprit
     assert not [prop for prop in known if prop.predicate in ("took", "was_at", "is_in")]

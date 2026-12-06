@@ -76,9 +76,7 @@ def premises_overlap_window(ctx: FilterContext) -> bool:
 
 
 @register_filter("item_kind")
-def filter_item_kind(
-    spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext
-) -> list[dict[str, str]]:
+def filter_item_kind(spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext) -> list[dict[str, str]]:
     """Passes when the actor knows the item's kind and it is one of those listed in `in`."""
     item = bindings.get(spec.item or "")
     kind = ctx.known.item_kinds.get(item or "")
@@ -86,21 +84,15 @@ def filter_item_kind(
 
 
 @register_filter("keycard_owner")
-def filter_keycard_owner(
-    spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext
-) -> list[dict[str, str]]:
+def filter_keycard_owner(spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext) -> list[dict[str, str]]:
     """Binds the keycard's owner, read from a `keycard_of` property the actor has seen on the item."""
     item = bindings.get(spec.item or "", "")
-    owners = [
-        prop.value for prop in ctx.known.item_properties.get(item, []) if prop.key == "keycard_of"
-    ]
+    owners = [prop.value for prop in ctx.known.item_properties.get(item, []) if prop.key == "keycard_of"]
     return [extended for owner in owners for extended in bind(bindings, spec.bind, owner)]
 
 
 @register_filter("incident_item")
-def filter_incident_item(
-    spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext
-) -> list[dict[str, str]]:
+def filter_incident_item(spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext) -> list[dict[str, str]]:
     """Binds the incident id when the item is the publicly announced missing item."""
     incident = ctx.known.incident
     if incident is None or bindings.get(spec.item or "") != incident.item:
@@ -109,25 +101,17 @@ def filter_incident_item(
 
 
 @register_filter("implicating_property")
-def filter_implicating_property(
-    spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext
-) -> list[dict[str, str]]:
+def filter_implicating_property(spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext) -> list[dict[str, str]]:
     """Binds each actor named by an implicating property (such as a bloodstain) seen on the item."""
     item = bindings.get(spec.item or "", "")
     values = sorted(
-        {
-            prop.value
-            for prop in ctx.known.item_properties.get(item, [])
-            if prop.key in ctx.implicating_keys
-        }
+        {prop.value for prop in ctx.known.item_properties.get(item, []) if prop.key in ctx.implicating_keys}
     )
     return [extended for value in values for extended in bind(bindings, spec.bind, value)]
 
 
 @register_filter("incident_scene_item")
-def filter_incident_scene_item(
-    spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext
-) -> list[dict[str, str]]:
+def filter_incident_scene_item(spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext) -> list[dict[str, str]]:
     """Binds the incident id when the item was last seen at the incident scene, loose or in a container there."""
     incident = ctx.known.incident
     holder = ctx.known.item_holders.get(bindings.get(spec.item or "", ""), "")
@@ -138,9 +122,7 @@ def filter_incident_scene_item(
 
 
 @register_filter("incident_scene")
-def filter_incident_scene(
-    spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext
-) -> list[dict[str, str]]:
+def filter_incident_scene(spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext) -> list[dict[str, str]]:
     """Binds the incident id when the location is the incident scene.
 
     With `overlaps_window`, a matched premise must also fall inside the incident window.
@@ -154,9 +136,7 @@ def filter_incident_scene(
 
 
 @register_filter("incident_window")
-def filter_incident_window(
-    spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext
-) -> list[dict[str, str]]:
+def filter_incident_window(spec: FilterSpec, bindings: dict[str, str], ctx: FilterContext) -> list[dict[str, str]]:
     """Binds the incident id when a matched premise's time overlaps the incident window."""
     incident = ctx.known.incident
     if incident is None or not premises_overlap_window(ctx):

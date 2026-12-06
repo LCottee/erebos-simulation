@@ -16,9 +16,7 @@ def back_successor(ctx: RuleContext, proposal: Proposal, pending: Pending) -> li
     del pending
     target = proposal.params.target or ""
     expires = ctx.world.t + ctx.tuning.rules.backing_expires_min
-    command = ctx.world.command.model_copy(
-        update={"backed_successor": target, "backing_expires_t": expires}
-    )
+    command = ctx.world.command.model_copy(update={"backed_successor": target, "backing_expires_t": expires})
     return [make_event(ctx, proposal, [CommandChanged(command=command)], targets=[target])]
 
 

@@ -175,59 +175,35 @@ def load_content(root: Path) -> ContentBundle:
         return found
 
     predicates = parse_file(root / "predicates.yaml", PredicatesFile)
-    objective_files = [
-        path for path in matching_files("objectives/*.yaml") if path.name != "conflicts.yaml"
-    ]
+    objective_files = [path for path in matching_files("objectives/*.yaml") if path.name != "conflicts.yaml"]
     bundle = ContentBundle(
         tuning=load_tuning(root / "tuning.yaml"),
         predicates=index_by_id(predicates.predicates, "id", "predicate"),
         time_slots=predicates.time_slots,
-        item_properties=index_by_id(
-            parse_list([root / "item_properties.yaml"], ItemPropertyDef), "key", "property"
-        ),
+        item_properties=index_by_id(parse_list([root / "item_properties.yaml"], ItemPropertyDef), "key", "property"),
         inference_rules=parse_list(matching_files("inference_rules.yaml"), InferenceRule),
         relationship_rules=parse_list([root / "relationship_rules.yaml"], RelationshipRule),
         reactive_rules=parse_list(matching_files("reactive_rules.yaml"), ReactiveRule),
-        relationship_priors=parse_list(
-            [root / "characters" / "relationship_priors.yaml"], RelationshipPrior
-        ),
+        relationship_priors=parse_list([root / "characters" / "relationship_priors.yaml"], RelationshipPrior),
         memory_templates=index_by_id(
             parse_list([root / "memory_templates.yaml"], MemoryTemplate), "event_type", "memory"
         ),
-        actions=index_by_id(
-            parse_list(matching_files("actions/*.yaml"), ActionDef), "id", "action"
-        ),
-        abilities=index_by_id(
-            parse_list(matching_files("abilities.yaml"), AbilityDef), "id", "ability"
-        ),
-        characters=index_by_id(
-            parse_list(sorted(root.glob("characters/char_*.yaml")), ActorTemplate), "id", "char"
-        ),
+        actions=index_by_id(parse_list(matching_files("actions/*.yaml"), ActionDef), "id", "action"),
+        abilities=index_by_id(parse_list(matching_files("abilities.yaml"), AbilityDef), "id", "ability"),
+        characters=index_by_id(parse_list(sorted(root.glob("characters/char_*.yaml")), ActorTemplate), "id", "char"),
         roles=index_by_id(parse_list(matching_files("roles/*.yaml"), RoleDef), "id", "role"),
-        anomalies=index_by_id(
-            parse_list(matching_files("anomaly.yaml"), AnomalyDef), "id", "anomaly"
-        ),
-        secrets=index_by_id(
-            parse_list(matching_files("secrets/*.yaml"), SecretDef), "id", "secret"
-        ),
+        anomalies=index_by_id(parse_list(matching_files("anomaly.yaml"), AnomalyDef), "id", "anomaly"),
+        secrets=index_by_id(parse_list(matching_files("secrets/*.yaml"), SecretDef), "id", "secret"),
         debrief_templates=parse_list([root / "debrief" / "templates.yaml"], DebriefTemplate),
         objectives=index_by_id(parse_list(objective_files, ObjectiveDef), "id", "objective"),
         objective_conflicts=parse_list([root / "objectives" / "conflicts.yaml"], ObjectiveConflict),
-        prompts=index_by_id(
-            parse_list(sorted(root.glob("prompts/*.yaml")), PromptTemplate), "profile", "prompt"
-        ),
+        prompts=index_by_id(parse_list(sorted(root.glob("prompts/*.yaml")), PromptTemplate), "profile", "prompt"),
         llm=parse_file(root / "llm.yaml", LlmFile),
         act_targets=parse_list([root / "storyteller" / "acts.yaml"], ActTarget),
-        player_templates=parse_list(
-            [root / "storyteller" / "situational_for_player.yaml"], StorytellerTemplate
-        ),
-        npc_templates=parse_list(
-            [root / "storyteller" / "situational_for_npc.yaml"], StorytellerTemplate
-        ),
+        player_templates=parse_list([root / "storyteller" / "situational_for_player.yaml"], StorytellerTemplate),
+        npc_templates=parse_list([root / "storyteller" / "situational_for_npc.yaml"], StorytellerTemplate),
         deck=index_by_id(
-            parse_list(
-                [scenario_dir / "deck.yaml", root / "storyteller" / "opportunities.yaml"], DeckCard
-            ),
+            parse_list([scenario_dir / "deck.yaml", root / "storyteller" / "opportunities.yaml"], DeckCard),
             "id",
             "deck card",
         ),
@@ -239,9 +215,7 @@ def load_content(root: Path) -> ContentBundle:
             "incident",
         ),
         radio=parse_list([scenario_dir / "radio.yaml"], RadioScript),
-        log_text=index_by_id(
-            parse_list([scenario_dir / "log_text.yaml"], LogTextTemplate), "text_key", "log text"
-        ),
+        log_text=index_by_id(parse_list([scenario_dir / "log_text.yaml"], LogTextTemplate), "text_key", "log text"),
         content_hash=content_hash(sorted(root.rglob("*.yaml")), root),
     )
     check_references(bundle)
@@ -256,23 +230,11 @@ def check_references(bundle: ContentBundle) -> None:
     """
     problems = map_problems(bundle) + item_problems(bundle) + action_problems(bundle)
     grants = [
-        (character.id, grant.ability_id)
-        for character in bundle.characters.values()
-        for grant in character.abilities
+        (character.id, grant.ability_id) for character in bundle.characters.values() for grant in character.abilities
     ]
-    grants += [
-        (role.id, ability_id) for role in bundle.roles.values() for ability_id in role.abilities
-    ]
-    grants += [
-        (secret.id, ability_id)
-        for secret in bundle.secrets.values()
-        for ability_id in secret.abilities
-    ]
-    grants += [
-        (module.id, grant.ability_id)
-        for module in bundle.anomalies.values()
-        for grant in module.grants
-    ]
+    grants += [(role.id, ability_id) for role in bundle.roles.values() for ability_id in role.abilities]
+    grants += [(secret.id, ability_id) for secret in bundle.secrets.values() for ability_id in secret.abilities]
+    grants += [(module.id, grant.ability_id) for module in bundle.anomalies.values() for grant in module.grants]
     problems += [
         f"{owner} grants unknown ability {ability_id}"
         for owner, ability_id in grants
@@ -300,8 +262,7 @@ def check_references(bundle: ContentBundle) -> None:
     problems += [
         f"{action.id} target_trigger {action.target_trigger} has no salience.base entry"
         for action in bundle.actions.values()
-        if action.target_trigger is not None
-        and action.target_trigger not in bundle.tuning.salience.base
+        if action.target_trigger is not None and action.target_trigger not in bundle.tuning.salience.base
     ]
     demand_fields = set(Demand.model_fields) | {CREDITOR_TOKEN}
     problems += [
@@ -365,7 +326,9 @@ def map_problems(bundle: ContentBundle) -> list[str]:
 
 
 def item_problems(bundle: ContentBundle) -> list[str]:
-    """Returns items whose holder is not a known character, room or container, and characters
+    """Reports invalid item holders and starting items.
+
+    Returns items whose holder is not a known character, room or container, and characters
     whose starting items do not exist.
     """
     holders = {
@@ -374,9 +337,7 @@ def item_problems(bundle: ContentBundle) -> list[str]:
         *(container.id for container in bundle.locations.containers),
     }
     problems = [
-        f"{item.id} is held by unknown {item.holder}"
-        for item in bundle.items.values()
-        if item.holder not in holders
+        f"{item.id} is held by unknown {item.holder}" for item in bundle.items.values() if item.holder not in holders
     ]
     problems += [
         f"{character.id} starts with unknown {item_id}"
@@ -401,8 +362,6 @@ def action_problems(bundle: ContentBundle) -> list[str]:
                 continue
             group, _, key = effect.chance.partition(".")
             group_value = rolls.get(group)
-            if not (isinstance(group_value, dict) and key in group_value) and not (
-                not key and group in rolls
-            ):
+            if not (isinstance(group_value, dict) and key in group_value) and not (not key and group in rolls):
                 problems.append(f"{action.id} uses unknown chance {effect.chance}")
     return problems

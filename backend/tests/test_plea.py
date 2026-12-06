@@ -20,16 +20,14 @@ from tests.test_combat import PLAYER, REYES, player_under_attack
 PLEA = "Reyes, it's me. You know me."
 
 
-def relent(request: LlmRequest) -> str:
+def relent(_request: LlmRequest) -> str:
     """Answers a mock plea turn with a shocked attacker who relents."""
     return json.dumps({"emotion": "shock", "say": "I... no. Go.", "relent": True})
 
 
 def plead(ctx: RunContext, gateway: Gateway) -> None:
     """Submits the player's plea as a reaction command and resolves it immediately."""
-    command = proposal(PLAYER, "react", choice="plead", text=PLEA).model_copy(
-        update={"source": "player"}
-    )
+    command = proposal(PLAYER, "react", choice="plead", text=PLEA).model_copy(update={"source": "player"})
     asyncio.run(advance(ctx, 0, command, gateway=gateway))
 
 
@@ -43,9 +41,7 @@ def test_a_relenting_attacker_stops_and_replay_repeats_it() -> None:
     live = player_under_attack()
     gateway = gateway_for(live, MockProvider(responders={"PleaTurn": relent}), Cassette())
     before = live.state.minds.relationships.get(REYES, {}).get(PLAYER, Relationship()).affinity
-    moved = next(
-        rule.affinity for rule in live.content.relationship_rules if rule.id == "plead_success"
-    )
+    moved = next(rule.affinity for rule in live.content.relationship_rules if rule.id == "plead_success")
 
     plead(live, gateway)
 
@@ -62,9 +58,7 @@ def test_a_relenting_attacker_stops_and_replay_repeats_it() -> None:
 def test_a_plea_that_times_out_does_not_stop_the_attack() -> None:
     """If the attacker's reply misses the conversation timeout, the attack goes ahead and the player dies."""
     ctx = player_under_attack()
-    ctx.tuning = ctx.tuning.model_copy(
-        update={"latency": ctx.tuning.latency.model_copy(update={"p0_timeout_s": 0.05})}
-    )
+    ctx.tuning = ctx.tuning.model_copy(update={"latency": ctx.tuning.latency.model_copy(update={"p0_timeout_s": 0.05})})
     mock = MockProvider(
         replies={
             "PleaTurn": [

@@ -44,9 +44,7 @@ def card_proposal(world: World, card: DeckCard, binding: dict[str, str]) -> Prop
         binding: The card's bind slots mapped to ids, e.g. slot `actor` to `char:hale`, slot `item` to an item id.
     """
     param_values = {
-        slot: value
-        for slot, value in binding.items()
-        if slot in ActionParams.model_fields and slot != ACTOR_PARAM
+        slot: value for slot, value in binding.items() if slot in ActionParams.model_fields and slot != ACTOR_PARAM
     }
     return Proposal(
         actor=binding.get(ACTOR_PARAM) or human_id(world), def_id=card.id,
@@ -55,9 +53,7 @@ def card_proposal(world: World, card: DeckCard, binding: dict[str, str]) -> Prop
     )  # fmt: skip
 
 
-def card_event(
-    ctx: RuleContext, card: DeckCard, binding: dict[str, str], causes: list[str]
-) -> Event:
+def card_event(ctx: RuleContext, card: DeckCard, binding: dict[str, str], causes: list[str]) -> Event:
     """Builds the card's own event: every effect that is not staged, plus its observable log lines."""
     pending = Pending()
     proposal = card_proposal(ctx.world, card, binding)
@@ -79,14 +75,10 @@ def card_event(
                 )
             )
         )
-    return Event(
-        id=PENDING_EVENT, t=now, type=CARD_EVENT, text=card.id, causes=causes, changes=changes
-    )
+    return Event(id=PENDING_EVENT, t=now, type=CARD_EVENT, text=card.id, causes=causes, changes=changes)
 
 
-def staged_events(
-    ctx: RuleContext, card: DeckCard, binding: dict[str, str], cause: str
-) -> list[Event]:
+def staged_events(ctx: RuleContext, card: DeckCard, binding: dict[str, str], cause: str) -> list[Event]:
     """Builds one event per staged effect, performed by the card's bound actor in their current room.
 
     Args:

@@ -6,6 +6,7 @@
     "HA.Net",
     "HA.UI",
     "HA.Presentation",
+    "Unity.Cinemachine",
     "Newtonsoft.Json"
   ],
   "overrideReferences": true,

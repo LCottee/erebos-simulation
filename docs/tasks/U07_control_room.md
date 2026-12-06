@@ -1,10 +1,18 @@
 # U07 — Control room hub and look targets
 
-**Area:** client/Presentation · **Depends on:** U03, U06 · **Size:** L (split into a blockout pass and an art pass if needed)
+**Area:** client/Presentation · **Depends on:** U06; fixture store completed · **Size:** L (split into a blockout pass and an art pass if needed)
 
 ## Goal
 
 The seated first-person control room: slight mouse parallax, and clicking a look target blends to a Cinemachine shot (Monitor Wall, Terminal, Radio Desk, Evidence Board, Door).
+
+## Current status and remaining work
+
+The greybox and five look targets exist. The user confirmed the camera controls
+and terminal launcher clicks work after the rendering fixes. The supplied Door
+shot shows a blank wall; fix its framing and add the prompt. Verify returning to
+the seat and the large selected feed, and finish the intended art pass
+separately from functional acceptance.
 
 ## Read first
 

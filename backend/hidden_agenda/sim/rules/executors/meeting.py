@@ -89,9 +89,7 @@ def nominate(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Eve
             "nominated": {*meeting.nominated, nomination.nominee},
         }
     )
-    return [
-        make_event(ctx, proposal, [MeetingChanged(meeting=updated)], targets=[nomination.nominee])
-    ]
+    return [make_event(ctx, proposal, [MeetingChanged(meeting=updated)], targets=[nomination.nominee])]
 
 
 @register_executor("vote")
@@ -111,13 +109,9 @@ def vote(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Event]:
         raise ValueError("no nomination on the floor")
     side = "votes_yes" if proposal.params.vote_yes else "votes_no"
     voted = current.model_copy(update={side: [*getattr(current, side), proposal.actor]})
-    changes: list[StateChange] = [
-        MeetingChanged(meeting=meeting.model_copy(update={"current": voted}))
-    ]
+    changes: list[StateChange] = [MeetingChanged(meeting=meeting.model_copy(update={"current": voted}))]
     event = make_event(ctx, proposal, changes, targets=[current.nominee])
-    return [
-        event.model_copy(update={"outcome": "success" if proposal.params.vote_yes else "failure"})
-    ]
+    return [event.model_copy(update={"outcome": "success" if proposal.params.vote_yes else "failure"})]
 
 
 @register_executor("veto")

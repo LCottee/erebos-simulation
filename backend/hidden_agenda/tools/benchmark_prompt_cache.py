@@ -13,7 +13,7 @@ import httpx
 from hidden_agenda.agents.models import StrategicDecision
 from hidden_agenda.content_schemas.models import HardwareTier, SamplingProfile
 from hidden_agenda.llm.gateway import build_request
-from hidden_agenda.llm.models import P1_BLOCKING, ChatMessage
+from hidden_agenda.llm.models import P1_BLOCKING, ChatMessage, LlamaServerConfig, RequestSpec
 from hidden_agenda.llm.providers.llama_cpp import LlamaCppProvider, LlamaServer
 
 
@@ -28,25 +28,29 @@ async def timed_calls(server: LlamaServer, model_id: str, count: int, pinned: bo
     provider_server = server
     if not pinned:
         provider_server = LlamaServer(
-            server.binary,
-            server.model,
-            HardwareTier(ctx=server.tier.ctx, parallel=1),
-            server.log_path,
-            server.backoff_s,
-            server.on_status,
+            LlamaServerConfig(
+                binary=server.binary,
+                model=server.model,
+                tier=HardwareTier(ctx=server.tier.ctx, parallel=1),
+                log_path=server.log_path,
+                backoff_s=server.backoff_s,
+                on_status=server.on_status,
+            )
         )
         provider_server.port = server.port
     request = build_request(
-        "strategist",
-        SamplingProfile(
-            temperature=0.2,
-            top_p=0.95,
-            repeat_penalty=1.1,
-            max_tokens=100,
+        RequestSpec(
+            profile="strategist",
+            sampling=SamplingProfile(
+                temperature=0.2,
+                top_p=0.95,
+                repeat_penalty=1.1,
+                max_tokens=100,
+            ),
+            priority=P1_BLOCKING,
+            actor="actor:benchmark",
+            t=360,
         ),
-        P1_BLOCKING,
-        "actor:benchmark",
-        360,
         [
             ChatMessage(
                 role="system",
@@ -91,12 +95,14 @@ async def benchmark(count: int) -> dict[str, dict[str, float]]:
         )
     )
     server = LlamaServer(
-        binary,
-        model,
-        HardwareTier(ctx=8192, parallel=2),
-        Path("eval/prompt-cache-llama.log"),
-        [0, 1],
-        lambda _status, _detail: None,
+        LlamaServerConfig(
+            binary=binary,
+            model=model,
+            tier=HardwareTier(ctx=8192, parallel=2),
+            log_path=Path("eval/prompt-cache-llama.log"),
+            backoff_s=[0, 1],
+            on_status=lambda _status, _detail: None,
+        )
     )
     await server.start(120)
     try:

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7aafc6cfff6567459fc5c2597344bfa, type: 3}
   m_Name: ClientConfig
   m_EditorClassIdentifier: HA.Core::HiddenAgenda.ClientConfig
-  healthTimeoutS: 30
+  healthTimeoutS: 120
   modelLoadTimeoutS: 120
   shutdownGraceS: 5
   frameCapInteractive: 60

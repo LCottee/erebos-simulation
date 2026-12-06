@@ -34,11 +34,7 @@ def known_names(state: RunState, actor_id: str, entity_ids: set[str]) -> dict[st
     world = state.world
     names = {actor.id: actor.name for actor in world.actors.values()}
     names |= {loc.id: loc.name for loc in world.locations.values()}
-    names |= {
-        item_id: world.items[item_id].name
-        for item_id in sorted(entity_ids)
-        if item_id in world.items
-    }
+    names |= {item_id: world.items[item_id].name for item_id in sorted(entity_ids) if item_id in world.items}
     names[actor_id] = world.actors[actor_id].name
     return names
 
@@ -59,9 +55,7 @@ def secret_views(state: RunState, content: ContentBundle, actor_id: str) -> list
             continue
         about = [secret.about] if secret.about else []
         entities = sorted(
-            {prop.subject for prop in secret.cover}
-            | {prop.object for prop in secret.cover if prop.object}
-            | set(about)
+            {prop.subject for prop in secret.cover} | {prop.object for prop in secret.cover if prop.object} | set(about)
         )
         views.append(
             SecretView(
@@ -75,9 +69,7 @@ def secret_views(state: RunState, content: ContentBundle, actor_id: str) -> list
     return views
 
 
-def objective_view(
-    content: ContentBundle, known: KnownWorld, player_id: str, state: ObjectiveState
-) -> ObjectiveView:
+def objective_view(content: ContentBundle, known: KnownWorld, player_id: str, state: ObjectiveState) -> ObjectiveView:
     """Describes one open objective as the actor sees it.
 
     The objective text has its `{name}` placeholders filled from the objective's bindings. Whether
@@ -119,9 +111,7 @@ def obligations(world: World, rules: RulesTuning, actor_id: str) -> dict[str, fl
             owed[favour.creditor] = owed.get(favour.creditor, 0.0) + rules.obligation_per_favour
     for commitment in world.commitments.values():
         if commitment.debtor == actor_id and commitment.status == "open":
-            owed[commitment.creditor] = (
-                owed.get(commitment.creditor, 0.0) + rules.obligation_per_commitment
-            )
+            owed[commitment.creditor] = owed.get(commitment.creditor, 0.0) + rules.obligation_per_commitment
     return {creditor: min(1.0, value) for creditor, value in sorted(owed.items())}
 
 
@@ -130,15 +120,12 @@ def recent_perceived(ctx: RunContext, actor_id: str, since_t: int) -> list[Event
     picked = [
         event
         for event in ctx.events[-MAX_PERCEIVED * 4 :]
-        if event.t >= since_t
-        and any(perception.actor == actor_id for perception in event.perceived_by)
+        if event.t >= since_t and any(perception.actor == actor_id for perception in event.perceived_by)
     ]
     return picked[-MAX_PERCEIVED:]
 
 
-def sample_pull(
-    ctx: RunContext, actor_id: str, known: KnownWorld
-) -> tuple[list[UtilityTerm], list[str]]:
+def sample_pull(ctx: RunContext, actor_id: str, known: KnownWorld) -> tuple[list[UtilityTerm], list[str]]:
     """Returns the pull an actor exposed to the anomalous sample feels toward it (docs/05 §6.2).
 
     In the "anomalous sample" variant, exposure makes an NPC drawn to sample ERB-7. This returns a
@@ -150,14 +137,8 @@ def sample_pull(
     if level == 0 or ctx.truth is None:
         return [], []
     world = ctx.state.world
-    samples = sorted(
-        item.id
-        for item in world.items.values()
-        if any(prop.key == CASED for prop in item.properties)
-    )
-    places = sorted(
-        {known.item_holders[sample] for sample in samples if sample in known.item_holders}
-    )
+    samples = sorted(item.id for item in world.items.values() if any(prop.key == CASED for prop in item.properties))
+    places = sorted({known.item_holders[sample] for sample in samples if sample in known.item_holders})
     term = UtilityTerm(
         applies_to=PULL_TERM,
         bonus=level * ctx.tuning.anomaly.sample_pull,
@@ -167,9 +148,7 @@ def sample_pull(
     return [term], [intrusion] if intrusion else []
 
 
-def build_knowledge_view(
-    ctx: RunContext, actor_id: str, cognition: CognitionState, since_t: int
-) -> KnowledgeView:
+def build_knowledge_view(ctx: RunContext, actor_id: str, cognition: CognitionState, since_t: int) -> KnowledgeView:
     """Returns one actor's `KnowledgeView` at the start of the current tick.
 
     Args:
@@ -187,14 +166,8 @@ def build_knowledge_view(
         for perceived_event in perceived_events(recent_perceived(ctx, actor_id, since_t), minds)
         if perceived_event.perceiver == actor_id
     ]
-    memories = retrieve(
-        minds.memories.get(actor_id, []), world.t, cognition.trigger_entities, ctx.tuning.memory
-    )
-    terms = [
-        active.term
-        for active in world.director.terms
-        if active.actor == actor_id and active.until_t > world.t
-    ]
+    memories = retrieve(minds.memories.get(actor_id, []), world.t, cognition.trigger_entities, ctx.tuning.memory)
+    terms = [active.term for active in world.director.terms if active.actor == actor_id and active.until_t > world.t]
     act_term = any(term.applies_to == ACT_TERM for term in terms)
     pull, intrusions = sample_pull(ctx, actor_id, known)
     return KnowledgeView(

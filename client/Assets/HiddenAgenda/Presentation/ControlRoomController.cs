@@ -74,7 +74,12 @@ namespace HiddenAgenda.Presentation
                 return;
             }
 
+            if (activeTarget != null)
+            {
+                activeTarget.Hotspot.enabled = true;
+            }
             activeTarget = target;
+            activeTarget.Hotspot.enabled = false;
             seatedCamera.Priority = 10;
             foreach (var lookTarget in targets)
             {
@@ -87,12 +92,35 @@ namespace HiddenAgenda.Presentation
 
         public void ReturnToSeat()
         {
+            if (activeTarget != null)
+            {
+                activeTarget.Hotspot.enabled = true;
+            }
             activeTarget = null;
             seatedCamera.Priority = 20;
             foreach (var target in targets)
             {
                 target.Camera.Priority = 10;
             }
+        }
+
+        private void OnGUI()
+        {
+            if (activeTarget == null)
+            {
+                return;
+            }
+
+            var area = new Rect(
+                Screen.width * 0.78f,
+                Screen.height * 0.08f,
+                Screen.width * 0.18f,
+                72f
+            );
+            var text = activeTarget.TargetName == "Door"
+                ? "LEAVE\nUSE ACCESS FOR AVAILABLE MOVE"
+                : $"{activeTarget.TargetName.ToUpperInvariant()}\nRIGHT CLICK / ESC TO RETURN";
+            GUI.Box(area, text);
         }
     }
 }

@@ -101,15 +101,11 @@ def relationship_words(relationship: Relationship, words: PromptTuning) -> str:
     if relationship.trust >= thresholds.trust.trusts:
         trust = "trusts"
     else:
-        trust = (
-            "distrusts" if relationship.trust < thresholds.trust.distrusts_below else "unsure of"
-        )
+        trust = "distrusts" if relationship.trust < thresholds.trust.distrusts_below else "unsure of"
     if relationship.affinity >= thresholds.affinity.likes:
         liking = "likes"
     else:
-        liking = (
-            "dislikes" if relationship.affinity <= thresholds.affinity.dislikes_below else "neutral"
-        )
+        liking = "dislikes" if relationship.affinity <= thresholds.affinity.dislikes_below else "neutral"
     fear = ""
     if relationship.fear >= thresholds.fear.afraid_of:
         fear = ", afraid of"
@@ -141,10 +137,7 @@ def goals_section(view: KnowledgeView, kit: PromptKit) -> str:
     """Renders the NPC's own secrets, any intrusive lines from the run's anomaly, and its objectives."""
     del kit
     lines = [f"Secret: {secret.text}" for secret in view.secrets] + view.intrusions
-    lines += [
-        f"Objective ({o.kind}{', believed met' if o.believed_met else ''}): {o.text}"
-        for o in view.objectives
-    ]
+    lines += [f"Objective ({o.kind}{', believed met' if o.believed_met else ''}): {o.text}" for o in view.objectives]
     return "\n".join(lines) or "No secrets or objectives."
 
 
@@ -164,10 +157,7 @@ def state_section(view: KnowledgeView, kit: PromptKit) -> str:
 def beliefs_section(view: KnowledgeView, kit: PromptKit) -> str:
     """Renders the NPC's most confident beliefs, with confidence given as a word."""
     ranked = sorted(view.known.beliefs, key=lambda b: -b.confidence)[: kit.words.max_beliefs]
-    lines = [
-        f"- You {belief_word(belief.confidence, kit.words)}: {prop_text(view, belief.prop)}"
-        for belief in ranked
-    ]
+    lines = [f"- You {belief_word(belief.confidence, kit.words)}: {prop_text(view, belief.prop)}" for belief in ranked]
     return "\n".join(lines) or "Nothing beyond what you have seen."
 
 
@@ -176,9 +166,7 @@ def memory_section(view: KnowledgeView, kit: PromptKit) -> str:
     del kit
     reflections = [m for m in view.memories if m.kind == REFLECTION_KIND]
     raw = sorted((m for m in view.memories if m.kind != REFLECTION_KIND), key=lambda m: m.t)
-    lines = [
-        f"Your summary so far: {CITATION_MARK.sub('', m.summary).strip()}" for m in reflections[-1:]
-    ]
+    lines = [f"Your summary so far: {CITATION_MARK.sub('', m.summary).strip()}" for m in reflections[-1:]]
     lines += [f"- {clock(m.t)} {m.summary}" for m in raw]
     return "\n".join(lines) or "Nothing notable yet."
 
@@ -186,9 +174,7 @@ def memory_section(view: KnowledgeView, kit: PromptKit) -> str:
 def recent_section(view: KnowledgeView, kit: PromptKit) -> str:
     """Renders the memories a new reflection must summarise, each with the id it must cite as [mem:id]."""
     del kit
-    return "\n".join(
-        f"[{m.id}] {clock(m.t)} {m.summary}" for m in sorted(view.memories, key=lambda m: m.t)
-    )
+    return "\n".join(f"[{m.id}] {clock(m.t)} {m.summary}" for m in sorted(view.memories, key=lambda m: m.t))
 
 
 def social_section(view: KnowledgeView, kit: PromptKit) -> str:
@@ -253,7 +239,6 @@ def render_messages(
     template: PromptTemplate,
     view: KnowledgeView,
     kit: PromptKit,
-    sections: dict[str, Callable[[KnowledgeView, PromptKit], str]],
     task: str | None = None,
     fields: dict[str, str] | None = None,
 ) -> list[ChatMessage]:
@@ -266,11 +251,10 @@ def render_messages(
         template: The profile's prompt file (system text, section order, headers, task).
         view: What the NPC knows.
         kit: The other renderer inputs.
-        sections: Renderer function per section name, usually `SECTIONS`.
         task: Replaces the template's task line when given.
         fields: Values for placeholders in the task line, in addition to `{name}`.
     """
-    parts = [f"{template.headers[name]}\n{sections[name](view, kit)}" for name in template.sections]
+    parts = [f"{template.headers[name]}\n{SECTIONS[name](view, kit)}" for name in template.sections]
     parts.append((task or template.task).format_map({"name": kit.persona.name, **(fields or {})}))
     return [
         ChatMessage(role="system", content=template.system.strip()),

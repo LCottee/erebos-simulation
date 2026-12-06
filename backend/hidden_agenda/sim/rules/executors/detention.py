@@ -21,14 +21,15 @@ ESCORT = "escort"
 GUARD = "guard"
 
 
-def activity_for(
-    ctx: RuleContext, proposal: Proposal, def_id: str, target: str, minutes: int
-) -> Activity:
+def activity_for(ctx: RuleContext, proposal: Proposal, def_id: str, target: str, minutes: int) -> Activity:
     """Builds a multi-tick activity for the proposal's actor, aimed at the target.
 
     Args:
         def_id: The action definition the activity runs when it ends, such as `escort` or `guard`.
         minutes: How long the activity lasts from now.
+        ctx: The active run or rule context.
+        proposal: The proposal being resolved.
+        target: The target actor id.
     """
     return Activity(
         action_id=proposal.id or "",
@@ -66,9 +67,7 @@ def detain(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Event
     target = proposal.params.target or ""
     door = cell_door(world)
     cell = door.b if door else world.actors[target].location
-    changes: list[StateChange] = [
-        ActorStatusChanged(actor=target, status="detained", by=proposal.actor)
-    ]
+    changes: list[StateChange] = [ActorStatusChanged(actor=target, status="detained", by=proposal.actor)]
     if world.actors[target].location == cell:
         changes += arrival(ctx, proposal, target)
     else:

@@ -171,9 +171,7 @@ def apply_change(state: RunState, change: StateChange) -> None:
     """Applies one typed state change, routing it to the world or the minds by its type."""
     world = state.world
     match change:
-        case (
-            ActorMoved() | ActorStatusChanged() | ActorImpaired() | ActorActivity() | ActorAccess()
-        ):
+        case ActorMoved() | ActorStatusChanged() | ActorImpaired() | ActorActivity() | ActorAccess():
             _apply_actor(world, change)
         case ActorSuspicion() | ActorStress() | ActorExposure() | AbilityUsed() | AbilityUnlocked():
             _apply_actor(world, change)
@@ -253,9 +251,7 @@ def _apply_actor(world: World, change: ActorChange) -> None:
         case ActorActivity():
             actor.activity = change.activity
         case ActorAccess():
-            actor.access = (
-                actor.access | {change.tag} if change.granted else actor.access - {change.tag}
-            )
+            actor.access = actor.access | {change.tag} if change.granted else actor.access - {change.tag}
         case _:
             _apply_actor_condition(world, change)
 
@@ -300,9 +296,7 @@ def _apply_ability(world: World, change: ActorChange) -> None:
                 ability.uses_left, ability.ready_t = change.uses_left, change.ready_t
 
 
-def _apply_item(
-    world: World, change: ItemCreated | ItemMoved | ItemPropertyAdded | ItemDestroyed
-) -> None:
+def _apply_item(world: World, change: ItemCreated | ItemMoved | ItemPropertyAdded | ItemDestroyed) -> None:
     """Creates, moves, tags or destroys a physical item."""
     match change:
         case ItemCreated():
@@ -399,15 +393,8 @@ def _apply_intention(world: World, change: IntentionSet) -> None:
 def _apply_run(world: World, change: RunChange) -> None:
     """Applies a change to run flow: objectives, reaction windows, pauses, cooldowns and conversations."""
     match change:
-        case ObjectiveChanged():
-            for objective in world.objectives.get(change.actor, []):
-                if objective.objective_id == change.objective_id:
-                    objective.status, objective.resolved_by_event = (
-                        change.status,
-                        change.resolved_by_event,
-                    )
-        case ObjectiveAdded():
-            world.objectives.setdefault(change.actor, []).append(change.state)
+        case ObjectiveChanged() | ObjectiveAdded():
+            _apply_objective(world, change)
         case ReactionChanged():
             world.pending_reactions = change.pending
         case TickPaused():
@@ -422,13 +409,24 @@ def _apply_run(world: World, change: RunChange) -> None:
             world.avoiding[change.actor] = change.until_t
         case ConversationProseSet():
             world.conversation_records = [
-                record.model_copy(update={"prose": change.prose})
-                if record.id == change.record_id
-                else record
+                record.model_copy(update={"prose": change.prose}) if record.id == change.record_id else record
                 for record in world.conversation_records
             ]
         case _:
             _apply_bookkeeping(world, change)
+
+
+def _apply_objective(world: World, change: ObjectiveChanged | ObjectiveAdded) -> None:
+    """Applies one objective status or addition."""
+    if isinstance(change, ObjectiveAdded):
+        world.objectives.setdefault(change.actor, []).append(change.state)
+        return
+    for objective in world.objectives.get(change.actor, []):
+        if objective.objective_id == change.objective_id:
+            objective.status, objective.resolved_by_event = (
+                change.status,
+                change.resolved_by_event,
+            )
 
 
 def _apply_bookkeeping(world: World, change: RunChange) -> None:
@@ -451,6 +449,13 @@ def _apply_bookkeeping(world: World, change: RunChange) -> None:
             world.deck = change.deck
         case DirectorChanged():
             world.director = change.director
+        case SearchMemoSet() | ChannelsSet() | ClockSet():
+            _apply_transient(world, change)
+
+
+def _apply_transient(world: World, change: SearchMemoSet | ChannelsSet | ClockSet) -> None:
+    """Applies search records, viewed channels and advancing game time."""
+    match change:
         case SearchMemoSet():
             memo = change.memo
             kept = [
@@ -463,12 +468,8 @@ def _apply_bookkeeping(world: World, change: RunChange) -> None:
             world.player_channels = change.channels
         case ClockSet():
             world.t, world.deadline_t = change.t, change.deadline_t
-            world.attack_cooldowns = [
-                cooldown for cooldown in world.attack_cooldowns if cooldown.until_t > change.t
-            ]
-            world.director.terms = [
-                term for term in world.director.terms if term.until_t > change.t
-            ]
+            world.attack_cooldowns = [cooldown for cooldown in world.attack_cooldowns if cooldown.until_t > change.t]
+            world.director.terms = [term for term in world.director.terms if term.until_t > change.t]
 
 
 def apply_mind_change(minds: Minds, change: StateChange) -> None:
@@ -491,11 +492,7 @@ def apply_mind_change(minds: Minds, change: StateChange) -> None:
             minds.assertions.append(change.assertion)
             minds.told.setdefault(change.assertion.speaker, []).extend(change.told_entries)
         case MemoryAdded():
-            kept = [
-                memory
-                for memory in minds.memories.get(change.actor, [])
-                if memory.id not in change.forget
-            ]
+            kept = [memory for memory in minds.memories.get(change.actor, []) if memory.id not in change.forget]
             minds.memories[change.actor] = [*kept, change.memory]
         case _:
             _apply_social(minds, change)
@@ -532,9 +529,7 @@ def _apply_relationship(minds: Minds, change: RelationshipDelta | RelationshipLa
     relationship = minds.relationships.setdefault(change.a, {}).setdefault(change.b, Relationship())
     if isinstance(change, RelationshipLabel):
         relationship.labels = (
-            relationship.labels | {change.label}
-            if change.present
-            else relationship.labels - {change.label}
+            relationship.labels | {change.label} if change.present else relationship.labels - {change.label}
         )
         return
     lowest = -1.0 if change.dim == "affinity" else 0.0

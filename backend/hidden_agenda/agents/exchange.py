@@ -32,17 +32,13 @@ def believed(view: KnowledgeView, ask: Proposition) -> Proposition | None:
         (
             prop
             for prop in held
-            if prop.subject == ask.subject
-            and prop.predicate == ask.predicate
-            and ask.object in {None, prop.object}
+            if prop.subject == ask.subject and prop.predicate == ask.predicate and ask.object in {None, prop.object}
         ),
         None,
     )
 
 
-def answer_ask(
-    view: KnowledgeView, ask: Proposition, asker: str, tuning: DisclosureTuning
-) -> ExchangeAnswer:
+def answer_ask(view: KnowledgeView, ask: Proposition, asker: str, tuning: DisclosureTuning) -> ExchangeAnswer:
     """Decides how an NPC answers another NPC's question, using the same disclosure rule as player talks (§6.1).
 
     A question touching one of the NPC's own secrets is answered truthfully ("reveal"), with the

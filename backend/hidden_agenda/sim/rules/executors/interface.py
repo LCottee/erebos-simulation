@@ -46,9 +46,7 @@ FOUND_IN = "is_in"
 def station_listeners(ctx: RuleContext, speaker: str) -> list[str]:
     """Returns the ids of everyone still on the station who hears the PA, except the speaker, sorted."""
     return sorted(
-        actor.id
-        for actor in ctx.world.actors.values()
-        if actor.id != speaker and actor.status not in GONE_STATUSES
+        actor.id for actor in ctx.world.actors.values() if actor.id != speaker and actor.status not in GONE_STATUSES
     )
 
 
@@ -62,6 +60,10 @@ def show_evidence(
 
     Args:
         evidence_id: An item id, log record id, fact id, or the event id of a recording entry.
+        ctx: The active run or rule context.
+        listeners: The actors receiving the information.
+        pending: The pending event accumulator.
+        presenter: The actor presenting the evidence.
     """
     world, minds = ctx.world, ctx.minds
     now = world.t
@@ -81,18 +83,14 @@ def show_evidence(
         fact_ids.append(evidence_id)
     elif any(record.id == evidence_id for record in world.logs):
         changes += [
-            RecordSeenAdded(
-                actor=listener, seen=RecordSeen(kind="log", record_id=evidence_id, t=now)
-            )
+            RecordSeenAdded(actor=listener, seen=RecordSeen(kind="log", record_id=evidence_id, t=now))
             for listener in listeners
         ]
     else:
         tape_entries = [entry for entry in world.recordings if entry.event_id == evidence_id]
         fact_ids += [fact_id for entry in tape_entries for fact_id in entry.facts]
     changes += [
-        KnowledgeAdded(
-            actor=listener, entry=KnowledgeEntry(fact_id=fact_id, channel=SHOWN_CHANNEL, t=now)
-        )
+        KnowledgeAdded(actor=listener, entry=KnowledgeEntry(fact_id=fact_id, channel=SHOWN_CHANNEL, t=now))
         for listener in listeners
         for fact_id in fact_ids
     ]
@@ -152,21 +150,11 @@ def confess(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Even
     if reveal_ability is not None and held is not None:
         changes += [
             AbilityUnlocked(actor=actor.id, ability_id=reveal_ability),
-            AbilityStateSet(
-                actor=actor.id, ability_id=reveal_ability, uses_left=None, ready_t=held.ready_t
-            ),
+            AbilityStateSet(actor=actor.id, ability_id=reveal_ability, uses_left=None, ready_t=held.ready_t),
         ]
     elif reveal_ability is not None:
-        uses = (
-            ctx.content.abilities[reveal_ability].uses
-            if reveal_ability in ctx.content.abilities
-            else None
-        )
-        changes.append(
-            AbilityGranted(
-                actor=actor.id, ability=AbilityState(ability_id=reveal_ability, uses_left=uses)
-            )
-        )
+        uses = ctx.content.abilities[reveal_ability].uses if reveal_ability in ctx.content.abilities else None
+        changes.append(AbilityGranted(actor=actor.id, ability=AbilityState(ability_id=reveal_ability, uses_left=uses)))
     return [make_event(ctx, proposal, changes, targets=[], text=proposal.params.text)]
 
 
@@ -182,9 +170,7 @@ def expose(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Event
     listeners = station_listeners(ctx, proposal.actor)
     changes: list[StateChange] = [
         SecretExposed(secret_id=leverage.secret_id),
-        fact_added(
-            current_fact(ctx, EXPOSED_PREDICATE, leverage.about, leverage.secret_id), pending
-        ),
+        fact_added(current_fact(ctx, EXPOSED_PREDICATE, leverage.about, leverage.secret_id), pending),
         LeverageChanged(leverage=leverage.model_copy(update={"spent": True})),
     ]
     for proof in leverage.proof_ids:
@@ -205,9 +191,7 @@ def flag_suspect(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list
     listeners = sorted(
         actor.id
         for actor in world.actors.values()
-        if actor.location == here
-        and actor.id != proposal.actor
-        and actor.status not in GONE_STATUSES
+        if actor.location == here and actor.id != proposal.actor and actor.status not in GONE_STATUSES
     )
     changes = show_evidence(ctx, proposal.actor, evidence, listeners, pending)
     changes.append(ActorSuspicion(actor=target, level="suspect"))
@@ -231,7 +215,5 @@ def clarify(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Even
     if not 0 <= index < len(latest_claim_ids):
         event = make_event(ctx, proposal, [], targets=[], text="nothing to clarify")
         return [event.model_copy(update={"outcome": "failure"})]
-    changes: list[StateChange] = [
-        ToldDropped(actor=proposal.actor, claim_id=latest_claim_ids[index], t=latest or 0)
-    ]
+    changes: list[StateChange] = [ToldDropped(actor=proposal.actor, claim_id=latest_claim_ids[index], t=latest or 0)]
     return [make_event(ctx, proposal, changes, targets=[])]

@@ -8,7 +8,7 @@ namespace HiddenAgenda
     )]
     public sealed class ClientConfig : ScriptableObject
     {
-        [Min(0f)] public float healthTimeoutS = 30f;
+        [Min(0f)] public float healthTimeoutS = 120f;
         [Min(0f)] public float modelLoadTimeoutS = 120f;
         [Min(0f)] public float shutdownGraceS = 5f;
         [Min(1)] public int frameCapInteractive = 60;

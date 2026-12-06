@@ -29,9 +29,9 @@ from hidden_agenda.api.dto.player import (
     Nomination,
     ObjectiveCard,
     OverheardLine,
-    PlayerMode,
     PlayerNotes,
     PlayerView,
+    PlayerViewMeta,
     Presence,
     RadioLine,
     ReactionOption,
@@ -150,25 +150,18 @@ def param_spec(ctx: RunContext, param: OpenParam) -> ParamSpec:
     match param.kind:
         case "window":
             slots_by_name = {slot.name: slot for slot in ctx.content.time_slots}
-            options = [
-                ParamOption(value=str(slots_by_name[value].t_from), label=value)
-                for value in param.values
-            ]
+            options = [ParamOption(value=str(slots_by_name[value].t_from), label=value) for value in param.values]
             return ParamSpec(name="t_from", kind="int", options=options)
         case "camera":
             options = [ParamOption(value=value, label=value) for value in param.values]
             return ParamSpec(name="cameras", kind="id_list", options=options, max_items=1)
         case "demand":
-            return ParamSpec(
-                name="demand", kind="demand", demand_kinds=demand_specs(param.values, display_names)
-            )
+            return ParamSpec(name="demand", kind="demand", demand_kinds=demand_specs(param.values, display_names))
         case "bool" | "choice" | "minutes":
             kind = OPEN_KINDS[param.kind]
             options = [ParamOption(value=value, label=value) for value in param.values]
             return ParamSpec(name=cast(ParamName, param.name), kind=kind, options=options)
-    options = [
-        ParamOption(value=value, label=display_names.get(value, value)) for value in param.values
-    ]
+    options = [ParamOption(value=value, label=display_names.get(value, value)) for value in param.values]
     return ParamSpec(name=cast(ParamName, param.name), kind="id", options=options)
 
 
@@ -186,9 +179,7 @@ def demand_specs(values: list[str], display_names: dict[str, str]) -> list[Deman
     for value in values:
         demand = Demand.model_validate_json(value)
         fields = by_kind.setdefault(demand.kind, {})
-        for field_name, field_value in demand.model_dump(
-            exclude_none=True, exclude={"kind", "by_t"}
-        ).items():
+        for field_name, field_value in demand.model_dump(exclude_none=True, exclude={"kind", "by_t"}).items():
             legal_values = fields.setdefault(field_name, [])
             if str(field_value) not in legal_values:
                 legal_values.append(str(field_value))
@@ -199,15 +190,8 @@ def demand_specs(values: list[str], display_names: dict[str, str]) -> list[Deman
             fields=[
                 ParamSpec(
                     name=cast(ParamName, name),
-                    kind="bool"
-                    if name == "vote_yes"
-                    else "choice"
-                    if name in DEMAND_CHOICES
-                    else "id",
-                    options=[
-                        ParamOption(value=value, label=display_names.get(value, value))
-                        for value in legal_values
-                    ],
+                    kind="bool" if name == "vote_yes" else "choice" if name in DEMAND_CHOICES else "id",
+                    options=[ParamOption(value=value, label=display_names.get(value, value)) for value in legal_values],
                 )
                 for name, legal_values in fields.items()
             ],
@@ -224,9 +208,7 @@ def self_slice(ctx: RunContext) -> SelfSlice:
     """
     world, content = ctx.state.world, ctx.content
     me = world.actors[ctx.player_id]
-    held = sorted(
-        item.id for item in world.items.values() if item.holder == me.id and not item.destroyed
-    )
+    held = sorted(item.id for item in world.items.values() if item.holder == me.id and not item.destroyed)
     objectives = []
     for state in world.objectives.get(me.id, []):
         definition = content.objectives[state.objective_id]
@@ -254,9 +236,7 @@ def self_slice(ctx: RunContext) -> SelfSlice:
                 name=world.items[item_id].name,
                 kind=world.items[item_id].kind,
                 description=(
-                    content.items[item_id].description
-                    if item_id in content.items
-                    else world.items[item_id].name
+                    content.items[item_id].description if item_id in content.items else world.items[item_id].name
                 ),
             )
             for item_id in held
@@ -295,11 +275,7 @@ def self_slice(ctx: RunContext) -> SelfSlice:
             if card.holder == me.id and not card.spent
         ],
         favours_owed_to_me=sorted(
-            {
-                favour.debtor
-                for favour in world.favours.values()
-                if favour.creditor == me.id and not favour.spent
-            }
+            {favour.debtor for favour in world.favours.values() if favour.creditor == me.id and not favour.spent}
         ),
         commitments=[
             CommitmentCard(
@@ -426,9 +402,7 @@ def journal(ctx: RunContext) -> list[JournalEntry]:
             continue
         actor_name = display_names.get(event.actor, event.actor)
         target_names = ", ".join(display_names.get(target, target) for target in event.targets)
-        text = f"{actor_name}: {event.type.replace('_', ' ')}" + (
-            f" {target_names}" if target_names else ""
-        )
+        text = f"{actor_name}: {event.type.replace('_', ' ')}" + (f" {target_names}" if target_names else "")
         if event.outcome == "failure":
             text += " (failed)"
         entries.append(
@@ -599,17 +573,13 @@ def reaction_slice(ctx: RunContext) -> ReactionSlice | None:
         return None
     reaction = ctx.state.world.pending_reactions[0]
     odds = reaction_odds(ctx.rules(), reaction)
-    choices = [
-        cast(ReactionChoice, option.option.params.choice) for option in reaction_options(ctx)
-    ]
+    choices = [cast(ReactionChoice, option.option.params.choice) for option in reaction_options(ctx)]
     return ReactionSlice(
         attacker_id=reaction.attacker,
         action=reaction.action,
         location=reaction.location,
         options=[
-            ReactionOption(
-                choice=choice, odds=cast(OddsWord, odds_word(odds[choice], ctx.tuning.odds))
-            )
+            ReactionOption(choice=choice, odds=cast(OddsWord, odds_word(odds[choice], ctx.tuning.odds)))
             for choice in choices
         ],
         flee_destinations=reaction.flee_destinations,
@@ -623,14 +593,11 @@ def overheard(ctx: RunContext, events: list[Event] | None = None) -> list[Overhe
 
     Args:
         events: The events to look through; None means the whole event log.
+        ctx: The active run or rule context.
     """
     heard_via: dict[str, Literal["live_audio", "bug", "recording"]] = {}
     for event, record in heard_records(ctx, ctx.events if events is None else events):
-        channel = next(
-            p.channel
-            for p in event.perceived_by
-            if p.actor == ctx.player_id and p.channel in HEARD_VIA
-        )
+        channel = next(p.channel for p in event.perceived_by if p.actor == ctx.player_id and p.channel in HEARD_VIA)
         heard_via[record.id] = HEARD_VIA[channel]
     return [
         OverheardLine(
@@ -654,9 +621,7 @@ def carried_look(ctx: RunContext, actor: str) -> str | None:
     looks = [
         definition.carried_look
         for item in sorted(ctx.state.world.items.values(), key=lambda i: i.id)
-        if item.holder == actor
-        and not item.destroyed
-        and (definition := ctx.content.items.get(item.id)) is not None
+        if item.holder == actor and not item.destroyed and (definition := ctx.content.items.get(item.id)) is not None
     ]
     return next((look for look in looks if look), None)
 
@@ -670,6 +635,8 @@ def event_cues(ctx: RunContext, event: Event, camera: str, t: int) -> list[FeedC
     Args:
         camera: Id of the camera the cues play on.
         t: Game time the cues play at, in minutes since 00:00 on day 1.
+        ctx: The active run or rule context.
+        event: The event being rendered or inspected.
     """
     world = ctx.state.world
     definition = ctx.content.actions.get(event.type.removesuffix(STARTED_SUFFIX))
@@ -679,11 +646,7 @@ def event_cues(ctx: RunContext, event: Event, camera: str, t: int) -> list[FeedC
     anim = "carry" if look and definition.anim == WALK_ANIM else definition.anim
     animated = [(event.actor, anim, look)]
     if definition.target_anim is not None:
-        animated += [
-            (target, definition.target_anim, None)
-            for target in event.targets
-            if target in world.actors
-        ]
+        animated += [(target, definition.target_anim, None) for target in event.targets if target in world.actors]
     return [
         FeedCue(
             t=t,
@@ -710,24 +673,16 @@ def feed_cues(ctx: RunContext, events: list[Event]) -> list[FeedCue]:
     cues: list[FeedCue] = []
     for event in events:
         if any(p.actor == ctx.player_id and p.channel == "feed" for p in event.perceived_by):
-            places = [
-                place for place in [event.location, *event.targets] if place in world.locations
-            ]
+            places = [place for place in [event.location, *event.targets] if place in world.locations]
             camera = next(
-                (
-                    camera_id
-                    for place in places
-                    if (camera_id := world.locations[place].camera) in watched
-                ),
+                (camera_id for place in places if (camera_id := world.locations[place].camera) in watched),
                 None,
             )
             cues += event_cues(ctx, event, camera, event.t) if camera is not None else []
         reviewed = [
             change.seen.record_id
             for change in event.changes
-            if isinstance(change, RecordSeenAdded)
-            and change.actor == ctx.player_id
-            and change.seen.kind == "recording"
+            if isinstance(change, RecordSeenAdded) and change.actor == ctx.player_id and change.seen.kind == "recording"
         ]
         for record_id in [r for r in reviewed if r in events_by_id]:
             camera = next(
@@ -735,11 +690,7 @@ def feed_cues(ctx: RunContext, events: list[Event]) -> list[FeedCue]:
                 None,
             )
             reviewed_event = events_by_id[record_id]
-            cues += (
-                event_cues(ctx, reviewed_event, camera, reviewed_event.t)
-                if camera is not None
-                else []
-            )
+            cues += event_cues(ctx, reviewed_event, camera, reviewed_event.t) if camera is not None else []
     return cues
 
 
@@ -750,11 +701,7 @@ def alert_line(ctx: RunContext, key: str, actor: str | None) -> str:
     """
     template = ctx.content.log_text.get(ALERT_PREFIX + key)
     subject = names_by_id(ctx).get(actor or "", "")
-    return (
-        template.text.format_map(defaultdict(str, subject=subject))
-        if template
-        else key.replace("_", " ")
-    )
+    return template.text.format_map(defaultdict(str, subject=subject)) if template else key.replace("_", " ")
 
 
 def warning_alert(ctx: RunContext, warning: PlayerWarning) -> Alert:
@@ -788,11 +735,7 @@ def alerts(ctx: RunContext) -> list[Alert]:
     """Returns threat alerts for warnings still inside their validity window; older warnings drop out."""
     world = ctx.state.world
     valid_min = ctx.tuning.storyteller.warning_valid_min
-    return [
-        warning_alert(ctx, warning)
-        for warning in world.warnings
-        if world.t - warning.t <= valid_min
-    ]
+    return [warning_alert(ctx, warning) for warning in world.warnings if world.t - warning.t <= valid_min]
 
 
 def new_alerts(ctx: RunContext, events: list[Event]) -> list[Alert]:
@@ -839,20 +782,15 @@ def reels(ctx: RunContext) -> list[ReelStatus]:
 
 def player_view(
     ctx: RunContext,
-    run_id: str,
-    seq: int,
+    meta: PlayerViewMeta,
     notes: PlayerNotes,
-    mode: PlayerMode | None = None,
-    pending_min: int = 0,
 ) -> PlayerView:
     """Builds the whole PlayerView for the current state.
 
     Args:
-        run_id: The run's id, such as `run:18f3a2c4e1`.
-        seq: Sequence number of the last envelope this view includes.
+        meta: Run id, sequence number and transient mode or clock state.
         notes: The player's own notes and evidence board.
-        mode: Overrides the computed player mode, for example `resolving` while an action runs.
-        pending_min: Game minutes being spent in the background, shown on the clock.
+        ctx: The active run or rule context.
     """
     world = ctx.state.world
     messages = [
@@ -868,12 +806,12 @@ def player_view(
     ]
     return PlayerView(
         protocol=PROTOCOL,
-        seq=seq,
-        run_id=run_id,
-        mode=mode or player_mode(ctx),
+        seq=meta.seq,
+        run_id=meta.run_id,
+        mode=meta.mode or player_mode(ctx),
         clock=ClockSlice(
             t=world.t,
-            pending_min=pending_min,
+            pending_min=meta.pending_min,
             deadline_t=world.deadline_t,
             deadline_label=clock_text(world.deadline_t),
         ),
@@ -889,13 +827,9 @@ def player_view(
         testimony=testimony(ctx),
         journal=journal(ctx),
         overheard=overheard(ctx),
-        radio_log=[
-            RadioLine(t=entry.t, party=entry.party, text=entry.text) for entry in world.radio_log
-        ],
+        radio_log=[RadioLine(t=entry.t, party=entry.party, text=entry.text) for entry in world.radio_log],
         signal_log=[
-            SignalFragment(
-                t=fragment.t, text=fragment.text, frequency_label=fragment.frequency_label
-            )
+            SignalFragment(t=fragment.t, text=fragment.text, frequency_label=fragment.frequency_label)
             for fragment in world.signal_log
             if ctx.player_id in fragment.heard_by
         ],

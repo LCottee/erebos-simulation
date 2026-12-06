@@ -43,9 +43,7 @@ def fire_queued(ctx: RunContext, tick_id: str) -> None:
         still_queued = [queued_id for queued_id in deck.queued if queued_id != card_id]
         binding = card_binding(ctx, card)
         if binding is None:
-            lapsed = deck.model_copy(
-                update={"queued": still_queued, "lapsed": [*deck.lapsed, card_id]}
-            )
+            lapsed = deck.model_copy(update={"queued": still_queued, "lapsed": [*deck.lapsed, card_id]})
             reason = f"{card_id}: requires failed" + (" (critical)" if card.critical else "")
             system_event(ctx, CARD_FAILED, [DeckChanged(deck=lapsed)], [tick_id], reason)
             continue
@@ -95,14 +93,8 @@ def hold_step(ctx: RunContext, proposals: list[Proposal], tick_id: str) -> list[
         build_director_inputs(ctx, pending), ctx.tuning.storyteller, ctx.rolls.streams["director"]
     )
     holding = {d.actor for d in directives if d.actor is not None}
-    held = [
-        HeldAction(proposal=p, holds_used=holds_used.get(p.actor, 0) + 1)
-        for p in candidates
-        if p.actor in holding
-    ]
-    started = [world.t] * sum(
-        1 for p in candidates if p.actor in holding and p.actor not in holds_used
-    )
+    held = [HeldAction(proposal=p, holds_used=holds_used.get(p.actor, 0) + 1) for p in candidates if p.actor in holding]
+    started = [world.t] * sum(1 for p in candidates if p.actor in holding and p.actor not in holds_used)
     starts = [start_t for start_t in state.hold_starts if world.t - start_t < HOUR_MIN] + started
     if held or state.held:
         director = state.model_copy(update={"held": held, "hold_starts": starts})
@@ -117,9 +109,7 @@ def hold_step(ctx: RunContext, proposals: list[Proposal], tick_id: str) -> list[
     return [p for p in candidates if p.actor not in holding]
 
 
-def directive_change(
-    ctx: RunContext, directive: Directive, deck: DeckState, state: DirectorState
-) -> StateChange:
+def directive_change(ctx: RunContext, directive: Directive, deck: DeckState, state: DirectorState) -> StateChange:
     """Returns the one state change a post-tick Storyteller directive writes.
 
     Card directives update the deck, `utility_terms` and `prioritise` update the director state, and
@@ -130,39 +120,28 @@ def directive_change(
     actor = directive.actor or ""
     match directive.kind:
         case "fire_card":
-            return DeckChanged(deck=deck.model_copy(update={"queued": [*deck.queued, card]}))
+            change: StateChange = DeckChanged(deck=deck.model_copy(update={"queued": [*deck.queued, card]}))
         case "lapse_card":
-            return DeckChanged(deck=deck.model_copy(update={"lapsed": [*deck.lapsed, card]}))
+            change = DeckChanged(deck=deck.model_copy(update={"lapsed": [*deck.lapsed, card]}))
         case "deal_opportunity":
-            return DeckChanged(
-                deck=deck.model_copy(
-                    update={"queued": [*deck.queued, card], "dealt": [*deck.dealt, card]}
-                )
+            change = DeckChanged(
+                deck=deck.model_copy(update={"queued": [*deck.queued, card], "dealt": [*deck.dealt, card]})
             )
         case "utility_terms":
-            added = [
-                ActiveTerm(actor=actor, term=term, until_t=directive.until_t or t)
-                for term in directive.terms
-            ]
-            return DirectorChanged(
-                director=state.model_copy(update={"terms": [*state.terms, *added]})
-            )
+            added = [ActiveTerm(actor=actor, term=term, until_t=directive.until_t or t) for term in directive.terms]
+            change = DirectorChanged(director=state.model_copy(update={"terms": [*state.terms, *added]}))
         case "prioritise":
-            return DirectorChanged(
-                director=state.model_copy(update={"priority": [*state.priority, actor]})
+            change = DirectorChanged(director=state.model_copy(update={"priority": [*state.priority, actor]}))
+        case _:
+            templates = [*ctx.content.player_templates, *ctx.content.npc_templates]
+            template = next(candidate for candidate in templates if candidate.id == directive.template_id)
+            bindings = {slot: actor if value in RESERVED else value for slot, value in template.bindings.items()}
+            priority = ctx.tuning.utility.priority["situational"]
+            change = ObjectiveAdded(
+                actor=actor,
+                state=ObjectiveState(objective_id=template.objective_id, bindings=bindings, priority=priority),
             )
-    templates = [*ctx.content.player_templates, *ctx.content.npc_templates]
-    template = next(candidate for candidate in templates if candidate.id == directive.template_id)
-    bindings = {
-        slot: actor if value in RESERVED else value for slot, value in template.bindings.items()
-    }
-    priority = ctx.tuning.utility.priority["situational"]
-    return ObjectiveAdded(
-        actor=actor,
-        state=ObjectiveState(
-            objective_id=template.objective_id, bindings=bindings, priority=priority
-        ),
-    )
+    return change
 
 
 def post_tick_step(ctx: RunContext, tick_id: str) -> None:
@@ -183,10 +162,7 @@ def post_tick_step(ctx: RunContext, tick_id: str) -> None:
     priority = [
         a
         for a in state.priority
-        if (
-            ctx.runtime.cognition.get(a) is None
-            or (ctx.runtime.cognition[a].last_strategic_t or -1) < recent
-        )
+        if (ctx.runtime.cognition.get(a) is None or (ctx.runtime.cognition[a].last_strategic_t or -1) < recent)
     ]
     if since != state.high_tension_since_t or priority != state.priority:
         update = {"high_tension_since_t": since, "priority": priority}
@@ -197,14 +173,10 @@ def post_tick_step(ctx: RunContext, tick_id: str) -> None:
             [tick_id],
         )
         inputs = inputs.model_copy(update={"state": world.director})
-    for directive in post_tick(
-        metrics, inputs, ctx.tuning, ctx.content.deck, ctx.rolls.streams["director"]
-    ):
+    for directive in post_tick(metrics, inputs, ctx.tuning, ctx.content.deck, ctx.rolls.streams["director"]):
         changes = [directive_change(ctx, directive, world.deck, world.director)]
         if directive.kind == "deal_opportunity":
-            changes.append(
-                DirectorChanged(director=world.director.model_copy(update={"last_deal_t": world.t}))
-            )
+            changes.append(DirectorChanged(director=world.director.model_copy(update={"last_deal_t": world.t})))
         text = " ".join(
             part
             for part in [

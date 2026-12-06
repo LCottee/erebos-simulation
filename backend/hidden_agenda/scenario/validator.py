@@ -24,7 +24,7 @@ from hidden_agenda.runtime.turn import minds_step
 from hidden_agenda.scenario.models import EvidenceInstance, GeneratedScenario
 from hidden_agenda.sim.derived import voting_crew
 from hidden_agenda.sim.meeting import vote_of
-from hidden_agenda.sim.models import Nomination, StateChange, World
+from hidden_agenda.sim.models import Nomination, SpokenClaimInput, StateChange, World
 from hidden_agenda.sim.rules.common import Pending, fact_added
 from hidden_agenda.sim.rules.executors.interface import show_evidence
 from hidden_agenda.sim.rules.executors.talk import spoken_claim_changes
@@ -65,11 +65,7 @@ def reachable_rooms(world: World, start: str, access: set[str]) -> set[str]:
         here = queue.popleft()
         for other in sorted(world.locations[here].adjacent):
             door = doors.get(frozenset((here, other)))
-            blocked = (
-                door is not None
-                and door.required_access is not None
-                and door.required_access not in access
-            )
+            blocked = door is not None and door.required_access is not None and door.required_access not in access
             if other not in seen and not blocked:
                 seen.add(other)
                 queue.append(other)
@@ -109,9 +105,7 @@ def find_two_evidence_paths(nodes: list[EvidenceInstance], need: float) -> list[
         if any(node.holder for node in first):
             continue
         used = {node.id for node in first}
-        second = next(
-            (subset for subset in subsets if not used & {node.id for node in subset}), None
-        )
+        second = next((subset for subset in subsets if not used & {node.id for node in subset}), None)
         if second is not None:
             return [[node.id for node in first], [node.id for node in second]]
     return []
@@ -122,6 +116,7 @@ def review_window(t: int, rules: RulesTuning) -> int:
 
     Args:
         t: The recorded game time, in minutes since 00:00 day 1.
+        rules: The configured rule tuning.
     """
     reel_end = (t // rules.reel_block_min + 1) * rules.reel_block_min
     return reel_end + rules.recording_retention_min - rules.start_t
@@ -136,15 +131,8 @@ def tape_survives(node: EvidenceInstance, world: World, content: ContentBundle) 
     entry = next((r for r in world.recordings if r.event_id == node.artifact), None)
     if entry is None:
         return False
-    erased = any(
-        window.camera == entry.camera and window.t_from <= entry.t <= window.t_to
-        for window in world.erased
-    )
-    return (
-        not erased
-        and review_window(entry.t, content.tuning.rules)
-        >= content.tuning.validator.min_review_window_min
-    )
+    erased = any(window.camera == entry.camera and window.t_from <= entry.t <= window.t_to for window in world.erased)
+    return not erased and review_window(entry.t, content.tuning.rules) >= content.tuning.validator.min_review_window_min
 
 
 def conflict_count(world: World, content: ContentBundle) -> int:
@@ -174,43 +162,36 @@ def path_can_convict(scenario: GeneratedScenario, content: ContentBundle, path: 
     """
     truth = scenario.truth
     culprit = truth.roles[CULPRIT]
-    ctx = new_run(
-        content, scenario.world.model_copy(deep=True), truth.seed, incident=scenario.incident
-    )
+    ctx = new_run(content, scenario.world.model_copy(deep=True), truth.seed, incident=scenario.incident)
     ctx.state.minds = scenario.minds.model_copy(deep=True)
     ctx.runtime.counters = dict(scenario.counters)
     world, player = ctx.state.world, ctx.player_id
-    voters = sorted(
-        a for a in voting_crew(world) if a not in {culprit, truth.roles.get(ACCOMPLICE), player}
-    )
+    voters = sorted(a for a in voting_crew(world) if a not in {culprit, truth.roles.get(ACCOMPLICE), player})
     pending = Pending()
     artifacts = [n.artifact for n in truth.evidence if n.id in path]
     found: list[StateChange] = []
     for item in (a for a in artifacts if a in world.items):
         fact = fact_added(
-            Proposition(
-                subject=item, predicate=FOUND_IN, object=world.items[item].holder, t_from=world.t
-            ),
+            Proposition(subject=item, predicate=FOUND_IN, object=world.items[item].holder, t_from=world.t),
             pending,
         )
         found += [
             fact,
-            KnowledgeAdded(
-                actor=player, entry=KnowledgeEntry(fact_id=fact.fact.id, channel="sight", t=world.t)
-            ),
+            KnowledgeAdded(actor=player, entry=KnowledgeEntry(fact_id=fact.fact.id, channel="sight", t=world.t)),
         ]
     system_event(ctx, FOUND_EVENT, found, [])
     rules = ctx.rules()
-    shown = [
-        change
-        for artifact in artifacts
-        for change in show_evidence(rules, player, artifact, voters, pending)
-    ]
+    shown = [change for artifact in artifacts for change in show_evidence(rules, player, artifact, voters, pending)]
     accusation = Proposition(subject=culprit, predicate=ACCUSATION, object=scenario.incident.id)
     case = system_event(
         ctx,
         CASE_EVENT,
-        shown + spoken_claim_changes(rules, player, [accusation], voters, None, pending),
+        shown
+        + spoken_claim_changes(
+            rules,
+            SpokenClaimInput(speaker=player, props=[accusation], listeners=voters, text=None),
+            pending,
+        ),
         [],
     )
     minds_step(ctx, [case])
@@ -226,13 +207,9 @@ def interest_problems(scenario: GeneratedScenario, content: ContentBundle) -> li
     conflicts = conflict_count(world, content)
     if conflicts < content.tuning.validator.min_conflicts:
         problems.append(f"only {conflicts} objective conflicts")
-    if len(world.manifest) >= len(
-        [a for a in world.actors.values() if a.status not in GONE_STATUSES]
-    ):
+    if len(world.manifest) >= len([a for a in world.actors.values() if a.status not in GONE_STATUSES]):
         problems.append("everyone has a seat")
-    attached = any(
-        rel.labels & ATTACHMENTS for rels in minds.relationships.values() for rel in rels.values()
-    )
+    attached = any(rel.labels & ATTACHMENTS for rels in minds.relationships.values() for rel in rels.values())
     if not attached:
         problems.append("no hidden attachment")
     return problems
@@ -256,11 +233,7 @@ def validate(scenario: GeneratedScenario, content: ContentBundle) -> ValidationR
         if n.implicates == culprit and node_reachable(n, rooms, set(player.access), world)
         and (n.kind != RECORDING or tape_survives(n, world, content))
     ]  # fmt: skip
-    problems += [
-        f"evidence {n.id} alone reaches {n.strength}"
-        for n in against
-        if n.strength >= tuning.max_single_node
-    ]
+    problems += [f"evidence {n.id} alone reaches {n.strength}" for n in against if n.strength >= tuning.max_single_node]
     paths = find_two_evidence_paths(against, tuning.path_strength)
     if not paths:
         problems.append("fewer than two disjoint evidence paths against the culprit")

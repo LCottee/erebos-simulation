@@ -1,17 +1,17 @@
 # Task cards for finishing the prototype
 
-Each file in this folder is one small, self-contained job. Work on **one card at a time**. Read the card, then only the files it lists under "Read first". You do not need the rest of the repo in your head.
+Each file in this folder describes work that remains. Work on **one card at a time**. Read its current status first, then its requirements and "Read first" files. Existing code may be a partial implementation; do not redo completed work.
 
 ## How to work a card
 
-1. Read the card fully. Check its "Depends on" line: those cards must be done first.
+1. Read the card fully. Check its "Depends on" line: outstanding prerequisites must be done first; completed prerequisites no longer have cards.
 2. Read the "Read first" files. Line ranges and section numbers are given so you can skip the rest.
-3. Make the changes listed under "Files to touch". Do not edit other files unless the card says so.
+3. Make the remaining changes, using the listed files as a starting point. Update directly related files and documentation when needed.
 4. Add the tests listed under "Tests to add".
 5. Run the "Done when" commands. All of them must pass before you stop.
 6. If the card is unclear or a doc contradicts it, do not invent a game rule. Add a row to "Open questions" in `docs/00_decisions.md`, implement the smallest placeholder, and say so in your summary.
 
-All commands run from `backend/` with the virtualenv:
+Backend commands run from `backend/` with the virtualenv:
 
 ```
 cd backend
@@ -20,6 +20,7 @@ cd backend
 ```
 
 If `.venv` is missing: `python3 -m venv .venv && .venv/bin/pip install -e . pytest mypy httpx types-PyYAML pyflakes`.
+On Windows, use `.venv\Scripts\python.exe` instead of `.venv/bin/python`.
 
 ## Rules every card must follow
 
@@ -55,32 +56,29 @@ These come from `AGENTS.md` and `docs/11_code_standards.md`. Code review rejects
 
 ## Card index
 
-Every simulation, agent, Storyteller, scenario, debrief and API card is done and its file deleted. What is left needs something the build machine did not have: a real model, Unity, the target OS, or working lint binaries.
+The Unity project and many components exist, but several remain incomplete or
+need live and visual acceptance checks. Keep a card until its requirements and
+done-when checks are met. Completed prerequisites are named in the cards but
+are not listed as outstanding dependencies below.
 
-| Card | Title | Depends on | Needs |
+| Card | Remaining work | Outstanding dependencies | Needs |
 |---|---|---|---|
-| **API and backend** | | | |
-| [B05](B05_packaging.md) | Run the packaged backend on the target OS | — | target OS, llama-server binary |
 | **Live model** | | | |
-| [L01](L01_llama_server_verify.md) | Verify llama-server with a real GGUF | — | GPU, GGUF |
-| [L02](L02_live_cassettes.md) | Record live cassettes for the agent tests | L01 | GPU, GGUF |
-| [L03](L03_prompt_cache.md) | Prompt cache and slot pinning | L01 | GPU, GGUF |
-| [L04](L04_live_evals.md) | Live eval suites and surprise metrics | L01 | GPU, GGUF |
+| [L01](L01_llama_server_verify.md) | Verify a text-client conversation | — | GPU, GGUF |
+| [L03](L03_prompt_cache.md) | Measure representative prompt caching | L01 | GPU, GGUF |
+| [L04](L04_live_evals.md) | Correct eval metrics and validate five-seed results | L01 | GPU, GGUF |
 | **Unity client** | | | |
-| [U01](U01_project_setup.md) | Project and assemblies | — | Unity 6 |
-| [U02](U02_codegen.md) | JSON Schema → C# codegen | U01 | Unity 6 |
-| [U03](U03_player_view_store.md) | `PlayerViewStore` with a fixture | U02 | Unity 6 |
-| [U04](U04_backend_client.md) | HTTP client, event stream, dispatcher | U03 | Unity 6 |
+| [U04](U04_backend_client.md) | Live HTTP and WebSocket integration | — | Unity 6, backend |
 | [U05](U05_backend_process.md) | Sidecar launcher | U04 | Unity 6 |
-| [U06](U06_crt_shader.md) | CRT/VHS material and effects slider | U01 | Unity 6 |
+| [U06](U06_crt_shader.md) | CRT timestamp, effects and GPU validation | — | Unity 6 |
 | [U07](U07_control_room.md) | Control room and look targets | U06 | Unity 6 |
-| [U08](U08_terminal_os.md) | HTAS/OS terminal and apps | U03, U07 | Unity 6 |
-| [U09](U09_feed_rig.md) | Feed rig, stand-ins, spot validator | U03, U06 | Unity 6 |
-| [U10](U10_conversation_view.md) | Conversation view | U03 | Unity 6 |
-| [U11](U11_timelapse.md) | Time-lapse | U04 | Unity 6 |
-| [U12](U12_lab_b_scene.md) | Lab B scene and hotspots | U03 | Unity 6 |
+| [U08](U08_terminal_os.md) | Finish and verify terminal apps | U07 | Unity 6 |
+| [U09](U09_feed_rig.md) | Connect and verify feed rigs | U06 | Unity 6 |
+| [U10](U10_conversation_view.md) | Wire and verify conversation view | U04 (live) | Unity 6 |
+| [U11](U11_timelapse.md) | Connect and complete time-lapse | U07 | Unity 6 |
+| [U12](U12_lab_b_scene.md) | Lab B art and live hotspots | U14 (hotspots) | Unity 6, art |
 | [U13](U13_debrief_viewer.md) | Debrief viewer and share card | U04 | Unity 6 |
-| [U14](U14_affordance_params.md) | Affordance param pickers | U03 | Unity 6 |
+| [U14](U14_affordance_params.md) | Connect affordances and parameter pickers | U04 | Unity 6 |
 | [U15](U15_dev_god_view.md) | Dev god view | U04 | Unity 6 |
 | **Quality** | | | |
 | [Q01](Q01_ruff_import_linter.md) | ruff and import-linter pass | — | ruff, import-linter |
@@ -93,6 +91,9 @@ Every simulation, agent, Storyteller, scenario, debrief and API card is done and
 - M3: executor-driven night with all six incident templates, the full validator, anomaly modules with player-visible tells, the flavour pass, the S-erased interlock; debrief with thread prose (P3 pass), the You section and the dev trace page.
 - M5 backend side: live sessions with conversation holdback and server-driven time, provider settings (key file, probe, apply), run list and resume after restart, protocol header and 503 while starting, feed cues, alerts, reels, radio and overheard slices; PyInstaller build scripts in `tools/packaging/`.
 - M6: `tools/evals.py` with prompt and view leak checks.
-- Decisions made while building are in `docs/00_decisions.md` (I-23 onward), with open questions Q-15 to Q-31 and a "Known gaps" list.
-- M4 prep: client fixtures in `fixtures/client/` from `tools/export_fixture.py` (MockProvider, seed 3), so Unity work can start without Python.
+- Windows packaged-backend build and smoke checks (B05); repeat for other target operating systems.
+- Real-model cassette recording and offline replay (L02).
+- Unity project and assemblies (U01), schema-to-C# codegen (U02), and the fixture-backed `PlayerViewStore` (U03).
+- Decisions and open questions, including the live-eval gap, are in `docs/00_decisions.md`; see also its "Known gaps" list.
+- Client fixtures in `fixtures/client/` come from `tools/export_fixture.py` (MockProvider, seed 3).
 

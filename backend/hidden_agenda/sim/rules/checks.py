@@ -64,14 +64,15 @@ def register_check(name: str, hidden: bool = False) -> Callable[[CheckFnType], C
     return register
 
 
-def run_check(
-    ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None
-) -> bool:
+def run_check(ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None) -> bool:
     """Runs the check a check spec names and returns whether it passes.
 
     Args:
         known: The actor's beliefs about the world, or None to answer from the true world.
             Only hidden checks receive it.
+        ctx: The active run or rule context.
+        proposal: The proposal being resolved.
+        spec: The check specification.
     """
     entry = CHECKS[spec.check]
     if entry.hidden:
@@ -133,11 +134,7 @@ def same_room(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
     """Checks that the target is in the same room as the actor."""
     target = resolve_token(spec.target, proposal)
     actors = ctx.world.actors
-    return (
-        target is not None
-        and target in actors
-        and actors[target].location == actors[proposal.actor].location
-    )
+    return target is not None and target in actors and actors[target].location == actors[proposal.actor].location
 
 
 @register_check("target_status")
@@ -160,16 +157,12 @@ def in_conversation(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bo
     """Checks that the actor is part of the player's open conversation, as the player or the partner."""
     del spec
     conversation = ctx.world.conversation
-    player = next(
-        (actor.id for actor in ctx.world.actors.values() if actor.controller == "human"), None
-    )
+    player = next((actor.id for actor in ctx.world.actors.values() if actor.controller == "human"), None)
     return conversation is not None and proposal.actor in {conversation.partner, player}
 
 
 @register_check("door_state", hidden=True)
-def door_state(
-    ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None
-) -> bool:
+def door_state(ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None) -> bool:
     """Checks a door: with `location`, that the actor can get there; with `door`, that its locked state is `value`.
 
     From a KnownWorld, a door the actor has no reading for passes, and otherwise its last seen state is used.
@@ -186,9 +179,7 @@ def door_state(
     return reading is None or reading == spec.value
 
 
-def way_passable(
-    ctx: RuleContext, actor_id: str, destination: str, known: KnownWorld | None
-) -> bool:
+def way_passable(ctx: RuleContext, actor_id: str, destination: str, known: KnownWorld | None) -> bool:
     """Returns whether the actor can move from its current room into an adjacent `destination` room.
 
     From a KnownWorld, a door counts as passable unless the actor last saw it locked and lacks its tag.
@@ -225,16 +216,14 @@ def evidence_names_target(ctx: RuleContext, evidence: str, target: str | None) -
             a recording's event id, or a fact id; for the last three the target must be the subject
             or object of the recorded proposition.
         target: An actor id such as `char:okafor`.
+        ctx: The active run or rule context.
     """
     world, minds = ctx.world, ctx.minds
     if evidence in world.items:
         return any(prop.value == target for prop in world.items[evidence].properties)
     props = [line.prop for line in world.logs if line.id == evidence]
     fact_ids = [
-        fact_id
-        for recording in world.recordings
-        if recording.event_id == evidence
-        for fact_id in recording.facts
+        fact_id for recording in world.recordings if recording.event_id == evidence for fact_id in recording.facts
     ]
     if evidence in minds.facts:
         fact_ids.append(evidence)
@@ -289,15 +278,11 @@ def skill_at_least(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> boo
 def has_tag_item(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
     """Checks that the actor carries an intact item with the tag."""
     world = ctx.world
-    return any(
-        spec.tag in world.items[item_id].tags for item_id in inventory(world, proposal.actor)
-    )
+    return any(spec.tag in world.items[item_id].tags for item_id in inventory(world, proposal.actor))
 
 
 @register_check("target_holds", hidden=True)
-def target_holds(
-    ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None
-) -> bool:
+def target_holds(ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None) -> bool:
     """Checks that the target holds the item; from a KnownWorld, where the actor last saw it."""
     target = resolve_token(spec.target, proposal)
     item_id = resolve_token(spec.item, proposal)
@@ -409,9 +394,7 @@ def is_security(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
 
 
 @register_check("commander_unable", hidden=True)
-def commander_unable(
-    ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None
-) -> bool:
+def commander_unable(ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None) -> bool:
     """Checks that there is no commander or the commander cannot act (dead, restrained, etc.).
 
     From a KnownWorld, uses the commander's status as the actor last saw it.
@@ -420,11 +403,7 @@ def commander_unable(
     commander = ctx.world.command.commander
     if commander is None:
         return True
-    status = (
-        known.actor_statuses.get(commander)
-        if known is not None
-        else ctx.world.actors[commander].status
-    )
+    status = known.actor_statuses.get(commander) if known is not None else ctx.world.actors[commander].status
     return status in CANNOT_ACT_STATUSES
 
 
@@ -501,14 +480,15 @@ def nomination_valid(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> b
     nominee = ctx.world.actors[target]
     match params.charge:
         case "clear":
-            return nominee.suspicion != "clear" or nominee.status == "detained"
+            valid = nominee.suspicion != "clear" or nominee.status == "detained"
         case "no_confidence":
             successor = params.successor
-            return target == ctx.world.command.commander and successor not in {None, target}
+            valid = target == ctx.world.command.commander and successor not in {None, target}
         case "suspect" | "guilty":
-            return target != proposal.actor and nominee.suspicion != "guilty"
+            valid = target != proposal.actor and nominee.suspicion != "guilty"
         case _:
-            return target != proposal.actor
+            valid = target != proposal.actor
+    return valid
 
 
 @register_check("not_voted")
@@ -525,9 +505,7 @@ def meeting_adjournable(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -
     """Checks that the meeting has been open for at least `meeting.min_adjourn_min` minutes."""
     del proposal, spec
     meeting = ctx.world.meeting
-    return (
-        meeting is not None and ctx.world.t - meeting.opens_t >= ctx.tuning.meeting.min_adjourn_min
-    )
+    return meeting is not None and ctx.world.t - meeting.opens_t >= ctx.tuning.meeting.min_adjourn_min
 
 
 @register_check("veto_target")
@@ -548,9 +526,7 @@ def meeting_cooldown_clear(ctx: RuleContext, proposal: Proposal, spec: CheckSpec
 
 
 @register_check("not_guarded", hidden=True)
-def not_guarded(
-    ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None
-) -> bool:
+def not_guarded(ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None) -> bool:
     """Checks that no one but the actor is guarding the target (or the actor itself if there is no target).
 
     From a KnownWorld, a guard only counts if the actor can see them in the room.
@@ -567,9 +543,7 @@ def no_cooldown(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
     """Checks that the actor is not on cooldown after a failed attack on the target (docs/04 §16)."""
     target = resolve_token(spec.target, proposal)
     return not any(
-        cooldown.attacker == proposal.actor
-        and cooldown.target == target
-        and cooldown.until_t > ctx.world.t
+        cooldown.attacker == proposal.actor and cooldown.target == target and cooldown.until_t > ctx.world.t
         for cooldown in ctx.world.attack_cooldowns
     )
 
@@ -612,9 +586,7 @@ def lethal_gate_failures(ctx: RuleContext, actor_id: str, target_id: str) -> lis
     witnesses = [
         other.id
         for other in world.actors.values()
-        if other.id not in {actor_id, target_id}
-        and other.status == "free"
-        and other.location == actor.location
+        if other.id not in {actor_id, target_id} and other.status == "free" and other.location == actor.location
     ]
     if witnesses and target.status not in {"restrained", "incapacitated"}:
         failed.append("opportunity")
@@ -635,10 +607,7 @@ def lethal_gate_failures(ctx: RuleContext, actor_id: str, target_id: str) -> lis
     if not (named_in_objective or hostile):
         failed.append("motive")
     traits = actor.traits
-    ruthless = (
-        traits.ambition >= lethal.ruthless_min_ambition
-        and traits.empathy <= lethal.ruthless_max_empathy
-    )
+    ruthless = traits.ambition >= lethal.ruthless_min_ambition and traits.empathy <= lethal.ruthless_max_empathy
     volatile = traits.volatility >= lethal.min_volatility or actor.stress >= lethal.min_stress
     if not (volatile or ruthless):
         failed.append("trait")
@@ -666,13 +635,10 @@ def player_warned(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool
         return True
     if world.t < ctx.tuning.storyteller.no_attack_before_t:
         return False
-    enforcing_verdict = (
-        proposal.def_id in MEETING_VERDICT_ACTIONS and world.actors[target].suspicion == "guilty"
-    )
+    enforcing_verdict = proposal.def_id in MEETING_VERDICT_ACTIONS and world.actors[target].suspicion == "guilty"
     warning_valid_min = ctx.tuning.storyteller.warning_valid_min
     return enforcing_verdict or any(
-        warning.attacker == proposal.actor and world.t - warning.t <= warning_valid_min
-        for warning in world.warnings
+        warning.attacker == proposal.actor and world.t - warning.t <= warning_valid_min for warning in world.warnings
     )
 
 
@@ -710,9 +676,7 @@ def restrain_allowed(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> b
     if SECURITY_TAG in actor.access or world.actors[target].status == "incapacitated":
         return True
     return any(
-        other.status == "free"
-        and other.location == actor.location
-        and other.id not in {actor.id, target}
+        other.status == "free" and other.location == actor.location and other.id not in {actor.id, target}
         for other in world.actors.values()
     )
 
@@ -750,12 +714,7 @@ def leverage_on(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
     """Checks that the leverage card in the `leverage` parameter is the actor's, unspent, and about the target."""
     card = ctx.world.leverage.get(proposal.params.leverage or "")
     target = resolve_token(spec.target, proposal)
-    return (
-        card is not None
-        and card.holder == proposal.actor
-        and not card.spent
-        and card.about == target
-    )
+    return card is not None and card.holder == proposal.actor and not card.spent and card.about == target
 
 
 @register_check("owes_favour")
@@ -776,9 +735,7 @@ def item_tagged(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
 def item_held_by(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
     """Checks that the optional `item` parameter, if set, is held by the target."""
     item_id = proposal.params.item
-    return item_id is None or ctx.world.items[item_id].holder == resolve_token(
-        spec.target, proposal
-    )
+    return item_id is None or ctx.world.items[item_id].holder == resolve_token(spec.target, proposal)
 
 
 @register_check("camera_broken_here")
@@ -845,9 +802,7 @@ def target_not_helpless_player(ctx: RuleContext, proposal: Proposal, spec: Check
 
 
 @register_check("container_access", hidden=True)
-def container_access(
-    ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None
-) -> bool:
+def container_access(ctx: RuleContext, proposal: Proposal, spec: CheckSpec, known: KnownWorld | None) -> bool:
     """Checks that the actor has the access tag for the container, or for the container holding the item.
 
     Containers without a required tag pass. The required tag is visible on the container, so this reads

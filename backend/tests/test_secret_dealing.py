@@ -1,6 +1,6 @@
 """Tests how the scenario generator deals secrets to characters and seeds their starting relationships.
 
-See docs/05 §3 steps 4–5, §4.2 and §6. Some secrets belong to one anomaly module (the uncanny element
+See docs/05 §3 steps 4\u20135, §4.2 and §6. Some secrets belong to one anomaly module (the uncanny element
 picked for the run, such as a synthetic crew member) and must only appear in runs that use that module.
 """
 
@@ -22,9 +22,7 @@ def test_module_secrets_only_appear_in_their_module() -> None:
             assert bundle.secrets[secret.id].module in (None, module), (seed, secret.id)
 
 
-def test_the_anomaly_deals_its_secret_to_the_drawn_actor_and_an_unaware_synthetic_does_not_know() -> (
-    None
-):
+def test_the_anomaly_deals_its_secret_to_the_drawn_actor_and_an_unaware_synthetic_does_not_know() -> None:
     """When a synthetic crew member exists, its secret goes to the chosen actor, who knows it only if self-aware."""
     bundle = content()
     checked = 0
@@ -68,9 +66,7 @@ def test_a_partner_secret_labels_the_pair_and_lifts_affinity() -> None:
 
     for seed in SEEDS:
         scenario = generate(bundle, seed)
-        partner_secrets = [
-            s for s in scenario.world.secrets.values() if s.id in ("secret:affair", "secret:crush")
-        ]
+        partner_secrets = [s for s in scenario.world.secrets.values() if s.id in ("secret:affair", "secret:crush")]
         for secret in partner_secrets:
             assert secret.about is not None and secret.about != secret.holder
             relationship = scenario.minds.relationships[secret.holder][secret.about]

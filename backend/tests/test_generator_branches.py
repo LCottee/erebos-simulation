@@ -45,9 +45,7 @@ def test_the_witness_knows_what_it_saw_from_perception() -> None:
     culprit, witness = scenario.truth.roles["culprit"], scenario.truth.roles["witness_partial"]
     facts = [scenario.minds.facts[entry.fact_id] for entry in scenario.minds.knowledge[witness]]
 
-    seen = [
-        fact for fact in facts if fact.prop.subject == culprit and fact.prop.predicate == "was_at"
-    ]
+    seen = [fact for fact in facts if fact.prop.subject == culprit and fact.prop.predicate == "was_at"]
     assert seen and all(fact.created_by != "scenario" for fact in seen)
     assert evidence_artifact(scenario, "e4") == witness
 
@@ -57,9 +55,7 @@ def test_the_corridor_recording_is_a_real_tape_entry() -> None:
     scenario = generate(content(), 3)
 
     entry = next(
-        recording
-        for recording in scenario.world.recordings
-        if recording.event_id == evidence_artifact(scenario, "e5")
+        recording for recording in scenario.world.recordings if recording.event_id == evidence_artifact(scenario, "e5")
     )
     assert entry.camera == "cam:03"
 
@@ -77,10 +73,7 @@ def test_sleepers_outside_the_script_perceive_nothing() -> None:
         if scenario.minds.facts[entry.fact_id].prop.predicate != "has_property"
     ]
     assert idle and not night
-    assert all(
-        actor.location == "loc:mess" and actor.status == "free"
-        for actor in scenario.world.actors.values()
-    )
+    assert all(actor.location == "loc:mess" and actor.status == "free" for actor in scenario.world.actors.values())
 
 
 def test_a_slot_requirement_is_met_by_every_assigned_accomplice() -> None:
@@ -139,11 +132,7 @@ def test_a_move_to_a_far_room_walks_hop_by_hop() -> None:
 def test_the_run_continues_the_nights_id_counters() -> None:
     """The run's fact id counter starts at or after the highest fact number the night used."""
     ctx = start_run(content(), 3, "Ash")
-    night_facts = {
-        int(fact_id.split(":")[1])
-        for fact_id in ctx.state.minds.facts
-        if fact_id.split(":")[1].isdigit()
-    }
+    night_facts = {int(fact_id.split(":")[1]) for fact_id in ctx.state.minds.facts if fact_id.split(":")[1].isdigit()}
 
     assert night_facts and ctx.runtime.counters["fact"] >= max(night_facts)
 
@@ -159,16 +148,9 @@ def test_the_players_erased_tape_overlaps_the_incident_but_spares_evidence() -> 
             continue
         [window] = scenario.world.erased
         tapes = {recording.event_id: recording.camera for recording in scenario.world.recordings}
-        used = {
-            tapes[node.artifact] for node in scenario.truth.evidence if node.kind == "recording"
-        }
-        overlap = min(window.t_to, scenario.incident.window_to) - max(
-            window.t_from, scenario.incident.window_from
-        )
-        known = [
-            scenario.minds.facts[entry.fact_id].prop
-            for entry in scenario.minds.knowledge[window.by]
-        ]
+        used = {tapes[node.artifact] for node in scenario.truth.evidence if node.kind == "recording"}
+        overlap = min(window.t_to, scenario.incident.window_to) - max(window.t_from, scenario.incident.window_from)
+        known = [scenario.minds.facts[entry.fact_id].prop for entry in scenario.minds.knowledge[window.by]]
         checked += 1
 
         assert low <= overlap <= high

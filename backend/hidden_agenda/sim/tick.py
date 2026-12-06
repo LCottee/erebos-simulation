@@ -98,9 +98,7 @@ def frostbite_changes(world: World, now: int, rules: RulesTuning) -> list[StateC
             continue
         changes.append(ActorImpaired(actor=actor.id, until_t=now + rules.frostbite_impaired_min))
         if now - rules.tick_min - (outside_since_t or 0) <= rules.outdoor_safe_min:
-            proposition = Proposition(
-                subject=actor.id, predicate=FROSTBITE, t_from=now, t_to=now + rules.tick_min
-            )
+            proposition = Proposition(subject=actor.id, predicate=FROSTBITE, t_from=now, t_to=now + rules.tick_min)
             record = LogRecord(
                 id=pending.next("log"),
                 t=now,
@@ -128,11 +126,7 @@ def station_expiry(world: World, now: int) -> list[StateChange]:
             FlagSet(flag="lockdown", value=False),
             FlagSet(flag="lockdown_until_t", value=None),
         ]
-    if (
-        flags.power == "brownout"
-        and flags.power_restore_t is not None
-        and flags.power_restore_t <= now
-    ):
+    if flags.power == "brownout" and flags.power_restore_t is not None and flags.power_restore_t <= now:
         changes += [
             FlagSet(flag="power", value="normal"),
             FlagSet(flag="power_restore_t", value=None),

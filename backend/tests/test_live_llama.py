@@ -11,7 +11,7 @@ from hidden_agenda.agents.models import ConversationTurn
 from hidden_agenda.content_schemas.models import HardwareTier, SamplingProfile
 from hidden_agenda.llm.cassette import Cassette
 from hidden_agenda.llm.gateway import Gateway, build_request
-from hidden_agenda.llm.models import P0_CONVERSATION, ChatMessage
+from hidden_agenda.llm.models import P0_CONVERSATION, ChatMessage, LlamaServerConfig, RequestSpec
 from hidden_agenda.llm.providers.llama_cpp import LlamaCppProvider, LlamaServer
 
 pytestmark = pytest.mark.skipif(
@@ -41,12 +41,14 @@ def test_real_llama_conversation_and_restart() -> None:
     async def scenario() -> None:
         statuses: list[str] = []
         server = LlamaServer(
-            binary,
-            model,
-            tier,
-            Path("live-llama.log"),
-            [0, 1],
-            lambda status, _: statuses.append(status),
+            LlamaServerConfig(
+                binary=binary,
+                model=model,
+                tier=tier,
+                log_path=Path("live-llama.log"),
+                backoff_s=[0, 1],
+                on_status=lambda status, _: statuses.append(status),
+            )
         )
         async with httpx.AsyncClient(timeout=60) as client:
             try:
@@ -60,16 +62,18 @@ def test_real_llama_conversation_and_restart() -> None:
                     tier.parallel,
                 )
                 request = build_request(
-                    "talker",
-                    SamplingProfile(
-                        temperature=0.7,
-                        top_p=0.95,
-                        repeat_penalty=1.1,
-                        max_tokens=600,
+                    RequestSpec(
+                        profile="talker",
+                        sampling=SamplingProfile(
+                            temperature=0.7,
+                            top_p=0.95,
+                            repeat_penalty=1.1,
+                            max_tokens=600,
+                        ),
+                        priority=P0_CONVERSATION,
+                        actor=None,
+                        t=360,
                     ),
-                    P0_CONVERSATION,
-                    None,
-                    360,
                     [
                         ChatMessage(
                             role="system",

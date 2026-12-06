@@ -63,6 +63,7 @@ namespace HiddenAgenda.Net
                         cancellationToken
                     );
                     attempt = 0;
+                    await Resync(runId, cancellationToken);
                     await ReceiveLoop(socket, cancellationToken);
                 }
                 catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
@@ -154,7 +155,7 @@ namespace HiddenAgenda.Net
             }
         }
 
-        internal void Dispatch(string json)
+        public void Dispatch(string json)
         {
             var (header, payload) = EnvelopeReader.Read(json);
             dispatcher.Enqueue(() =>
@@ -164,7 +165,12 @@ namespace HiddenAgenda.Net
                     return;
                 }
 
-                if (payload is ViewDelta delta)
+                if (payload is RunReadyPayload ready)
+                {
+                    store.Reset(ready.View, header.Seq);
+                    EnvelopeReceived?.Invoke(payload);
+                }
+                else if (payload is ViewDelta delta)
                 {
                     store.Apply(delta);
                 }

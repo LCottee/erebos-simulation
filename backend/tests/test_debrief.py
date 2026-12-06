@@ -23,9 +23,7 @@ def started_run() -> RunContext:
     return start_run(content(), 3, "Ash")
 
 
-def tell(
-    ctx: RunContext, speaker: str, listener: str, prop: Proposition, sincere: bool, t: int = 400
-) -> str:
+def tell(ctx: RunContext, speaker: str, listener: str, prop: Proposition, sincere: bool) -> str:
     """Records that the speaker told the listener a claim at game time `t`, sincerely or not; returns the claim id."""
     minds = ctx.state.minds
     claim_id = f"claim:t{len(minds.claims)}"
@@ -36,7 +34,7 @@ def tell(
             speaker=speaker,
             listeners=[listener],
             claim_id=claim_id,
-            t=t,
+            t=400,
             sincere=sincere,
         )
     )
@@ -99,7 +97,6 @@ def test_an_npc_lie_the_player_acted_on_is_manipulation() -> None:
         PLAYER,
         Proposition(subject="char:reyes", predicate="was_at", object="loc:plant"),
         sincere=False,
-        t=400,
     )
     tell(
         ctx,
@@ -107,7 +104,6 @@ def test_an_npc_lie_the_player_acted_on_is_manipulation() -> None:
         PLAYER,
         Proposition(subject="char:okafor", predicate="was_at", object="loc:garage"),
         sincere=False,
-        t=400,
     )
     ctx.events.append(
         Event(
@@ -147,13 +143,9 @@ def test_board_strings_are_checked_against_the_truth() -> None:
     for secret in world.secrets.values():
         secret.about = None
     culprit = roles["culprit"]
-    stranger = next(
-        actor for actor in sorted(world.actors) if actor not in {culprit, roles.get("accomplice")}
-    )
+    stranger = next(actor for actor in sorted(world.actors) if actor not in {culprit, roles.get("accomplice")})
     secret = next(
-        candidate
-        for _, candidate in sorted(world.secrets.items())
-        if candidate.holder not in {culprit, stranger}
+        candidate for _, candidate in sorted(world.secrets.items()) if candidate.holder not in {culprit, stranger}
     )
     secret.about = stranger
 
@@ -188,29 +180,24 @@ def vote_events(nominee: str, charge: Charge, belief: float, yes: bool) -> list[
         changes=[MeetingChanged(meeting=meeting)],
     )
     vote = Event(
-        id="evt:800002", t=505, type="vote", actor="char:brandt", targets=[nominee], outcome="success" if yes else "failure",
+        id="evt:800002",
+        t=505,
+        type="vote",
+        actor="char:brandt",
+        targets=[nominee],
+        outcome="success" if yes else "failure",
         utility_breakdown={"belief": belief, "dislike": 0.1, "debt": 0.0, "objective": 0.0},
-    )  # fmt: skip
+    )
     return [nominate, vote]
 
 
 def test_a_yes_vote_driven_by_a_false_culprit_belief_counts() -> None:
     """With Vahl the real culprit, only a yes vote resting mainly on a false belief (Hale guilty, Vahl clear) counts."""
-    assert false_belief_votes(vote_events("char:hale", "guilty", 0.6, yes=True), "char:vahl") == {
-        "evt:800002"
-    }
-    assert (
-        false_belief_votes(vote_events("char:vahl", "guilty", 0.6, yes=True), "char:vahl") == set()
-    )
-    assert false_belief_votes(vote_events("char:vahl", "clear", 0.6, yes=True), "char:vahl") == {
-        "evt:800002"
-    }
-    assert (
-        false_belief_votes(vote_events("char:hale", "guilty", 0.05, yes=True), "char:vahl") == set()
-    )
-    assert (
-        false_belief_votes(vote_events("char:hale", "guilty", 0.6, yes=False), "char:vahl") == set()
-    )
+    assert false_belief_votes(vote_events("char:hale", "guilty", 0.6, yes=True), "char:vahl") == {"evt:800002"}
+    assert false_belief_votes(vote_events("char:vahl", "guilty", 0.6, yes=True), "char:vahl") == set()
+    assert false_belief_votes(vote_events("char:vahl", "clear", 0.6, yes=True), "char:vahl") == {"evt:800002"}
+    assert false_belief_votes(vote_events("char:hale", "guilty", 0.05, yes=True), "char:vahl") == set()
+    assert false_belief_votes(vote_events("char:hale", "guilty", 0.6, yes=False), "char:vahl") == set()
 
 
 def test_the_you_section_ends_with_the_theory_block() -> None:

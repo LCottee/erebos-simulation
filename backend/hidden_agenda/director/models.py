@@ -96,6 +96,17 @@ class StoryMetrics(BaseModel):
     act: Literal[1, 2, 3]
 
 
+class StrategicJobPriority(BaseModel):
+    """Inputs that rank one queued strategic cognition job."""
+
+    urgent: bool
+    followup: bool
+    debt: int
+    salience: float
+    targets_player: bool
+    watched: bool
+
+
 DirectiveKind = Literal[
     "fire_card",
     "lapse_card",

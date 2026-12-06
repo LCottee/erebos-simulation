@@ -10,7 +10,7 @@ after which the prompt file's template text is used. These calls are recorded li
 import re
 
 from hidden_agenda.llm.gateway import Gateway, build_request
-from hidden_agenda.llm.models import P1_BLOCKING, ChatMessage
+from hidden_agenda.llm.models import P1_BLOCKING, ChatMessage, RequestSpec
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.scenario.models import BioLine, Flavour
 
@@ -23,9 +23,7 @@ SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 
 def crew_ids(ctx: RunContext) -> list[str]:
     """Returns the ids of the NPCs that get a dossier bio (everyone but the player), sorted."""
-    return sorted(
-        actor.id for actor in ctx.state.world.actors.values() if actor.id != ctx.player_id
-    )
+    return sorted(actor.id for actor in ctx.state.world.actors.values() if actor.id != ctx.player_id)
 
 
 def flavour_messages(ctx: RunContext) -> list[ChatMessage]:
@@ -35,21 +33,15 @@ def flavour_messages(ctx: RunContext) -> list[ChatMessage]:
     """
     template = ctx.content.prompts[PROFILE]
     world, characters = ctx.state.world, ctx.content.characters
-    crew = [
-        f"{a}: {world.actors[a].name}, {characters[a].public_role}, {characters[a].age_band}, {', '.join(characters[a].voice_tags)}"
-        for a in crew_ids(ctx)
-    ]
+    crew = []
+    for actor_id in crew_ids(ctx):
+        actor = world.actors[actor_id]
+        character = characters[actor_id]
+        tags = ", ".join(character.voice_tags)
+        crew.append(f"{actor_id}: {actor.name}, {character.public_role}, {character.age_band}, {tags}")
     incident = ctx.incident
-    scene = (
-        world.locations[incident.scene].name
-        if incident is not None and incident.scene in world.locations
-        else ""
-    )
-    item = (
-        world.items[incident.item].name
-        if incident is not None and incident.item in world.items
-        else ""
-    )
+    scene = world.locations[incident.scene].name if incident is not None and incident.scene in world.locations else ""
+    item = world.items[incident.item].name if incident is not None and incident.item in world.items else ""
     bodies = {
         "crew": "\n".join(crew),
         "places": "\n".join(sorted(loc.name for loc in world.locations.values())),
@@ -93,9 +85,7 @@ def flavour_problem(ctx: RunContext, flavour: Flavour, prompt: str) -> str | Non
     if invented:
         return f"use only names listed in the input; not: {', '.join(invented)}"
     keywords = [
-        keyword
-        for secret_id in sorted(ctx.state.world.secrets)
-        for keyword in ctx.content.secrets[secret_id].keywords
+        keyword for secret_id in sorted(ctx.state.world.secrets) for keyword in ctx.content.secrets[secret_id].keywords
     ]
     if any(re.search(keyword, text) for keyword in keywords):
         return "keep to public roles and manner; leave out anything private"
@@ -131,11 +121,13 @@ async def write_flavour(ctx: RunContext, gateway: Gateway) -> Flavour:
     messages = flavour_messages(ctx)
     prompt = messages[-1].content
     request = build_request(
-        PROFILE,
-        ctx.content.llm.profiles[PROFILE],
-        P1_BLOCKING,
-        None,
-        ctx.state.world.t,
+        RequestSpec(
+            profile=PROFILE,
+            sampling=ctx.content.llm.profiles[PROFILE],
+            priority=P1_BLOCKING,
+            actor=None,
+            t=ctx.state.world.t,
+        ),
         messages,
         Flavour,
     )

@@ -31,9 +31,7 @@ def read_logs(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Ev
             if actor_id != misread.prop.subject and world.actors[actor_id].status != "departed"
         )
         swapped_actor_by_line = (
-            {misread.id: others[int(ctx.rolls.streams["director"].integers(len(others)))]}
-            if others
-            else {}
+            {misread.id: others[int(ctx.rolls.streams["director"].integers(len(others)))]} if others else {}
         )
     unreliable = is_impaired(world, proposal.actor)
     changes: list[StateChange] = [

@@ -14,6 +14,7 @@ from hidden_agenda.llm.models import LlmRequest
 from hidden_agenda.llm.providers.mock import MockProvider
 from hidden_agenda.runtime.cognition import speculate
 from hidden_agenda.runtime.context import RunContext
+from hidden_agenda.runtime.models import AdvanceOptions
 from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.runtime.turn import advance
 from tests.builders import WorldBuilder, content
@@ -23,7 +24,7 @@ VAHL = "char:vahl"
 TICKS = 8
 
 
-def hold(request: LlmRequest) -> str:
+def hold(_request: LlmRequest) -> str:
     """Answers every mock strategic decision by holding with option A."""
     return json.dumps({"thought": "Hold.", "choice": "A"})
 
@@ -41,9 +42,7 @@ def station(cassette: Cassette | None = None) -> tuple[RunContext, MockProvider,
     return (
         ctx,
         mock,
-        Gateway(
-            provider, cassette or Cassette(), "mock", ctx.content.llm.repair_message, parallel=2
-        ),
+        Gateway(provider, cassette or Cassette(), "mock", ctx.content.llm.repair_message, parallel=2),
     )
 
 
@@ -58,11 +57,7 @@ def strategist_records(gateway: Gateway, actor: str) -> list[tuple[bool, int]]:
 
 def strategist_calls(mock: MockProvider, actor: str) -> int:
     """Counts the strategist requests the mock provider received for the actor."""
-    return sum(
-        1
-        for request in mock.calls
-        if request.actor == actor and request.schema_name == "StrategicDecision"
-    )
+    return sum(1 for request in mock.calls if request.actor == actor and request.schema_name == "StrategicDecision")
 
 
 def test_an_unchanged_view_uses_the_speculation_without_a_second_call() -> None:
@@ -70,7 +65,7 @@ def test_an_unchanged_view_uses_the_speculation_without_a_second_call() -> None:
     ctx, mock, gateway = station()
 
     speculated = asyncio.run(speculate(ctx, gateway))
-    asyncio.run(advance(ctx, 5, gateway=gateway, speculated=speculated))
+    asyncio.run(advance(ctx, 5, gateway=gateway, options=AdvanceOptions(speculated=speculated)))
 
     assert strategist_calls(mock, OKAFOR) == 1
     assert strategist_records(gateway, OKAFOR) == [(True, 2)]
@@ -83,7 +78,7 @@ def test_a_changed_view_discards_the_speculation_and_calls_again() -> None:
 
     speculated = asyncio.run(speculate(ctx, gateway))
     ctx.state.world.actors[VAHL].location = "loc:quarters"
-    asyncio.run(advance(ctx, 5, gateway=gateway, speculated=speculated))
+    asyncio.run(advance(ctx, 5, gateway=gateway, options=AdvanceOptions(speculated=speculated)))
 
     assert strategist_calls(mock, OKAFOR) == 2
     assert strategist_records(gateway, OKAFOR) == [(True, 1), (False, 2)]
@@ -94,7 +89,7 @@ def test_replay_reproduces_a_speculating_run_without_speculating() -> None:
     live, _, gateway = station()
     for _ in range(TICKS):
         speculated = asyncio.run(speculate(live, gateway))
-        asyncio.run(advance(live, 5, gateway=gateway, speculated=speculated))
+        asyncio.run(advance(live, 5, gateway=gateway, options=AdvanceOptions(speculated=speculated)))
 
     replay, _, replayer = station(Cassette(gateway.cassette.records, replay=True))
     for _ in range(TICKS):

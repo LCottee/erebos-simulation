@@ -38,9 +38,7 @@ def quinlan_with_glove() -> RunContext:
 def uses_left(ctx: RunContext) -> int | None:
     """Returns how many `flag_suspect` uses Quinlan has left (None means unlimited)."""
     actor = ctx.state.world.actors[QUINLAN]
-    return next(
-        ability.uses_left for ability in actor.abilities if ability.ability_id == "flag_suspect"
-    )
+    return next(ability.uses_left for ability in actor.abilities if ability.ability_id == "flag_suspect")
 
 
 def test_flag_suspect_with_evidence_sets_the_target_to_suspect_and_spends_a_use() -> None:

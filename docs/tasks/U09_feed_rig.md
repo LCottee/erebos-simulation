@@ -1,10 +1,23 @@
 # U09 — Feed stages, stand-ins and the spot validator
 
-**Area:** client/Presentation + Editor · **Depends on:** U03, U06 · **Size:** L
+**Area:** client/Presentation + Editor · **Depends on:** U06; fixture store completed · **Size:** L
 
 ## Goal
 
 Each location has a low-detail FeedStage with named spot transforms; characters appear as stand-in mannequins that move between spots from `occupancy` deltas; each visible feed renders at 320×240 through the CRT material.
+
+## Current status and remaining work
+
+Feed stages, camera pool, stand-ins and spot validator exist; a prior Lab B
+spot validation reported zero problems. The fixture never marks a feed as
+watched, so its monitor wall currently shows static. The pool now assigns
+watched, online feeds with available stages to their corresponding small
+monitors and clears obsolete assignments. Wire fixture and live feed cues to
+the occupancy driver, supply the required animation states, provide stages for
+the other locations, implement selected-feed handling and distinguish offline,
+unwatched and unavailable presentations. Verify visible movement and the
+offline presentation. A missing animator is currently tolerated, so stand-in
+existence does not demonstrate animations are working.
 
 ## Read first
 

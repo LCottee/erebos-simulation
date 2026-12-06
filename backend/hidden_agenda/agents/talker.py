@@ -13,7 +13,7 @@ import re
 from pydantic import BaseModel
 
 from hidden_agenda.agents.decisions import known_proposition
-from hidden_agenda.agents.models import ConversationTurn
+from hidden_agenda.agents.models import ConversationTurn, TalkReplyRules
 from hidden_agenda.agents.prompts import belief_word, clock, name_of, prop_text
 from hidden_agenda.content_schemas.models import (
     ActorTemplate,
@@ -125,8 +125,7 @@ def disclosure_modes(
     return {
         secret.id: disclosure_mode(
             secret,
-            bool(topic & set(secret.entities))
-            or any(re.search(k, text) for k in keywords.get(secret.id, [])),
+            bool(topic & set(secret.entities)) or any(re.search(k, text) for k in keywords.get(secret.id, [])),
             relationship,
             honesty,
             tuning,
@@ -141,15 +140,9 @@ def guard_lines(talk: TalkInput, headers: dict[str, str]) -> list[str]:
     lines: list[str] = []
     for secret in view.secrets:
         mode = talk.modes.get(secret.id, "conceal")
-        cover = (
-            "; ".join(prop_text(view, prop) for prop in secret.cover) or "you were where you said"
-        )
+        cover = "; ".join(prop_text(view, prop) for prop in secret.cover) or "you were where you said"
         entity = name_of(view, secret.entities[0]) if secret.entities else "that"
-        lines.append(
-            headers[f"guard_{mode}"].format_map(
-                {"text": secret.text, "cover": cover, "entity": entity}
-            )
-        )
+        lines.append(headers[f"guard_{mode}"].format_map({"text": secret.text, "cover": cover, "entity": entity}))
     return lines or [headers["guard_conceal"]]
 
 
@@ -157,11 +150,7 @@ def patience_word(patience: float, headers: dict[str, str], tuning: TalkerTuning
     """Describes the NPC's remaining patience with a phrase from the prompt file (patient, short or leaving)."""
     if patience < tuning.leave_below:
         return headers["patience_leaving"]
-    return (
-        headers["patience_short"]
-        if patience < tuning.patience_base
-        else headers["patience_patient"]
-    )
+    return headers["patience_short"] if patience < tuning.patience_base else headers["patience_patient"]
 
 
 def talker_sections(
@@ -173,14 +162,10 @@ def talker_sections(
     the NPC is not revealing, so the plan cannot leak through the reply.
     """
     view = talk.view
-    hidden = {
-        entity for s in view.secrets if talk.modes.get(s.id) != "reveal" for entity in s.entities
-    }
+    hidden = {entity for s in view.secrets if talk.modes.get(s.id) != "reveal" for entity in s.entities}
     intention = view.intention
     shown_intention = (
-        intention.text
-        if intention and not hidden & set(intention.targets)
-        else headers["intention_hidden"]
+        intention.text if intention and not hidden & set(intention.targets) else headers["intention_hidden"]
     )
     relationship = view.relationships.get(view.player_id, Relationship())
     beliefs = sorted(view.known.beliefs, key=lambda b: -b.confidence)[: words.talker_beliefs]
@@ -190,17 +175,12 @@ def talker_sections(
         "intention": shown_intention if intention else "none",
         "player": f"trust {relationship.trust:.1f}, affinity {relationship.affinity:.1f}",
         "guard": "\n".join(guard_lines(talk, headers)),
-        "beliefs": "\n".join(
-            f"- {belief_word(b.confidence, words)}: {prop_text(view, b.prop)}" for b in beliefs
-        )
+        "beliefs": "\n".join(f"- {belief_word(b.confidence, words)}: {prop_text(view, b.prop)}" for b in beliefs)
         or "-",
         "known": ", ".join(f"{k}={v}" for k, v in sorted(view.names.items())),
         "state": f"{clock(view.known.t)} in {name_of(view, view.known.me.location)}; "
         f"you are {patience_word(talk.patience, headers, talker)}.",
-        "transcript": "\n".join(
-            f"{e.speaker}: {e.text}" for e in talk.transcript[-talker.transcript_turns :]
-        )
-        or "-",
+        "transcript": "\n".join(f"{e.speaker}: {e.text}" for e in talk.transcript[-talker.transcript_turns :]) or "-",
         "player_says": talk.player_text,
     }
 
@@ -278,8 +258,7 @@ def check_talker_reply(
     talk: TalkInput,
     keywords: dict[str, list[str]],
     predicates: set[str],
-    leave_below: float,
-    accept_words: list[str],
+    rules: TalkReplyRules,
 ) -> TalkOutcome:
     """Applies the deterministic checks of docs/03 §6.3 to the talker's answer.
 
@@ -292,15 +271,11 @@ def check_talker_reply(
         talk: The inputs the prompt was built from.
         keywords: Regular expressions per secret id that would give the secret away.
         predicates: Every predicate name in the content.
-        leave_below: Patience below which the NPC may walk away.
-        accept_words: First words that count as agreeing to a request.
+        rules: Patience and agreement words used for the reply checks.
     """
     known = set(talk.view.names)
     guarded = [
-        pattern
-        for secret_id, mode in talk.modes.items()
-        if mode != "reveal"
-        for pattern in keywords.get(secret_id, [])
+        pattern for secret_id, mode in talk.modes.items() if mode != "reveal" for pattern in keywords.get(secret_id, [])
     ]
     deflect = talk.persona.deflect_lines[0] if talk.persona.deflect_lines else ""
     say, slipped = guard_say(turn.say, guarded, deflect)
@@ -323,7 +298,7 @@ def check_talker_reply(
         npc_claims=npc_claims,
         player_claims=player_claims,
         taken_as=taken_as,
-        accepted=accepted_requests(turn, accept_words),
-        end=turn.end_conversation and talk.patience < leave_below,
+        accepted=accepted_requests(turn, rules.accept_words),
+        end=turn.end_conversation and talk.patience < rules.leave_below,
         slipped=slipped,
     )

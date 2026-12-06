@@ -5,7 +5,7 @@
       <ui:Label name="clock" text="00:00" />
     </ui:VisualElement>
     <ui:VisualElement class="terminal-body">
-      <ui:VisualElement name="launcher" class="launcher" />
+      <ui:ScrollView name="launcher" class="launcher" vertical-scroller-visibility="Hidden" />
       <ui:VisualElement name="app-area" class="app-area" />
     </ui:VisualElement>
   </ui:VisualElement>

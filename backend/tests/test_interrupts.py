@@ -8,7 +8,7 @@ import asyncio
 
 from hidden_agenda.core.models import ActionParams
 from hidden_agenda.runtime.context import RunContext
-from hidden_agenda.runtime.models import ScriptStep
+from hidden_agenda.runtime.models import AdvanceOptions, ScriptStep
 from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.runtime.turn import advance, find_interruption, interrupt_activity
 from hidden_agenda.runtime.views import known_by
@@ -52,7 +52,14 @@ def search(ctx: RunContext) -> tuple[int, list[Event]]:
         return found is not None
 
     start = ctx.state.world.t
-    asyncio.run(advance(ctx, 20, command=proposal(PLAYER, "search"), stop_when=stop_when))
+    asyncio.run(
+        advance(
+            ctx,
+            20,
+            command=proposal(PLAYER, "search"),
+            options=AdvanceOptions(stop_when=stop_when),
+        )
+    )
     refunded = interrupt_activity(ctx, PLAYER, interruptions[0].id) if interruptions else 0
     return ctx.state.world.t - start + refunded, interruptions
 
@@ -60,9 +67,7 @@ def search(ctx: RunContext) -> tuple[int, list[Event]]:
 def found_items(ctx: RunContext) -> set[str]:
     """Returns the hidden items whose location the player now knows."""
     minds = ctx.state.minds
-    props = [
-        minds.facts[fact_id].prop for fact_id in known_by(minds, PLAYER) if fact_id in minds.facts
-    ]
+    props = [minds.facts[fact_id].prop for fact_id in known_by(minds, PLAYER) if fact_id in minds.facts]
     return {prop.subject for prop in props if prop.predicate == "is_in" and prop.subject in HIDDEN}
 
 
@@ -107,7 +112,12 @@ def test_an_activity_without_partial_results_keeps_nothing_when_interrupted() ->
         return found is not None
 
     asyncio.run(
-        advance(ctx, 30, command=proposal(PLAYER, "monitor_feeds", **params), stop_when=stop_when)
+        advance(
+            ctx,
+            30,
+            command=proposal(PLAYER, "monitor_feeds", **params),
+            options=AdvanceOptions(stop_when=stop_when),
+        )
     )
     refunded = interrupt_activity(ctx, PLAYER, interruptions[0].id)
 

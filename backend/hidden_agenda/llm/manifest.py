@@ -36,10 +36,6 @@ def check_models(models_dir: Path, manifest: ModelManifest) -> list[ModelCheck]:
     for entry in manifest.models:
         path = models_dir / entry.filename
         present = path.is_file() and path.parent.resolve() == models_dir.resolve()
-        matches = (
-            present
-            and path.stat().st_size == entry.size_bytes
-            and file_sha256(path) == entry.sha256
-        )
+        matches = present and path.stat().st_size == entry.size_bytes and file_sha256(path) == entry.sha256
         checks.append(ModelCheck(entry=entry, present=present, matches=matches))
     return checks

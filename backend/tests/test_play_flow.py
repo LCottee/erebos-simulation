@@ -26,14 +26,12 @@ AUTH = {"Authorization": f"Bearer {TOKEN}"}
 SEED = 3
 
 
-def strategist(request: LlmRequest) -> str:
+def strategist(_request: LlmRequest) -> str:
     """Answers every mock strategic decision with option A and a "stay on shift" intention."""
-    return json.dumps(
-        {"thought": "Keep my head down.", "intention": "Stay on shift.", "choice": "A"}
-    )
+    return json.dumps({"thought": "Keep my head down.", "intention": "Stay on shift.", "choice": "A"})
 
 
-def talker(request: LlmRequest) -> str:
+def talker(_request: LlmRequest) -> str:
     """Answers every mock conversation turn with the same neutral line."""
     return json.dumps({"emotion": "neutral", "say": "Morning. What do you need?"})
 
@@ -48,17 +46,13 @@ def mock_session() -> tuple[RunSession, MockProvider]:
     return session, mock
 
 
-def submit_verb(
-    session: RunSession, verb: str, text: str | None = None, command_number: int = 0
-) -> None:
+def submit_verb(session: RunSession, verb: str, text: str | None = None, command_number: int = 0) -> None:
     """Submits the player's first option for the given action and waits for it to resolve.
 
     Args:
         command_number: Appended to the verb to make the client command id unique within a test.
     """
-    option = next(
-        choice for choice in player_options(session.run_context()) if choice.option.def_id == verb
-    )
+    option = next(choice for choice in player_options(session.run_context()) if choice.option.def_id == verb)
 
     async def submit() -> None:
         command = Command(
@@ -90,16 +84,11 @@ def test_strategist_prompts_hold_no_other_actor_secret() -> None:
     session, mock = mock_session()
     ctx = session.run_context()
     asyncio.run(advance(ctx, 30, gateway=session.gateway))
-    texts = {
-        secret.holder: ctx.content.secrets[secret.id].text
-        for secret in ctx.state.world.secrets.values()
-    }
+    texts = {secret.holder: ctx.content.secrets[secret.id].text for secret in ctx.state.world.secrets.values()}
 
     for request in mock.calls:
         prompt = "\n".join(message.content for message in request.messages)
-        leaked = [
-            holder for holder, text in texts.items() if holder != request.actor and text in prompt
-        ]
+        leaked = [holder for holder, text in texts.items() if holder != request.actor and text in prompt]
         assert leaked == [], request.actor
 
 
@@ -116,9 +105,7 @@ def test_player_conversation_streams_and_records_the_reply() -> None:
     conversation = session.run_context().state.world.conversation
     lines = [envelope for envelope in session.buffer if envelope.type == "dialogue.line"]
     assert lines and lines[-1].payload.text == "Morning. What do you need?"  # type: ignore[union-attr]
-    assert any(
-        call.schema_name == "ConversationTurn" and call.actor == partner for call in mock.calls
-    )
+    assert any(call.schema_name == "ConversationTurn" and call.actor == partner for call in mock.calls)
     assert conversation is not None and conversation.patience < patience
 
 
@@ -136,10 +123,7 @@ def test_talker_prompt_conceals_the_partner_secret() -> None:
     submit_verb(session, "say", text="Where were you last night?")
 
     prompt = "\n".join(
-        message.content
-        for call in mock.calls
-        if call.schema_name == "ConversationTurn"
-        for message in call.messages
+        message.content for call in mock.calls if call.schema_name == "ConversationTurn" for message in call.messages
     )
     assert all(text not in prompt for text in secrets)
 
@@ -147,9 +131,7 @@ def test_talker_prompt_conceals_the_partner_secret() -> None:
 def test_debrief_after_the_deadline_names_the_culprit() -> None:
     """Once a run started over HTTP passes the deadline, the debrief is served and the culprit's block says so."""
     with TestClient(create_app(Settings(token=TOKEN))) as client:
-        run_id = client.post(
-            "/v1/runs", json={"seed": SEED, "player_name": "Ash"}, headers=AUTH
-        ).json()["run_id"]
+        run_id = client.post("/v1/runs", json={"seed": SEED, "player_name": "Ash"}, headers=AUTH).json()["run_id"]
         while client.get(f"/v1/runs/{run_id}", headers=AUTH).json()["status"] != "active":
             pass
         ctx = client.app.state.manager.sessions[run_id].run_context()  # type: ignore[attr-defined]
@@ -161,6 +143,4 @@ def test_debrief_after_the_deadline_names_the_culprit() -> None:
 
     culprit = ctx.truth.roles["culprit"]
     assert manifest.status_code == 200
-    assert "culprit" in next(
-        block["prose"] for block in personnel["blocks"] if block["portrait_ids"] == [culprit]
-    )
+    assert "culprit" in next(block["prose"] for block in personnel["blocks"] if block["portrait_ids"] == [culprit])

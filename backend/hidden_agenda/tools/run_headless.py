@@ -54,17 +54,13 @@ def main() -> None:
     args = parser.parse_args()
     content = load_content(args.content)
     script_steps = (
-        TypeAdapter(list[ScriptStep]).validate_python(yaml.safe_load(args.scripts.read_text()))
-        if args.scripts
-        else []
+        TypeAdapter(list[ScriptStep]).validate_python(yaml.safe_load(args.scripts.read_text())) if args.scripts else []
     )
     run_context = new_run(content, build_world(content), args.seed, scripts=script_steps)
     asyncio.run(advance(run_context, args.minutes))
     if args.db is not None:
         checkpoint(run_context, open_store(args.db))
-    sys.stdout.writelines(
-        describe(event) for event in run_context.events if args.all or event.type not in QUIET_TYPES
-    )
+    sys.stdout.writelines(describe(event) for event in run_context.events if args.all or event.type not in QUIET_TYPES)
 
 
 if __name__ == "__main__":

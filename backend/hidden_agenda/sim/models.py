@@ -81,6 +81,23 @@ class AbilityState(BaseModel):
     ready_t: int | None = None
 
 
+class PrivateFactInput(BaseModel):
+    """One actor's private fact to add during rule execution."""
+
+    actor_id: ActorId
+    prop: Proposition
+    unreliable: bool = False
+
+
+class SpokenClaimInput(BaseModel):
+    """One speaker's claims and listeners for rule execution."""
+
+    speaker: str
+    props: list[Proposition]
+    listeners: list[str]
+    text: str | None
+
+
 class Activity(BaseModel):
     """An action that takes several ticks, in progress; its effects apply at `ends_t`.
 
@@ -94,9 +111,7 @@ class Activity(BaseModel):
     started_t: int
     ends_t: int
     intent_id: str | None = None
-    source: Literal["player", "strategic", "reactive", "routine", "script", "storyteller"] = (
-        "script"
-    )
+    source: Literal["player", "strategic", "reactive", "routine", "script", "storyteller"] = "script"
 
 
 class Actor(BaseModel):

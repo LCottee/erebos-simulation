@@ -44,7 +44,7 @@ class ScenarioTruth(BaseModel):
     """The hidden truth of a run. Never sent to the client before `run.ended`.
 
     `roles` maps incident role slots (e.g. `culprit`) to actor ids, `secrets` maps secret ids to
-    their holders, `night` is the readable log of what happened 00:00–06:00, and `paths` lists the
+    their holders, `night` is the readable log of what happened 00:00\u201306:00, and `paths` lists the
     validator's evidence paths as lists of evidence ids.
     """
 
@@ -102,6 +102,14 @@ class NightResult(BaseModel):
     night: list[str]
 
 
+class NightStepRun(BaseModel):
+    """Inputs for executing one step of the overnight script."""
+
+    def_id: str
+    start: int
+    result: NightResult
+
+
 class BioLine(BaseModel):
     """One crew member's dossier paragraph."""
 
@@ -119,5 +127,8 @@ class Flavour(BaseModel):
     bios: list[BioLine]
 
 
-class GenerationFailed(Exception):
+class GenerationFailedError(Exception):
     """Raised when one generation attempt cannot be drafted, or when every retry fails validation."""
+
+
+GenerationFailed = GenerationFailedError

@@ -14,10 +14,7 @@ from tests.builders import INCIDENT, golden_world
 from tests.test_golden import HASH_FILE, log_hash, run_to_end
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "scenario_min.yaml"
-HEADER = (
-    "# Hand-written starting state (docs/10 §3): the golden world. "
-    "Fields equal to their defaults are omitted.\n"
-)
+HEADER = "# Hand-written starting state (docs/10 §3): the golden world. Fields equal to their defaults are omitted.\n"
 
 
 def main() -> None:

@@ -26,21 +26,31 @@ namespace HiddenAgenda.UI
             CancellationToken cancellationToken
         )
         {
-            client = backend;
-            runId = id;
-            lifetime = CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken
-            );
-            seed = (await client.GetRun(runId, lifetime.Token)).Seed;
-            var manifest = await client.GetDebriefManifest(runId, lifetime.Token);
-            model.SetManifest(manifest);
-            DrawManifest();
-            foreach (var section in manifest.Sections)
+            try
             {
-                if (section.Ready)
+                client = backend;
+                runId = id;
+                lifetime = CancellationTokenSource.CreateLinkedTokenSource(
+                    cancellationToken
+                );
+                seed = (await client.GetRun(runId, lifetime.Token)).Seed;
+                var manifest = await client.GetDebriefManifest(runId, lifetime.Token);
+                model.SetManifest(manifest);
+                DrawManifest();
+                foreach (var section in manifest.Sections)
                 {
-                    await LoadSection(section.Id);
+                    if (section.Ready)
+                    {
+                        await LoadSection(section.Id);
+                    }
                 }
+            }
+            catch (BackendError error)
+            {
+                root.Q<Label>("headline").text = error.Message.ToUpperInvariant();
+            }
+            catch (OperationCanceledException)
+            {
             }
         }
 
@@ -61,6 +71,18 @@ namespace HiddenAgenda.UI
             root.styleSheets.Add(styles);
             root.Q<Button>("share").clicked += ExportShareCard;
             root.Q<Button>("share").SetEnabled(false);
+        }
+
+        private void Start()
+        {
+            var session = GameSession.Current;
+            if (session == null || !session.IsLive || session.Client == null)
+            {
+                return;
+            }
+
+            session.EnvelopeReceived += Observe;
+            Open(session.Client, session.RunId, CancellationToken.None);
         }
 
         private async System.Threading.Tasks.Task LoadSection(Id id)
@@ -125,6 +147,10 @@ namespace HiddenAgenda.UI
 
         private void OnDestroy()
         {
+            if (GameSession.Current != null)
+            {
+                GameSession.Current.EnvelopeReceived -= Observe;
+            }
             lifetime?.Cancel();
             lifetime?.Dispose();
         }

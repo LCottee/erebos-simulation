@@ -11,9 +11,7 @@ from hidden_agenda.epistemics.models import MindChange, RelationshipDelta
 DIMENSIONS = ("trust", "affinity", "fear")
 
 
-def apply_relationship_rules(
-    events: list[PerceivedEvent], rules: list[RelationshipRule]
-) -> list[MindChange]:
+def apply_relationship_rules(events: list[PerceivedEvent], rules: list[RelationshipRule]) -> list[MindChange]:
     """Turns perceived events into changes to how each perceiver feels about the event's actor.
 
     A perceiver who was one of the event's targets uses the rules for `target`; anyone else who saw
@@ -35,9 +33,7 @@ def apply_relationship_rules(
             if rule.event_type != event.type or rule.perceiver not in {role, "any"}:
                 continue
             changes += [
-                RelationshipDelta(
-                    a=event.perceiver, b=event.actor, dim=dimension, delta=getattr(rule, dimension)
-                )
+                RelationshipDelta(a=event.perceiver, b=event.actor, dim=dimension, delta=getattr(rule, dimension))
                 for dimension in DIMENSIONS
                 if getattr(rule, dimension) != 0.0
             ]

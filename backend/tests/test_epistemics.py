@@ -98,26 +98,17 @@ def test_listener_belief_rises_and_records_who_said_it() -> None:
     step_tick(ctx)
 
     assert quinlan_confidence(ctx, TOOK) > 0.0
-    assert (
-        quinlan_confidence(
-            ctx, Proposition(subject="char:reyes", predicate="asserted", object="claim:1")
-        )
-        == 1.0
-    )
+    assert quinlan_confidence(ctx, Proposition(subject="char:reyes", predicate="asserted", object="claim:1")) == 1.0
 
 
 def test_contradicted_claim_is_caught_as_a_lie() -> None:
     """When Quinlan knows a fact contradicting Reyes's claim, Reyes is caught lying and loses Quinlan's trust."""
-    alibi = Proposition(
-        subject="char:hale", predicate="took", object="item:sample_erb7", negated=True
-    )
+    alibi = Proposition(subject="char:hale", predicate="took", object="item:sample_erb7", negated=True)
     ctx = converse_run([TOOK])
     apply_change(ctx.state, FactAdded(fact=Fact(id="fact:900", prop=alibi, created_by="scenario")))
     apply_change(
         ctx.state,
-        KnowledgeAdded(
-            actor="char:quinlan", entry=KnowledgeEntry(fact_id="fact:900", channel="sight", t=0)
-        ),
+        KnowledgeAdded(actor="char:quinlan", entry=KnowledgeEntry(fact_id="fact:900", channel="sight", t=0)),
     )
     step_tick(ctx)
 
@@ -130,9 +121,7 @@ def test_contradicted_claim_is_caught_as_a_lie() -> None:
 def test_echo_guard_ignores_a_claim_heard_back_from_its_source() -> None:
     """Quinlan gains no belief from hearing back a claim that Quinlan originally started."""
     ctx = converse_run([TOOK])
-    apply_change(
-        ctx.state, ClaimAdded(claim=Claim(id="claim:900", prop=TOOK, origin="char:quinlan"))
-    )
+    apply_change(ctx.state, ClaimAdded(claim=Claim(id="claim:900", prop=TOOK, origin="char:quinlan")))
     apply_change(
         ctx.state,
         BeliefSet(
@@ -174,9 +163,7 @@ def test_door_log_presence_needs_a_known_keycard_owner() -> None:
             known={"char:quinlan": build_known_world(ctx.state, "char:quinlan", INCIDENT)},
             records_read={"char:quinlan": [LogFact(record_id="log:1", prop=door_log)]},
         )
-        changes = run_inference(
-            minds_input, content().inference_rules, ["owner"], content().tuning.belief, 5
-        )
+        changes = run_inference(minds_input, content().inference_rules, ["owner"], content().tuning.belief, 5)
         return [change.claim.prop for change in changes if isinstance(change, ClaimAdded)]
 
     assert infer() == []
@@ -193,8 +180,5 @@ def test_door_log_presence_needs_a_known_keycard_owner() -> None:
     concluded = infer()
 
     assert (
-        Proposition(
-            subject="char:hale", predicate="was_at", object="loc:cold_store", t_from=150, t_to=150
-        )
-        in concluded
+        Proposition(subject="char:hale", predicate="was_at", object="loc:cold_store", t_from=150, t_to=150) in concluded
     )

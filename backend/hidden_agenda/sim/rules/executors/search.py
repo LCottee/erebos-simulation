@@ -25,9 +25,7 @@ from hidden_agenda.sim.rules.executors.base import register_executor
 def searchable_items(ctx: RuleContext, location_id: str) -> list[Item]:
     """Returns undestroyed items lying in the room or inside its containers, sorted by id."""
     world = ctx.world
-    container_ids = {
-        container.id for container in world.containers.values() if container.location == location_id
-    }
+    container_ids = {container.id for container in world.containers.values() if container.location == location_id}
     return [
         item
         for item in sorted(world.items.values(), key=lambda i: i.id)
@@ -72,11 +70,7 @@ def search(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Event
     found_items: list[Item] = []
     for item in [item for item in items if item.concealment == 0 or item.id in reached]:
         memo = next(
-            (
-                saved
-                for saved in ctx.world.searched
-                if saved.searcher == actor_id and saved.item == item.id
-            ),
+            (saved for saved in ctx.world.searched if saved.searcher == actor_id and saved.item == item.id),
             None,
         )
         stale = memo is None or memo.holder != item.holder or memo.concealment != item.concealment
@@ -100,9 +94,7 @@ def search(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Event
         if index == missed_index:
             continue
         fact = fact_added(current_fact(ctx, "is_in", item.id, item.holder), pending)
-        entry = KnowledgeEntry(
-            fact_id=fact.fact.id, channel="sight", t=ctx.world.t, unreliable=impaired
-        )
+        entry = KnowledgeEntry(fact_id=fact.fact.id, channel="sight", t=ctx.world.t, unreliable=impaired)
         changes += [fact, KnowledgeAdded(actor=actor_id, entry=entry)]
     event = make_event(ctx, proposal, changes, targets=[location])
     return [event.model_copy(update={"outcome": "partial"}) if share < 1 else event]

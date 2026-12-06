@@ -13,7 +13,9 @@ from hidden_agenda.sim.rules.common import PENDING_EVENT
 
 
 def commit(ctx: RunContext, event: Event) -> Event:
-    """Replaces the event's placeholder ids with real ones, applies it to the state and appends it
+    """Commits one event to the run.
+
+    Replaces the event's placeholder ids with real ones, applies it to the state and appends it
     to the log. Returns the committed event.
     """
     committed = commit_ids(event, ctx.runtime.counters)
@@ -29,7 +31,9 @@ def system_event(
     causes: list[str],
     text: str | None = None,
 ) -> Event:
-    """Commits an event that the runtime itself creates rather than an actor, such as the belief
+    """Commits one runtime-created event.
+
+    Commits an event that the runtime itself creates rather than an actor, such as the belief
     updates written by the end-of-tick minds step.
 
     Args:

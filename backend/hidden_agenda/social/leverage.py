@@ -27,15 +27,9 @@ def new_leverage(world: World, minds: Minds, secrets: dict[str, SecretDef]) -> l
     """
     existing_cards = {(card.holder, card.secret_id) for card in world.leverage.values()}
     cards: list[Leverage] = []
-    for actor_id in sorted(
-        actor.id for actor in world.actors.values() if actor.status not in GONE_STATUSES
-    ):
+    for actor_id in sorted(actor.id for actor in world.actors.values() if actor.status not in GONE_STATUSES):
         known_facts = [minds.facts[entry.fact_id] for entry in minds.knowledge.get(actor_id, [])]
-        held_items = sorted(
-            item.id
-            for item in world.items.values()
-            if item.holder == actor_id and not item.destroyed
-        )
+        held_items = sorted(item.id for item in world.items.values() if item.holder == actor_id and not item.destroyed)
         for secret in sorted(world.secrets.values(), key=lambda s: s.id):
             if (
                 secret.holder == actor_id
@@ -50,9 +44,7 @@ def new_leverage(world: World, minds: Minds, secrets: dict[str, SecretDef]) -> l
                 if fact.prop.predicate == EXPOSED_PREDICATE
                 and (fact.prop.subject, fact.prop.object) == (secret.holder, secret.id)
             ]
-            proofs += [
-                item_id for item_id in held_items if world.items[item_id].kind in proof_kinds
-            ]
+            proofs += [item_id for item_id in held_items if world.items[item_id].kind in proof_kinds]
             if proofs:
                 cards.append(
                     Leverage(

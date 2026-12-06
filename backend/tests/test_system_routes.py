@@ -30,10 +30,8 @@ REMOTE = {
 def endpoint(content: str) -> httpx.MockTransport:
     """Returns a fake remote endpoint that always answers with the given message content."""
 
-    def reply(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(
-            200, json={"choices": [{"message": {"content": content}}], "usage": {}}
-        )
+    def reply(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}], "usage": {}})
 
     return httpx.MockTransport(reply)
 
@@ -113,12 +111,8 @@ def test_the_saved_provider_is_loaded_at_boot_and_an_omitted_key_is_kept(tmp_pat
 
 def test_a_local_model_not_in_the_manifest_is_rejected(tmp_path: Path) -> None:
     """Choosing a local model the manifest does not list is rejected."""
-    with TestClient(
-        create_app(Settings(token=TOKEN, data_dir=tmp_path, models_dir=tmp_path))
-    ) as client:
-        response = client.put(
-            "/v1/system/provider", headers=AUTH, json={"kind": "local", "local_model_id": "nope"}
-        )
+    with TestClient(create_app(Settings(token=TOKEN, data_dir=tmp_path, models_dir=tmp_path))) as client:
+        response = client.put("/v1/system/provider", headers=AUTH, json={"kind": "local", "local_model_id": "nope"})
 
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "provider_rejected"

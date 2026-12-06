@@ -6,6 +6,14 @@
 
 After `run.ended`, the Debrief scene shows the classified report on a CRT: fetch the manifest, then each section as it becomes ready, render blocks (prose, portraits, timeline marks), and export a share card image.
 
+## Current status and remaining work
+
+The viewer, section model and share-card exporter exist. The scene now shows
+an honest empty state, but it is not connected to a completed live run.
+Wire the run-ended transition and section-ready events, complete the report
+presentation, and validate every section and the exported PNG against an
+ended backend run.
+
 ## Read first
 
 - `docs/08_api_protocol.md` lines 663–718 (§10 debrief).

@@ -81,11 +81,7 @@ def local_perceivers(ctx: RuleContext, event: Event, stealthy: bool) -> list[Per
     actor = world.actors[event.actor or ""]
     seen: list[Perception] = []
     for observer in sorted(world.actors.values(), key=lambda a: a.id):
-        if (
-            observer.id == actor.id
-            or observer.status not in AWAKE
-            or observer.location not in places
-        ):
+        if observer.id == actor.id or observer.status not in AWAKE or observer.location not in places:
             continue
         if not stealthy or notices(ctx, observer, actor):
             seen.append(Perception(actor=observer.id, channel="sight"))
@@ -114,9 +110,7 @@ def bug_listeners(ctx: RuleContext, event: Event, present: list[Perception]) -> 
     ]
 
 
-def feed_changes(
-    ctx: RuleContext, event: Event, perceivers: list[Perception], facts: list[str]
-) -> list[StateChange]:
+def feed_changes(ctx: RuleContext, event: Event, perceivers: list[Perception], facts: list[str]) -> list[StateChange]:
     """Records the event and its public facts on every working camera covering its rooms.
 
     If the awake player is watching one of those camera feeds, the player is appended to
@@ -140,22 +134,10 @@ def feed_changes(
         camera = world.locations[place].camera
         if camera is None or not camera_effectively_online(world, camera):
             continue
-        changes.append(
-            RecordingAdded(
-                entry=RecordingEntry(camera=camera, t=event.t, event_id=event.id, facts=facts)
-            )
-        )
+        changes.append(RecordingAdded(entry=RecordingEntry(camera=camera, t=event.t, event_id=event.id, facts=facts)))
         player = next((a for a in world.actors.values() if a.controller == "human"), None)
-        watching = (
-            player is not None
-            and player.status in AWAKE
-            and camera in world.player_channels.cameras
-        )
-        if (
-            watching
-            and player is not None
-            and all(perception.actor != player.id for perception in perceivers)
-        ):
+        watching = player is not None and player.status in AWAKE and camera in world.player_channels.cameras
+        if watching and player is not None and all(perception.actor != player.id for perception in perceivers):
             perceivers.append(Perception(actor=player.id, channel="feed"))
     return changes
 
@@ -171,11 +153,7 @@ def warning_changes(
     """
     player = human_id(ctx.world)
     actor = event.actor
-    if (
-        actor is None
-        or actor == player
-        or player not in {perception.actor for perception in perceptions}
-    ):
+    if actor is None or actor == player or player not in {perception.actor for perception in perceptions}:
         return []
     kind: WarningKind | None = None
     if definition.band == ATTACK_BAND:
@@ -207,13 +185,9 @@ def perceive(ctx: RuleContext, event: Event) -> PerceptionResult:
     world = ctx.world
     perceptions = [Perception(actor=event.actor, channel="sight")]
     changes: list[StateChange] = []
-    private = {
-        change.entry.fact_id for change in event.changes if isinstance(change, KnowledgeAdded)
-    }
+    private = {change.entry.fact_id for change in event.changes if isinstance(change, KnowledgeAdded)}
     public = [
-        change.fact.id
-        for change in event.changes
-        if isinstance(change, FactAdded) and change.fact.id not in private
+        change.fact.id for change in event.changes if isinstance(change, FactAdded) and change.fact.id not in private
     ]
     match definition.perception_scope:
         case "local":

@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
@@ -53,7 +54,11 @@ namespace HiddenAgenda.Net
 
         public async Task<string> StartAsync(CancellationToken cancellationToken)
         {
-            if (TryUseDevBackend(out var devUrl, out var devToken))
+            var usingDevBackend = TryUseDevBackend(
+                out var devUrl,
+                out var devToken
+            );
+            if (usingDevBackend)
             {
                 BaseUrl = devUrl;
                 Token = devToken;
@@ -65,6 +70,10 @@ namespace HiddenAgenda.Net
             }
 
             var health = await WaitForHealth(cancellationToken);
+            if (usingDevBackend && health.Llama.Status == LlamaStatusStatus.Missing)
+            {
+                return null;
+            }
             if (health.Llama.Status == LlamaStatusStatus.Missing)
             {
                 return PayloadMissing;
@@ -167,6 +176,13 @@ namespace HiddenAgenda.Net
                 CreateNoWindow = true
             };
             start.Environment["HA_TOKEN"] = Token;
+            var modelId = LargestEligibleModel();
+            if (modelId != null)
+            {
+                start.Environment["HA_PROVIDER"] = "local";
+                start.Environment["HA_LOCAL_MODEL_ID"] = modelId;
+                start.Environment["HA_HARDWARE_TIER"] = "min";
+            }
             process = Process.Start(start);
             if (process == null)
             {
@@ -273,6 +289,40 @@ namespace HiddenAgenda.Net
             return hex.ToString();
         }
 
+        private string LargestEligibleModel()
+        {
+            var manifestPath = Path.Combine(modelsDirectory, "manifest.json");
+            if (!File.Exists(manifestPath))
+            {
+                return null;
+            }
+
+            var manifest = JsonUtility.FromJson<ModelManifest>(
+                File.ReadAllText(manifestPath)
+            );
+            if (manifest?.models == null)
+            {
+                return null;
+            }
+
+            var available = new System.Collections.Generic.List<ModelManifestEntry>();
+            foreach (var model in manifest.models)
+            {
+                if (File.Exists(Path.Combine(modelsDirectory, model.filename)))
+                {
+                    available.Add(model);
+                }
+            }
+            var minimumVram = available.Count == 0
+                ? 0
+                : available.Min(model => model.min_vram_gb);
+            var selected = available
+                .Where(model => model.min_vram_gb == minimumVram)
+                .OrderByDescending(model => model.size_bytes)
+                .FirstOrDefault();
+            return selected?.model_id;
+        }
+
         private static string Quote(string value)
         {
             return "\"" + value.Replace("\"", "\\\"") + "\"";
@@ -328,5 +378,20 @@ namespace HiddenAgenda.Net
             : base(message)
         {
         }
+    }
+
+    [Serializable]
+    public sealed class ModelManifest
+    {
+        public ModelManifestEntry[] models;
+    }
+
+    [Serializable]
+    public sealed class ModelManifestEntry
+    {
+        public string model_id;
+        public string filename;
+        public long size_bytes;
+        public int min_vram_gb;
     }
 }

@@ -23,7 +23,7 @@ SEED = 3
 HALE = "char:hale"
 
 
-def strategist(request: LlmRequest) -> str:
+def strategist(_request: LlmRequest) -> str:
     """Answers every mock strategic decision by holding with option A."""
     return json.dumps({"thought": "Hold.", "choice": "A"})
 
@@ -40,9 +40,7 @@ def accuse_hale(request: LlmRequest) -> str:
     return json.dumps({"acts": [act]})
 
 
-def announce(
-    replies: dict[str, list[str]], timeout_s: float | None = None
-) -> tuple[RunSession, MockProvider]:
+def announce(replies: dict[str, list[str]], timeout_s: float | None = None) -> tuple[RunSession, MockProvider]:
     """Starts a session and has the player publicly say "Hale took the sample.", returning the session and mock.
 
     Args:
@@ -62,9 +60,7 @@ def announce(
         ctx.tuning = ctx.tuning.model_copy(
             update={"latency": ctx.tuning.latency.model_copy(update={"p0_timeout_s": timeout_s})}
         )
-    option = next(
-        choice for choice in player_options(ctx) if choice.option.def_id == "public_statement"
-    )
+    option = next(choice for choice in player_options(ctx) if choice.option.def_id == "public_statement")
 
     async def submit_statement() -> None:
         command = Command(
@@ -90,23 +86,11 @@ def test_an_accusation_to_the_station_becomes_a_claim_everyone_hears() -> None:
     session, mock = announce({})
     ctx = session.run_context()
 
-    claims = [
-        change.claim for change in statement(session).changes if isinstance(change, ClaimAdded)
-    ]
-    believers = [
-        actor
-        for actor, beliefs in ctx.state.minds.beliefs.items()
-        if claims and claims[0].id in beliefs
-    ]
-    prompt = (
-        next(call for call in mock.calls if call.schema_name == "InterpretedSpeech")
-        .messages[-1]
-        .content
-    )
+    claims = [change.claim for change in statement(session).changes if isinstance(change, ClaimAdded)]
+    believers = [actor for actor, beliefs in ctx.state.minds.beliefs.items() if claims and claims[0].id in beliefs]
+    prompt = next(call for call in mock.calls if call.schema_name == "InterpretedSpeech").messages[-1].content
 
-    assert [(claim.prop.subject, claim.prop.predicate) for claim in claims] == [
-        (HALE, "is_culprit_of")
-    ]
+    assert [(claim.prop.subject, claim.prop.predicate) for claim in claims] == [(HALE, "is_culprit_of")]
     assert claims[0].prop.object == ctx.incident.id if ctx.incident else False
     assert len(believers) >= 3
     assert "Hale took the sample." in prompt
@@ -116,9 +100,7 @@ def test_an_accusation_to_the_station_becomes_a_claim_everyone_hears() -> None:
 
 def test_a_slow_interpreter_falls_back_to_no_claims_and_the_speech_still_happens() -> None:
     """An interpreter reply that misses the timeout leaves the statement successful but with no claims."""
-    session, _ = announce(
-        {"InterpretedSpeech": ["SLEEP:0.5", json.dumps({"acts": []})]}, timeout_s=0.05
-    )
+    session, _ = announce({"InterpretedSpeech": ["SLEEP:0.5", json.dumps({"acts": []})]}, timeout_s=0.05)
 
     event = statement(session)
 

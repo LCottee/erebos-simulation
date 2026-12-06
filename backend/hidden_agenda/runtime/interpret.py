@@ -10,7 +10,7 @@ from hidden_agenda.agents.models import InterpretedSpeech
 from hidden_agenda.agents.talker import CLAIM_ACTS
 from hidden_agenda.core.models import Proposition
 from hidden_agenda.llm.gateway import Gateway, build_request
-from hidden_agenda.llm.models import P0_CONVERSATION, ChatMessage
+from hidden_agenda.llm.models import P0_CONVERSATION, ChatMessage, RequestSpec
 from hidden_agenda.runtime.context import RunContext
 
 PROFILE = "interpreter"
@@ -19,14 +19,10 @@ PROFILE = "interpreter"
 def public_names(ctx: RunContext) -> dict[str, str]:
     """Returns names anyone on the station can use, by id: the crew, the rooms and the briefed incident."""
     world = ctx.state.world
-    names = {a.id: a.name for a in world.actors.values()} | {
-        loc.id: loc.name for loc in world.locations.values()
-    }
+    names = {a.id: a.name for a in world.actors.values()} | {loc.id: loc.name for loc in world.locations.values()}
     if ctx.incident is not None:
         names[ctx.incident.id] = "the missing-sample incident"
-        names[ctx.incident.item] = (
-            world.items[ctx.incident.item].name if ctx.incident.item in world.items else ""
-        )
+        names[ctx.incident.item] = world.items[ctx.incident.item].name if ctx.incident.item in world.items else ""
     return names
 
 
@@ -55,17 +51,21 @@ async def interpret(ctx: RunContext, gateway: Gateway, text: str) -> list[Propos
     """
     names = public_names(ctx)
     request = build_request(
-        PROFILE, ctx.content.llm.profiles[PROFILE], P0_CONVERSATION, ctx.player_id, ctx.state.world.t,
-        interpreter_messages(ctx, text, names), InterpretedSpeech,
-    )  # fmt: skip
-    result = await gateway.call(
-        request, InterpretedSpeech, timeout_s=ctx.tuning.latency.p0_timeout_s
+        RequestSpec(
+            profile=PROFILE,
+            sampling=ctx.content.llm.profiles[PROFILE],
+            priority=P0_CONVERSATION,
+            actor=ctx.player_id,
+            t=ctx.state.world.t,
+        ),
+        interpreter_messages(ctx, text, names),
+        InterpretedSpeech,
     )
+    result = await gateway.call(request, InterpretedSpeech, timeout_s=ctx.tuning.latency.p0_timeout_s)
     acts = result.value.acts if result.value is not None else []
     predicates = set(ctx.content.predicates)
     return [
         prop
         for act in acts
-        if act.act in CLAIM_ACTS
-        and (prop := known_proposition(act.prop, set(names), predicates)) is not None
+        if act.act in CLAIM_ACTS and (prop := known_proposition(act.prop, set(names), predicates)) is not None
     ]

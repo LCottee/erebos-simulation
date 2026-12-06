@@ -15,10 +15,17 @@ from hidden_agenda.api.dto.shared import Affordance, ChargeLiteral
 from hidden_agenda.api.dto.system import LlamaStatus
 from hidden_agenda.core.models import EndReason
 
-PlayerMode = Literal[
-    "generating", "free", "resolving", "in_conversation", "in_meeting", "reacting", "ended"
-]
+PlayerMode = Literal["generating", "free", "resolving", "in_conversation", "in_meeting", "reacting", "ended"]
 LogSource = Literal["door", "camera", "terminal", "radio", "alarm", "environment", "timelapse"]
+
+
+class PlayerViewMeta(BaseModel):
+    """Metadata and transient state included in one PlayerView."""
+
+    run_id: str
+    seq: int
+    mode: PlayerMode | None = None
+    pending_min: int = 0
 
 
 class ClockSlice(BaseModel):

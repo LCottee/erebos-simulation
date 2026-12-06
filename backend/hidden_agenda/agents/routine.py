@@ -69,11 +69,7 @@ def first_step(parents: dict[str, str], start: str, goal: str) -> str:
 def move_option(view: KnowledgeView, location: str) -> ActionOption | None:
     """Returns the NPC's legal `move` option into `location`, or None if it cannot move there now."""
     return next(
-        (
-            option
-            for option in view.options
-            if option.def_id == MOVE and option.params.location == location
-        ),
+        (option for option in view.options if option.def_id == MOVE and option.params.location == location),
         None,
     )
 

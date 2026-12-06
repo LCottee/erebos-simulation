@@ -21,6 +21,44 @@ namespace HiddenAgenda.UI
 
         public event Action<string> Failed;
 
+        public void Configure(StoreHost host, UIDocument uiDocument)
+        {
+            storeHost = host;
+            document = uiDocument;
+        }
+
+        public void AutoConnect()
+        {
+            if (GameSession.Current?.Client == null)
+            {
+                return;
+            }
+
+            if (document == null)
+            {
+                document = GetComponent<UIDocument>();
+                if (document == null)
+                {
+                    document = gameObject.AddComponent<UIDocument>();
+                }
+                document.panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
+            }
+            pickerRoot = new VisualElement();
+            pickerRoot.style.position = Position.Absolute;
+            pickerRoot.style.left = 24f;
+            pickerRoot.style.bottom = 24f;
+            pickerRoot.style.width = 420f;
+            pickerRoot.style.paddingLeft = 12f;
+            pickerRoot.style.paddingRight = 12f;
+            pickerRoot.style.paddingTop = 12f;
+            pickerRoot.style.paddingBottom = 12f;
+            pickerRoot.style.backgroundColor = new Color(0.027f, 0.031f, 0.039f, 0.96f);
+            document.rootVisualElement.Add(pickerRoot);
+            picker = new ParamPicker(pickerRoot);
+            client = GameSession.Current.Client;
+            runId = GameSession.Current.RunId;
+        }
+
         public void Connect(
             BackendClient backend,
             string id,
@@ -48,17 +86,39 @@ namespace HiddenAgenda.UI
             }
         }
 
+        public void Invoke(Affordance affordance, Dictionary<Name, object> values)
+        {
+            if (client == null)
+            {
+                AutoConnect();
+            }
+            if (client == null)
+            {
+                Failed?.Invoke("BACKEND SESSION NOT CONNECTED");
+                return;
+            }
+
+            var command = CommandBuilder.Build(affordance, values);
+            _ = Submit(command);
+        }
+
         public void Invoke(Affordance affordance)
         {
             if (affordance.Params == null || affordance.Params.Count == 0)
             {
-                _ = Submit(affordance, new CommandParams
-                {
-                    Cameras = new List<string>()
-                });
+                Invoke(affordance, new Dictionary<Name, object>());
                 return;
             }
 
+            if (picker == null)
+            {
+                AutoConnect();
+            }
+            if (picker == null)
+            {
+                Failed?.Invoke("ACTION PICKER NOT CONNECTED");
+                return;
+            }
             picker.Show(affordance, parameters => _ = Submit(
                 affordance,
                 parameters
@@ -70,11 +130,13 @@ namespace HiddenAgenda.UI
             CommandParams parameters
         )
         {
-            var command = CommandBuilder.Build(
-                affordance,
-                new Dictionary<Name, object>()
-            );
+            var command = CommandBuilder.Build(affordance);
             command.Params = parameters;
+            await Submit(command);
+        }
+
+        private async System.Threading.Tasks.Task Submit(Command command)
+        {
             try
             {
                 await client.Submit(runId, command);
@@ -100,6 +162,14 @@ namespace HiddenAgenda.UI
             pickerRoot.Clear();
             pickerRoot.Add(menu);
             pickerRoot.style.display = DisplayStyle.Flex;
+        }
+
+        private void Start()
+        {
+            if (GameSession.Current != null)
+            {
+                AutoConnect();
+            }
         }
     }
 }

@@ -1,4 +1,4 @@
-"""Bodies shared by several routes: affordances, the actions offered to the player, and their parameters (docs/08 §4)."""
+"""Shared route bodies: player affordances, offered actions and their parameters (docs/08 §4)."""
 
 from typing import Literal
 

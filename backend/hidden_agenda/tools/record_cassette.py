@@ -30,9 +30,7 @@ def event_hash(session: RunSession) -> str:
     return digest.hexdigest()
 
 
-async def submit_verb(
-    session: RunSession, verb: str, command_index: int, text: str | None = None
-) -> Command:
+async def submit_verb(session: RunSession, verb: str, command_index: int, text: str | None = None) -> Command:
     """Submits the first current affordance for one verb and returns the command."""
     options = player_options(session.run_context())
     option = next(
@@ -77,9 +75,7 @@ async def record(output: Path) -> None:
                 await submit_verb(session, "end_conversation", 2),
             ]
             for index in range(6):
-                available = {
-                    option.option.def_id for option in player_options(session.run_context())
-                }
+                available = {option.option.def_id for option in player_options(session.run_context())}
                 verb = "wait" if "wait" in available else "pass_turn"
                 commands.append(await submit_verb(session, verb, index + 3))
             save_cassette(setup.gateway.cassette.records, output)

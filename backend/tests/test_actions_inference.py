@@ -47,13 +47,9 @@ def test_clarify_drops_the_players_reading_but_not_what_was_heard() -> None:
     run_proposal(ctx, proposal(PLAYER, "converse", target=HALE, choice="in_person"))
     claims = [
         Proposition(predicate="was_at", subject=PLAYER, object="loc:mess", t_from=120, t_to=240),
-        Proposition(
-            predicate="was_at", subject=REYES, object="loc:cold_store", t_from=120, t_to=240
-        ),
+        Proposition(predicate="was_at", subject=REYES, object="loc:cold_store", t_from=120, t_to=240),
     ]
-    run_proposal(
-        ctx, proposal(PLAYER, "say", text="I was in the mess; Reyes was not.", claims=claims)
-    )
+    run_proposal(ctx, proposal(PLAYER, "say", text="I was in the mess; Reyes was not.", claims=claims))
     heard = list(ctx.state.minds.assertions)
 
     run_instant(ctx, proposal(PLAYER, "clarify", choice="1"))
@@ -68,15 +64,11 @@ def test_public_statement_reaches_the_whole_station() -> None:
     ctx = together(PLAYER)
     claim = Proposition(predicate="was_at", subject=HALE, object="loc:cold_store", t_from=120)
 
-    [event] = run_proposal(
-        ctx, proposal(PLAYER, "public_statement", text="Hale was there.", claims=[claim])
-    )
+    [event] = run_proposal(ctx, proposal(PLAYER, "public_statement", text="Hale was there.", claims=[claim]))
 
     [assertion] = ctx.state.minds.assertions
     assert set(assertion.listeners) >= {HALE, REYES}
-    assert {
-        perception.channel for perception in event.perceived_by if perception.actor != PLAYER
-    } == {"station_audio"}
+    assert {perception.channel for perception in event.perceived_by if perception.actor != PLAYER} == {"station_audio"}
 
 
 def test_present_evidence_shows_the_item_not_the_conclusion() -> None:
@@ -149,9 +141,7 @@ def test_expose_without_leverage_is_rejected() -> None:
 def test_an_action_with_too_many_bindings_becomes_one_open_option() -> None:
     """Forging a log is offered as one open option; filling it in binds the rest, and an unknown room gives None."""
     ctx = together(PLAYER, place="loc:control")
-    ctx.state.world.secrets["secret:knows_password"] = SecretState(
-        id="secret:knows_password", holder=PLAYER
-    )
+    ctx.state.world.secrets["secret:knows_password"] = SecretState(id="secret:knows_password", holder=PLAYER)
 
     [forge] = [choice for choice in player_options(ctx) if choice.option.def_id == "forge_log"]
     assert [param.name for param in forge.open_params] == ["target", "location", "window"]

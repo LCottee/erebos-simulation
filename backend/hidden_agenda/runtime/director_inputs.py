@@ -27,14 +27,13 @@ BROKEN_TYPE = "commitment_broken"
 PLAYER_TOKEN = "player"
 
 
-def eval_context(
-    ctx: RunContext, owner: str, bindings: dict[str, str] | None = None
-) -> EvalContext:
+def eval_context(ctx: RunContext, owner: str, bindings: dict[str, str] | None = None) -> EvalContext:
     """Returns a context for evaluating conditions against the truth, from `owner`'s point of view.
 
     Args:
         owner: The actor the condition is about (what `self` refers to).
         bindings: Ids for the condition's named slots, by slot name (e.g. `target` to an actor id).
+        ctx: The active run or rule context.
     """
     source = TruthSource(state=ctx.state, events=ctx.events)
     return EvalContext(owner=owner, bindings=bindings or {}, player_id=ctx.player_id, source=source)
@@ -52,11 +51,7 @@ def card_binding(ctx: RunContext, card: DeckCard) -> dict[str, str] | None:
         spec = card.bind[name]
         excluded = ctx.player_id if spec.not_ == PLAYER_TOKEN else spec.not_
         if spec.kind == "actor":
-            pool = [
-                a
-                for a in sorted(world.actors)
-                if world.actors[a].status not in GONE_STATUSES and a != excluded
-            ]
+            pool = [a for a in sorted(world.actors) if world.actors[a].status not in GONE_STATUSES and a != excluded]
         elif spec.kind == "item":
             pool = [
                 i
@@ -68,9 +63,7 @@ def card_binding(ctx: RunContext, card: DeckCard) -> dict[str, str] | None:
         candidates_per_slot.append(pool)
     for combination in itertools.product(*candidates_per_slot):
         binding = dict(zip(sorted(card.bind), combination, strict=True))
-        if card.requires is None or evaluate(
-            card.requires, eval_context(ctx, ctx.player_id, binding)
-        ):
+        if card.requires is None or evaluate(card.requires, eval_context(ctx, ctx.player_id, binding)):
             return binding
     return None
 
@@ -96,11 +89,7 @@ def culprit_cap(ctx: RunContext) -> CulpritCap | None:
     """
     story = ctx.tuning.storyteller
     culprit = ctx.truth.roles.get(CULPRIT_SLOT) if ctx.truth is not None else None
-    if (
-        culprit is None
-        or ctx.state.world.t >= story.cap_lifts_t
-        or evidence_for(ctx).get(culprit, 0)
-    ):
+    if culprit is None or ctx.state.world.t >= story.cap_lifts_t or evidence_for(ctx).get(culprit, 0):
         return None
     return CulpritCap(culprit=culprit, ceiling=story.npc_culprit_cap, exempt=ctx.player_id)
 
@@ -119,11 +108,7 @@ def is_progress(ctx: RunContext, event: Event, tokens: set[str]) -> bool:
     """Checks whether the event gave the player a record or a fact that touches one of the progress `tokens`."""
     facts = ctx.state.minds.facts
     for change in event.changes:
-        if (
-            isinstance(change, RecordSeenAdded)
-            and change.actor == ctx.player_id
-            and change.seen.record_id in tokens
-        ):
+        if isinstance(change, RecordSeenAdded) and change.actor == ctx.player_id and change.seen.record_id in tokens:
             return True
         if isinstance(change, KnowledgeAdded) and change.actor == ctx.player_id:
             fact = facts.get(change.entry.fact_id)
@@ -168,9 +153,7 @@ def act_bounds(ctx: RunContext) -> tuple[int, list[str]]:
     act = 1 if world.t < story.act2_t else 2 if world.t < story.act3_t else 3
     ends = {1: story.act2_t, 2: story.act3_t}.get(act, world.deadline_t)
     truth = eval_context(ctx, ctx.player_id)
-    unmet = [
-        t.id for t in ctx.content.act_targets if t.act == act and not evaluate(t.condition, truth)
-    ]
+    unmet = [t.id for t in ctx.content.act_targets if t.act == act and not evaluate(t.condition, truth)]
     return ends, unmet
 
 
@@ -180,9 +163,7 @@ def act_option_counts(ctx: RunContext, unmet: list[str], npcs: list[str]) -> dic
     counts: dict[str, int] = {}
     for actor in npcs:
         known = build_known_world(ctx.state, actor, ctx.incident)
-        counts[actor] = sum(
-            1 for option in legal_actions(ctx.rules(), actor, known) if option.def_id in defs
-        )
+        counts[actor] = sum(1 for option in legal_actions(ctx.rules(), actor, known) if option.def_id in defs)
     return counts
 
 
@@ -197,20 +178,14 @@ def act_target_defs(ctx: RunContext, unmet: list[str]) -> set[str]:
     }
 
 
-def fitting_templates(
-    ctx: RunContext, actor: str, templates: list[StorytellerTemplate]
-) -> list[str]:
+def fitting_templates(ctx: RunContext, actor: str, templates: list[StorytellerTemplate]) -> list[str]:
     """Returns the ids of the situational objective templates the Storyteller could give the actor now.
 
     A template fits when its condition holds for the actor and the actor does not already have its
     objective. None fit once the actor holds `cognition.max_situational_objectives` situational objectives.
     """
     held = ctx.state.world.objectives.get(actor, [])
-    situational = sum(
-        1
-        for objective in held
-        if ctx.content.objectives[objective.objective_id].kind == "situational"
-    )
+    situational = sum(1 for objective in held if ctx.content.objectives[objective.objective_id].kind == "situational")
     if situational >= ctx.tuning.cognition.max_situational_objectives:
         return []
     owned = {objective.objective_id for objective in held}
@@ -240,34 +215,29 @@ def eligible_cards(ctx: RunContext) -> list[str]:
 
 
 def channel_rooms(ctx: RunContext) -> set[str]:
-    """Returns the rooms the player has a channel on: the room they are in, rooms they watch on camera and
+    """Returns the rooms available through player channels.
+
+    Returns the rooms the player has a channel on: the room they are in, rooms they watch on camera and
     rooms they can hear.
     """
     world = ctx.state.world
     cameras = {loc.camera: loc.id for loc in world.locations.values() if loc.camera is not None}
     rooms = {world.actors[ctx.player_id].location, *world.player_channels.audio}
-    return rooms | {
-        cameras[camera] for camera in world.player_channels.cameras if camera in cameras
-    }
+    return rooms | {cameras[camera] for camera in world.player_channels.cameras if camera in cameras}
 
 
-def build_director_inputs(
-    ctx: RunContext, pending: list[PendingInfo] | None = None
-) -> DirectorInputs:
+def build_director_inputs(ctx: RunContext, pending: list[PendingInfo] | None = None) -> DirectorInputs:
     """Returns the Storyteller's summary of the run at the current tick.
 
     Args:
         pending: This tick's not-yet-resolved NPC proposals, needed only for the hold step.
+        ctx: The active run or rule context.
     """
     world = ctx.state.world
     story = ctx.tuning.storyteller
     start_t = ctx.tuning.rules.start_t
     player = world.actors[ctx.player_id]
-    npcs = sorted(
-        a
-        for a, actor in world.actors.items()
-        if a != ctx.player_id and actor.status not in GONE_STATUSES
-    )
+    npcs = sorted(a for a, actor in world.actors.items() if a != ctx.player_id and actor.status not in GONE_STATUSES)
     channels = channel_rooms(ctx)
     talk = world.conversation
     talk_at = (
@@ -283,22 +253,12 @@ def build_director_inputs(
         other
         for e in ctx.events
         if e.t >= recent and e.actor is not None
-        for other in (
-            [*e.targets]
-            if e.actor == ctx.player_id
-            else [e.actor]
-            if ctx.player_id in e.targets
-            else []
-        )
+        for other in ([*e.targets] if e.actor == ctx.player_id else [e.actor] if ctx.player_id in e.targets else [])
         if other in world.actors and other != ctx.player_id
     }
-    open_objectives = {
-        a for a in npcs if any(o.status == "open" for o in world.objectives.get(a, []))
-    }
+    open_objectives = {a for a in npcs if any(o.status == "open" for o in world.objectives.get(a, []))}
     adrift = [
-        a
-        for a in npcs
-        if world.objectives.get(a) and a not in open_objectives and world.actors[a].status == "free"
+        a for a in npcs if world.objectives.get(a) and a not in open_objectives and world.actors[a].status == "free"
     ]
     act_ends, unmet = act_bounds(ctx)
     warn = act_ends - world.t <= story.act_warning_min
@@ -315,27 +275,21 @@ def build_director_inputs(
         npc_locations={a: world.actors[a].location for a in npcs},
         pending=pending or [],
         player_in_conversation_at=talk_at,
-        player_warned_by={
-            w.attacker for w in world.warnings if world.t - w.t <= story.warning_valid_min
-        },
+        player_warned_by={w.attacker for w in world.warnings if world.t - w.t <= story.warning_valid_min},
         player_status=player.status,
         player_suspicion=player.suspicion,
         player_evidence_for=evidence_for(ctx),
         open_threads=sorted(threads),
         npcs_adrift=adrift,
         npcs_with_objectives=sorted(open_objectives),
-        open_threats=sum(
-            1 for c in world.commitments.values() if c.kind == THREAT_KIND and c.status == "open"
-        ),
+        open_threats=sum(1 for c in world.commitments.values() if c.kind == THREAT_KIND and c.status == "open"),
         broken_commitments=sum(1 for e in ctx.events if e.type == BROKEN_TYPE and e.t >= recent),
         mean_npc_stress=sum(a.stress for a in free_npcs) / len(free_npcs) if free_npcs else 0.0,
         radio_up=world.flags.radio_up,
         eligible_cards=eligible_cards(ctx),
         opportunity_kinds={c.id: c.kind for c in ctx.content.deck.values() if c.kind is not None},
         act_targets_unmet=unmet,
-        act_option_counts=act_option_counts(ctx, unmet, sorted(open_objectives))
-        if warn and unmet
-        else {},
+        act_option_counts=act_option_counts(ctx, unmet, sorted(open_objectives)) if warn and unmet else {},
         act_ends_t=act_ends,
         seat_order=sorted(world.actors, key=lambda a: world.actors[a].seat_order),
         last_contact_t=contact,

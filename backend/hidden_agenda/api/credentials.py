@@ -61,9 +61,7 @@ def run_provider(settings: Settings) -> RunProvider:
     if settings.provider == "remote":
         return RunProvider(kind="remote", model_label=settings.remote_model)
     if settings.provider == "local":
-        labels = {
-            entry.model_id: entry.label for entry in load_manifest(settings.models_dir).models
-        }
+        labels = {entry.model_id: entry.label for entry in load_manifest(settings.models_dir).models}
         return RunProvider(
             kind="local",
             model_label=labels.get(settings.local_model_id or "", settings.local_model_id),

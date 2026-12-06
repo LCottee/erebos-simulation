@@ -12,10 +12,10 @@ from pydantic import BaseModel
 
 from hidden_agenda.agents.decisions import chosen_option, invalid_choice_reason
 from hidden_agenda.agents.models import StrategicDecision
-from hidden_agenda.agents.prompts import SECTIONS, PromptKit, render_messages
+from hidden_agenda.agents.prompts import PromptKit, render_messages
 from hidden_agenda.core.models import ActionOption, ActionParams
 from hidden_agenda.llm.gateway import Gateway, build_request
-from hidden_agenda.llm.models import P1_BLOCKING
+from hidden_agenda.llm.models import P1_BLOCKING, RequestSpec
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.knowledge import build_knowledge_view
 from hidden_agenda.runtime.models import CognitionState
@@ -37,7 +37,9 @@ class VoteOverride(BaseModel):
 
 
 def override_voters(ctx: RunContext) -> list[str]:
-    """Returns the LLM-controlled NPCs at the meeting who have not voted yet and whose unexpired
+    """Returns NPCs controlled by the meeting override model.
+
+    Returns the LLM-controlled NPCs at the meeting who have not voted yet and whose unexpired
     intention names the nominee or the nominator. Empty unless the meeting is in its voting phase.
     """
     world = ctx.state.world
@@ -58,9 +60,7 @@ def override_voters(ctx: RunContext) -> list[str]:
     ]
 
 
-async def ask_vote(
-    ctx: RunContext, gateway: Gateway, voter: str, nomination: Nomination
-) -> VoteOverride:
+async def ask_vote(ctx: RunContext, gateway: Gateway, voter: str, nomination: Nomination) -> VoteOverride:
     """Asks one voter how it votes, with one LLM call that the coming tick waits for.
 
     The yes and no options are shown in an order drawn from the voter's own random stream, and the
@@ -77,8 +77,7 @@ async def ask_vote(
             option_id=f"{VOTE_DEF}:{yes}",
             def_id=VOTE_DEF,
             params=ActionParams(vote_yes=yes),
-            label=labels["yes" if yes else "no"]
-            + (labels["inclination"] if yes == leaning else ""),
+            label=labels["yes" if yes else "no"] + (labels["inclination"] if yes == leaning else ""),
             success=1.0,
             risk=0.0,
             advances=[],
@@ -87,9 +86,7 @@ async def ask_vote(
         )
         for yes in order
     ]
-    view = build_knowledge_view(
-        ctx, voter, ctx.runtime.cognition.get(voter, CognitionState()), world.t
-    )
+    view = build_knowledge_view(ctx, voter, ctx.runtime.cognition.get(voter, CognitionState()), world.t)
     kit = PromptKit(ctx.content.characters[voter], ctx.tuning.prompt, ctx.tuning.odds, shown)
     names = view.names
     fields = {
@@ -97,13 +94,15 @@ async def ask_vote(
         "nominator": names.get(nomination.nominator, nomination.nominator),
         "charge": nomination.charge,
     }
-    messages = render_messages(template, view, kit, SECTIONS, fields=fields)
+    messages = render_messages(template, view, kit, fields=fields)
     request = build_request(
-        PROFILE,
-        ctx.content.llm.profiles[PROFILE],
-        P1_BLOCKING,
-        voter,
-        world.t,
+        RequestSpec(
+            profile=PROFILE,
+            sampling=ctx.content.llm.profiles[PROFILE],
+            priority=P1_BLOCKING,
+            actor=voter,
+            t=world.t,
+        ),
         messages,
         StrategicDecision,
     )
@@ -126,8 +125,4 @@ async def vote_overrides(ctx: RunContext, gateway: Gateway | None) -> list[VoteO
     current = meeting.current if meeting is not None else None
     if gateway is None or current is None:
         return []
-    return list(
-        await asyncio.gather(
-            *(ask_vote(ctx, gateway, voter, current) for voter in override_voters(ctx))
-        )
-    )
+    return list(await asyncio.gather(*(ask_vote(ctx, gateway, voter, current) for voter in override_voters(ctx))))

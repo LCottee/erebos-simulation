@@ -135,9 +135,7 @@ def gather_premises(minds_input: MindsInput, actor_id: str, tick_min: int) -> li
         for record in minds_input.records_read.get(actor_id, [])
     ]
     believed = [
-        Premise(
-            source="believed", prop=minds.claims[belief.claim_id].prop, confidence=belief.confidence
-        )
+        Premise(source="believed", prop=minds.claims[belief.claim_id].prop, confidence=belief.confidence)
         for _, belief in sorted(minds.beliefs.get(actor_id, {}).items())
         if minds_input.t - tick_min <= belief.t_updated < minds_input.t
     ]
@@ -171,9 +169,7 @@ def match_rule(rule: InferenceRule, premises: list[Premise]) -> list[PremiseMatc
     return matches
 
 
-def apply_filters(
-    rule: InferenceRule, match: PremiseMatch, ctx: FilterContext
-) -> list[dict[str, str]]:
+def apply_filters(rule: InferenceRule, match: PremiseMatch, ctx: FilterContext) -> list[dict[str, str]]:
     """Runs a rule's filters in order over one match and returns the bindings that survive.
 
     Filters may reject a match or bind new variables, and one match can yield several bindings.
@@ -181,17 +177,11 @@ def apply_filters(
     results = [match.bindings]
     for spec in rule.filters:
         context = ctx.model_copy(update={"premises": match.props})
-        results = [
-            extended
-            for bindings in results
-            for extended in FILTERS[spec.filter](spec, bindings, context)
-        ]
+        results = [extended for bindings in results for extended in FILTERS[spec.filter](spec, bindings, context)]
     return results
 
 
-def conclude(
-    rule: InferenceRule, bindings: dict[str, str], match: PremiseMatch
-) -> Proposition | None:
+def conclude(rule: InferenceRule, bindings: dict[str, str], match: PremiseMatch) -> Proposition | None:
     """Builds the proposition the rule concludes, or returns None if a variable is still unbound.
 
     With `time_from_source`, the conclusion takes the time range of the first matched premise.
@@ -233,9 +223,7 @@ def knowledge_beats_belief(
         if belief.confidence <= belief_tuning.contradicted_floor:
             continue
         if any(props_contradict(prop, fact) for fact in known):
-            lowered = belief.model_copy(
-                update={"confidence": belief_tuning.contradicted_floor, "t_updated": t}
-            )
+            lowered = belief.model_copy(update={"confidence": belief_tuning.contradicted_floor, "t_updated": t})
             changes.append(ledger.set_belief(actor_id, lowered))
     return changes
 
@@ -266,9 +254,7 @@ def run_inference(
         if not premises:
             continue
         changes += knowledge_beats_belief(ledger, actor_id, premises, belief_tuning, minds_input.t)
-        ctx = FilterContext(
-            known=minds_input.known[actor_id], implicating_keys=implicating_keys, premises=[]
-        )
+        ctx = FilterContext(known=minds_input.known[actor_id], implicating_keys=implicating_keys, premises=[])
         for rule in rules:
             changes += fire_rule(rule, premises, ctx, ledger, minds_input.t)
     return changes
@@ -302,8 +288,6 @@ def fire_rule(
             if existing is not None and existing.confidence >= confidence:
                 continue
             sources = sorted({*(existing.sources if existing else []), rule.id})
-            belief = Belief(
-                claim_id=lookup.claim_id, confidence=confidence, sources=sources, t_updated=t
-            )
+            belief = Belief(claim_id=lookup.claim_id, confidence=confidence, sources=sources, t_updated=t)
             changes += [*lookup.created, ledger.set_belief(actor_id, belief)]
     return changes

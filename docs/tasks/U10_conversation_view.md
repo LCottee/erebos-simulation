@@ -1,10 +1,17 @@
 # U10 — Conversation view
 
-**Area:** client/UI · **Depends on:** U03 (U04 for live) · **Size:** M
+**Area:** client/UI · **Depends on:** U04 for live; fixture store completed · **Size:** M
 
 ## Goal
 
 The portrait conversation overlay: portrait with six expressions, streaming transcript, player input (max 400 chars), clock and per-exchange cost, "taken as" lines with clarify, patience body language, commitment stamps.
+
+## Current status and remaining work
+
+The view and transcript model exist, with EditMode tests for transcript
+handling. The view and its envelope/command events still need to be wired into
+a scene and exercised with fixture playback and live affordances. Supply the
+portrait expressions and verify all presentation and exit behaviour below.
 
 ## Read first
 

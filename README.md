@@ -11,7 +11,7 @@ A run is one in-game day, from 06:00 until the relief aircraft lands at 18:00, a
 The project has two parts:
 
 - **Backend (`backend/`, Python 3.12, FastAPI)**: the authoritative simulation. It owns the world state, the game rules, what each character knows and believes, the scenario generator and the debrief.
-- **Client (Unity 6, not in this repo yet)**: presentation only. It shows camera feeds, terminals and scenes, and it never sees hidden information during a run.
+- **Client (`client/`, Unity 6)**: presentation only. It shows camera feeds, terminals and scenes, and it never sees hidden information during a run. Much of its live integration and presentation remains unfinished.
 
 The client starts the backend as a local process and talks to it over HTTP and a WebSocket on `127.0.0.1`.
 
@@ -28,6 +28,7 @@ Start with [`AGENTS.md`](AGENTS.md) for the architecture and its rules, and [`do
 | `content/` | All game data as YAML: characters, actions, secrets, objectives, prompts, the Erebus scenario, anomalies and every tuning number (`tuning.yaml`) |
 | `schemas/v1/` | JSON Schemas generated from the API's data types; the Unity client's C# types are generated from these |
 | `fixtures/client/` | Sample API output for building the Unity client without running the backend |
+| `client/` | Unity project, fixture previews and client code |
 | `tools/packaging/` | PyInstaller build for the standalone backend |
 | `docs/` | Design documents; `docs/tasks/` lists the work still to do |
 
@@ -160,6 +161,16 @@ export HA_REMOTE_KEY=sk-...
 
 Other settings: `HA_PORT`, `HA_DATA_DIR`, `HA_MODELS_DIR` and `HA_CONTENT_DIR`, which loads game data from another folder.
 
+## Unity scene previews
+
+Open `client` in Unity 6000.6.11f1 and open scenes from `Assets/HiddenAgenda/Scenes`.
+`CrtFeedPreview` shows a test pattern; use its slider to compare the CRT effects.
+`ControlRoom` uses fixture data: click a hotspot to look closer, and right-click or
+press Escape to return to the seat. The terminal buttons open fixture-backed apps.
+Use the arrow keys to switch `LabB` shots. Both spaces are greybox placeholders.
+`Debrief` shows an empty state until a report is supplied; this preview is not
+wired to a live completed run.
+
 ## Tests and checks
 
 ```bash
@@ -180,9 +191,10 @@ Coding standards are in [`docs/11_code_standards.md`](docs/11_code_standards.md)
 
 ## Status
 
-The backend simulation, the agent runtime, the scenario generator, the debrief and the HTTP API are implemented and tested with a mock model. Still to do, as listed in [`docs/tasks/README.md`](docs/tasks/README.md):
+The backend simulation, agent runtime, scenario generator, debrief and HTTP API are implemented and tested with a mock model. The Windows packaged backend and real-model cassette replay have also been exercised. Still to do, as listed in [`docs/tasks/README.md`](docs/tasks/README.md):
 
-- checking the packaged backend on the target operating systems;
-- testing and tuning with a real language model;
-- the Unity client.
+- checking the packaged backend on other target operating systems;
+- correcting live-eval metrics and testing and tuning the model;
+- completing the Unity client's live integration, presentation and visual acceptance;
+- making Ruff and formatting checks pass.
 

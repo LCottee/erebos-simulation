@@ -19,6 +19,7 @@ from hidden_agenda.agents.models import Reflection, StrategicDecision
 from hidden_agenda.agents.options import score_options, shown_options
 from hidden_agenda.agents.runtime import fallback_option, option_proposal, strategist_messages
 from hidden_agenda.core.models import ActionOption, Intention, Memory, Proposal
+from hidden_agenda.director.models import StrategicJobPriority
 from hidden_agenda.director.policy import strategic_job_priority
 from hidden_agenda.epistemics.models import KnowledgeView
 from hidden_agenda.llm.budget import bucket_for, can_spend, charge_call
@@ -30,13 +31,20 @@ from hidden_agenda.llm.models import (
     BudgetState,
     CallResult,
     LlmRequest,
+    RequestSpec,
 )
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.director_inputs import channel_rooms
 from hidden_agenda.runtime.exchange import resolve_exchanges
 from hidden_agenda.runtime.knowledge import build_knowledge_view
 from hidden_agenda.runtime.memory import ask_reflector, reflection_input
-from hidden_agenda.runtime.models import CognitionState
+from hidden_agenda.runtime.models import (
+    CognitionAnswers,
+    CognitionState,
+    CognitionWork,
+    ExchangeBatch,
+    Speculation,
+)
 from hidden_agenda.runtime.salience import classify, objective_entities_of, trigger_salience
 from hidden_agenda.runtime.views import perceived_events
 from hidden_agenda.runtime.vote import VoteOverride, vote_overrides
@@ -89,11 +97,7 @@ def thinking_actors(ctx: RunContext) -> list[str]:
     world = ctx.state.world
     partner = world.conversation.partner if world.conversation else None
     meeting = world.meeting
-    seated = (
-        set(meeting_present(world))
-        if meeting and meeting.phase not in {"assembling", "ended"}
-        else set()
-    )
+    seated = set(meeting_present(world)) if meeting and meeting.phase not in {"assembling", "ended"} else set()
     return [
         actor.id
         for actor in sorted(world.actors.values(), key=lambda a: a.id)
@@ -113,19 +117,14 @@ def update_salience(ctx: RunContext, actor_id: str, since_t: int) -> CognitionSt
     """
     tuning = ctx.tuning
     state = ctx.runtime.cognition.get(actor_id, CognitionState())
-    recent = [
-        e for e in ctx.events if e.t >= since_t and any(p.actor == actor_id for p in e.perceived_by)
-    ]
+    recent = [e for e in ctx.events if e.t >= since_t and any(p.actor == actor_id for p in e.perceived_by)]
     objective_entities = objective_entities_of(ctx, actor_id)
     triggers = [
         trigger
         for perceived in perceived_events(recent, ctx.state.minds)
-        if perceived.perceiver == actor_id
-        and (trigger := classify(perceived, actor_id, ctx)) is not None
+        if perceived.perceiver == actor_id and (trigger := classify(perceived, actor_id, ctx)) is not None
     ]
-    total = state.salience + sum(
-        trigger_salience(t, objective_entities, tuning.salience) for t in triggers
-    )
+    total = state.salience + sum(trigger_salience(t, objective_entities, tuning.salience) for t in triggers)
     urgent = state.urgent or any(t.cause in tuning.cognition.urgent_causes for t in triggers)
     noted = [t for t in triggers if t.cause != "routine"] or triggers[-3:]
     return state.model_copy(
@@ -133,9 +132,7 @@ def update_salience(ctx: RunContext, actor_id: str, since_t: int) -> CognitionSt
             "salience": total,
             "urgent": urgent,
             "triggers": [*state.triggers, *(t.text for t in noted)][-5:],
-            "trigger_entities": sorted(
-                {*state.trigger_entities, *(e for t in noted for e in t.entities)}
-            ),
+            "trigger_entities": sorted({*state.trigger_entities, *(e for t in noted for e in t.entities)}),
         }
     )
 
@@ -168,7 +165,9 @@ def option_order(ctx: RunContext, actor_id: str, size: int) -> list[int]:
 
 
 def shown_options_for(ctx: RunContext, view: KnowledgeView) -> list[ActionOption]:
-    """Scores the NPC's legal options and returns up to `options.max_shown` of them (pinned first, then the best)
+    """Returns the options shown for one NPC decision.
+
+    Scores the NPC's legal options and returns up to `options.max_shown` of them (pinned first, then the best)
     in a seeded random order.
     """
     content = ctx.content
@@ -178,27 +177,20 @@ def shown_options_for(ctx: RunContext, view: KnowledgeView) -> list[ActionOption
     return shown_options(scored, size, option_order(ctx, view.actor, size))
 
 
-class Speculation(BaseModel):
-    """A strategist answer computed before its tick, keyed by the hash of its exact request (docs/03 §8.2)."""
-
-    key: str
-    result: CallResult[StrategicDecision]
-
-
-def strategist_request(
-    ctx: RunContext, view: KnowledgeView, shown: list[ActionOption]
-) -> LlmRequest:
+def strategist_request(ctx: RunContext, view: KnowledgeView, shown: list[ActionOption]) -> LlmRequest:
     """Builds the strategist LLM request for one NPC's decision, at the priority the tick waits on."""
     persona = ctx.content.characters[view.actor]
     return build_request(
-        "strategist",
-        ctx.content.llm.profiles["strategist"],
-        P1_BLOCKING,
-        view.actor,
-        view.known.t,
+        RequestSpec(
+            profile="strategist",
+            sampling=ctx.content.llm.profiles["strategist"],
+            priority=P1_BLOCKING,
+            actor=view.actor,
+            t=view.known.t,
+            budget_kind="strategic",
+        ),
         strategist_messages(view, persona, ctx.content, shown),
         StrategicDecision,
-        "strategic",
     )
 
 
@@ -255,10 +247,7 @@ async def speculate(ctx: RunContext, gateway: Gateway) -> dict[str, Speculation]
         jobs.append((actor_id, request, shown))
     ctx.rolls.restore(saved)
     results = await asyncio.gather(
-        *(
-            gateway.call(r, StrategicDecision, check=partial(invalid_choice_reason, shown=shown))
-            for _, r, shown in jobs
-        )
+        *(gateway.call(r, StrategicDecision, check=partial(invalid_choice_reason, shown=shown)) for _, r, shown in jobs)
     )
     return {
         actor_id: Speculation(key=request_hash(request, gateway.model_id), result=result)
@@ -269,9 +258,7 @@ async def speculate(ctx: RunContext, gateway: Gateway) -> dict[str, Speculation]
 def fallback_proposal(ctx: RunContext, view: KnowledgeView) -> Proposal | None:
     """Returns the rule-based proposal for an NPC: a reactive response if one applies, else its routine, else None."""
     persona = ctx.content.characters[view.actor]
-    option, source = fallback_option(
-        view, persona, ctx.content, ctx.state.world.actors[view.actor].location
-    )
+    option, source = fallback_option(view, persona, ctx.content, ctx.state.world.actors[view.actor].location)
     return option_proposal(view, option, source, None) if option is not None else None
 
 
@@ -290,9 +277,7 @@ def decision_outcome(
     if decision is None or option is None:
         return fallback_proposal(ctx, view), None, NO_CHOICE
     definition = ctx.content.actions[option.def_id]
-    proposal = to_proposal(
-        view, decision, option, definition.text_param is not None, set(ctx.content.predicates)
-    )
+    proposal = to_proposal(view, decision, option, definition.text_param is not None, set(ctx.content.predicates))
     update = None
     if decision.intention is not None:
         targets = [target for target in decision.intention_targets if target in view.names]
@@ -312,9 +297,7 @@ def current_budget(ctx: RunContext) -> BudgetState:
     return bucket_for(current, ctx.state.world.t, start)
 
 
-def strategic_job_order(
-    ctx: RunContext, jobs: list[str], views: dict[str, KnowledgeView]
-) -> list[str]:
+def strategic_job_order(ctx: RunContext, jobs: list[str], views: dict[str, KnowledgeView]) -> list[str]:
     """Sorts NPCs due a strategic decision into the order the budget serves them (Storyteller power S11, docs/06 §A5).
 
     NPCs the Storyteller prioritised come first, then the rest by S11 rank: urgency, follow-through,
@@ -329,12 +312,113 @@ def strategic_job_order(
         state = ctx.runtime.cognition[actor]
         intention = views[actor].intention
         return strategic_job_priority(
-            state.urgent, state.followup_due, ctx.runtime.spotlight_debt.get(actor, 0), state.salience,
-            intention is not None and ctx.player_id in intention.targets,
-            world.actors[actor].location in watched, ctx.tuning.storyteller,
-        )  # fmt: skip
+            StrategicJobPriority(
+                urgent=state.urgent,
+                followup=state.followup_due,
+                debt=ctx.runtime.spotlight_debt.get(actor, 0),
+                salience=state.salience,
+                targets_player=intention is not None and ctx.player_id in intention.targets,
+                watched=world.actors[actor].location in watched,
+            ),
+            ctx.tuning.storyteller,
+        )
 
     return sorted(jobs, key=lambda a: (a not in priority, -rank(a), a))
+
+
+def prepare_cognition(ctx: RunContext, gateway: Gateway | None, tier: str) -> CognitionWork:
+    """Builds the views, affordable calls and reflection work for one tick."""
+    t = ctx.state.world.t
+    budget = current_budget(ctx)
+    caps = getattr(ctx.tuning.budget, tier)
+    views: dict[str, KnowledgeView] = {}
+    jobs: list[str] = []
+    for actor_id in thinking_actors(ctx):
+        state = update_salience(ctx, actor_id, t)
+        ctx.runtime.cognition[actor_id] = state
+        views[actor_id] = build_knowledge_view(ctx, actor_id, state, t)
+        if gateway is not None and strategic_due(state, t, ctx):
+            jobs.append(actor_id)
+    affordable: list[str] = []
+    for actor_id in strategic_job_order(ctx, jobs, views):
+        if can_spend(budget, "strategic", caps):
+            affordable.append(actor_id)
+            budget = charge_call(budget, "strategic", 0)
+    reflecting: dict[str, list[Memory]] = {}
+    if gateway is not None:
+        for actor_id in sorted(views):
+            memories = reflection_input(ctx, actor_id, ctx.runtime.cognition[actor_id], t)
+            if memories and can_spend(budget, "reflection", caps):
+                reflecting[actor_id] = memories
+                budget = charge_call(budget, "reflection", 0)
+                ctx.runtime.cognition[actor_id] = ctx.runtime.cognition[actor_id].model_copy(
+                    update={"last_reflection_t": t}
+                )
+    return CognitionWork(
+        views=views,
+        budget=budget,
+        affordable=affordable,
+        reflecting=reflecting,
+        shown={actor: shown_options_for(ctx, views[actor]) for actor in affordable},
+    )
+
+
+async def answer_cognition(
+    ctx: RunContext,
+    gateway: Gateway,
+    work: CognitionWork,
+    speculated: dict[str, Speculation] | None,
+) -> CognitionAnswers:
+    """Runs all strategic and reflection calls selected for one tick."""
+    strategic, reflected = await asyncio.gather(
+        asyncio.gather(
+            *(
+                ask_strategist(ctx, gateway, work.views[actor], work.shown[actor], speculated)
+                for actor in work.affordable
+            )
+        ),
+        asyncio.gather(
+            *(ask_reflector(ctx, gateway, work.views[actor], memories) for actor, memories in work.reflecting.items())
+        ),
+    )
+    return CognitionAnswers(
+        strategic=dict(zip(work.affordable, strategic, strict=True)),
+        reflected=dict(zip(work.reflecting, reflected, strict=True)),
+    )
+
+
+def apply_cognition_answers(
+    ctx: RunContext,
+    work: CognitionWork,
+    answers: CognitionAnswers,
+    plan: TickPlan,
+) -> BudgetState:
+    """Turns model answers into proposals and updates the cognition budget."""
+    t = ctx.state.world.t
+    budget = work.budget
+    for actor_id, reflection_answer in answers.reflected.items():
+        budget = charge_call(budget, "free", reflection_answer.tokens_out)
+        if reflection_answer.value is not None:
+            plan.reflections.append(
+                ReflectionNote(
+                    actor=actor_id,
+                    reflection=reflection_answer.value,
+                    memories=work.reflecting[actor_id],
+                )
+            )
+    for actor_id, view in work.views.items():
+        strategic_answer = answers.strategic.get(actor_id)
+        if strategic_answer is None:
+            proposal = follow_through(ctx, view) or fallback_proposal(ctx, view)
+        else:
+            proposal, update, label = decision_outcome(ctx, view, work.shown[actor_id], strategic_answer)
+            budget = charge_call(budget, "free", strategic_answer.tokens_out)
+            record_choice(ctx, actor_id, t, label)
+            if update is not None:
+                plan.intentions.append(update)
+        if proposal is not None:
+            plan.proposals.append(proposal)
+    return budget
 
 
 async def plan_tick(
@@ -358,78 +442,26 @@ async def plan_tick(
             their queued proposals keep waiting.
         speculated: Answers computed ahead by `speculate`; used only for an identical request.
     """
-    t = ctx.state.world.t
-    budget = current_budget(ctx)
-    caps = getattr(ctx.tuning.budget, tier)
-    views: dict[str, KnowledgeView] = {}
-    jobs: list[str] = []
-    for actor_id in thinking_actors(ctx):
-        state = update_salience(ctx, actor_id, t)
-        ctx.runtime.cognition[actor_id] = state
-        views[actor_id] = build_knowledge_view(ctx, actor_id, state, t)
-        if gateway is not None and strategic_due(state, t, ctx):
-            jobs.append(actor_id)
-    jobs = strategic_job_order(ctx, jobs, views)
-    affordable = []
-    for actor_id in jobs:
-        if can_spend(budget, "strategic", caps):
-            affordable.append(actor_id)
-            budget = charge_call(budget, "strategic", 0)
-    reflecting: list[tuple[str, list[Memory]]] = []
-    for actor_id in sorted(views) if gateway is not None else []:
-        memories = reflection_input(ctx, actor_id, ctx.runtime.cognition[actor_id], t)
-        if memories and can_spend(budget, "reflection", caps):
-            reflecting.append((actor_id, memories))
-            budget = charge_call(budget, "reflection", 0)
-            ctx.runtime.cognition[actor_id] = ctx.runtime.cognition[actor_id].model_copy(
-                update={"last_reflection_t": t}
-            )
-    shown = {a: shown_options_for(ctx, views[a]) for a in affordable}
-    results, reflected = await asyncio.gather(
-        asyncio.gather(
-            *(
-                ask_strategist(ctx, gateway, views[a], shown[a], speculated)
-                for a in affordable
-                if gateway is not None
-            )
-        ),
-        asyncio.gather(
-            *(
-                ask_reflector(ctx, gateway, views[a], m)
-                for a, m in reflecting
-                if gateway is not None
-            )
-        ),
+    work = prepare_cognition(ctx, gateway, tier)
+    answers = (
+        await answer_cognition(ctx, gateway, work, speculated)
+        if gateway is not None
+        else CognitionAnswers(strategic={}, reflected={})
     )
-    by_actor = dict(zip(affordable, results, strict=True))
     plan = TickPlan()
-    for (actor_id, memories), answer in zip(reflecting, reflected, strict=True):
-        budget = charge_call(budget, "free", answer.tokens_out)
-        if answer.value is not None:
-            plan.reflections.append(
-                ReflectionNote(actor=actor_id, reflection=answer.value, memories=memories)
-            )
-    for actor_id, view in views.items():
-        if actor_id in by_actor:
-            proposal, update, label = decision_outcome(
-                ctx, view, shown[actor_id], by_actor[actor_id]
-            )
-            budget = charge_call(budget, "free", by_actor[actor_id].tokens_out)
-            record_choice(ctx, actor_id, t, label)
-            if update is not None:
-                plan.intentions.append(update)
-        else:
-            proposal = follow_through(ctx, view) or fallback_proposal(ctx, view)
-        if proposal is not None:
-            plan.proposals.append(proposal)
+    budget = apply_cognition_answers(ctx, work, answers, plan)
     waiting = busy or set()
     for queued in ctx.runtime.queued:
-        if queued.actor not in waiting and queued.actor not in by_actor:
+        if queued.actor not in waiting and queued.actor not in answers.strategic:
             plan.proposals = [*(p for p in plan.proposals if p.actor != queued.actor), queued]
     ctx.runtime.queued = [q for q in ctx.runtime.queued if q.actor in waiting]
     if gateway is not None:
         plan.proposals, budget = await resolve_exchanges(
-            ctx, gateway, plan.proposals, views, budget, tier
+            ctx,
+            gateway,
+            ExchangeBatch(proposals=plan.proposals, views=work.views),
+            budget,
+            tier,
         )
         plan.votes = await vote_overrides(ctx, gateway)
         gateway.cassette.discard()
@@ -450,14 +482,10 @@ def follow_through(ctx: RunContext, view: KnowledgeView) -> Proposal | None:
     cognition = ctx.tuning.cognition
     option = None
     if view.intention is not None and state.followup_chain < cognition.followup_max_chain:
-        tags: dict[str, list[str]] = {
-            d.id: list(d.utility.tags) for d in ctx.content.actions.values()
-        }
+        tags: dict[str, list[str]] = {d.id: list(d.utility.tags) for d in ctx.content.actions.values()}
         scored = score_options(view, tags, ctx.tuning.utility, ctx.tuning.rolls.notice_base)
         targets = view.intention.targets
-        option = follow_through_option(
-            view.known, targets, scored, ctx.content.locations, cognition.followup_margin
-        )
+        option = follow_through_option(view.known, targets, scored, ctx.content.locations, cognition.followup_margin)
     if option is None:
         due = view.intention is not None
         reason = [FOLLOWUP_TRIGGER] if due else []
@@ -469,9 +497,7 @@ def follow_through(ctx: RunContext, view: KnowledgeView) -> Proposal | None:
             }
         )
         return None
-    ctx.runtime.cognition[view.actor] = state.model_copy(
-        update={"followup_chain": state.followup_chain + 1}
-    )
+    ctx.runtime.cognition[view.actor] = state.model_copy(update={"followup_chain": state.followup_chain + 1})
     proposal = option_proposal(view, option, "strategic", FOLLOWUP_RATIONALE)
     return proposal.model_copy(update={"source": "strategic"})
 
@@ -505,6 +531,7 @@ def new_intention(update: IntentionUpdate, intent_id: str, t: int, ttl: int) -> 
         intent_id: The id for the new intention, e.g. `intent:4`.
         t: The current game time.
         ttl: How many game minutes the intention lasts before it expires.
+        update: The intended update returned by cognition.
     """
     if update.drop or update.text is None:
         return None

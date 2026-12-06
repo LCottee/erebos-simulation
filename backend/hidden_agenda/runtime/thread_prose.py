@@ -16,7 +16,7 @@ from hidden_agenda.debrief.report import (
     thread_entities,
 )
 from hidden_agenda.llm.gateway import Gateway, build_request
-from hidden_agenda.llm.models import P3_BACKGROUND
+from hidden_agenda.llm.models import P3_BACKGROUND, RequestSpec
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.scenario.draft import clock_text
 
@@ -40,11 +40,7 @@ def outsider_words(names: dict[str, str], insiders: set[str]) -> list[str]:
         if entity in insiders:
             continue
         forbidden.add(name)
-        forbidden |= {
-            w
-            for w in name.split()
-            if len(w) >= MIN_NAME_WORD and w[0].isupper() and w not in insider_words
-        }
+        forbidden |= {w for w in name.split() if len(w) >= MIN_NAME_WORD and w[0].isupper() and w not in insider_words}
     return sorted(forbidden)
 
 
@@ -54,18 +50,16 @@ async def write_thread_prose(ctx: RunContext, gateway: Gateway, thread: Thread) 
     by_id = {event.id: event for event in ctx.events}
     plans = intentions(ctx.events)
     insiders = thread_entities(thread, by_id)
-    lines = [
-        (e, f"{clock_text(by_id[e].t)} {event_line(by_id[e], plans, names)}") for e in thread.events
-    ]
-    messages = thread_messages(
-        ctx.content.prompts[PROFILE], sorted(names.get(i, i) for i in insiders), lines
-    )
+    lines = [(e, f"{clock_text(by_id[e].t)} {event_line(by_id[e], plans, names)}") for e in thread.events]
+    messages = thread_messages(ctx.content.prompts[PROFILE], sorted(names.get(i, i) for i in insiders), lines)
     request = build_request(
-        PROFILE,
-        ctx.content.llm.profiles[PROFILE],
-        P3_BACKGROUND,
-        None,
-        ctx.state.world.t,
+        RequestSpec(
+            profile=PROFILE,
+            sampling=ctx.content.llm.profiles[PROFILE],
+            priority=P3_BACKGROUND,
+            actor=None,
+            t=ctx.state.world.t,
+        ),
         messages,
         ThreadProse,
     )

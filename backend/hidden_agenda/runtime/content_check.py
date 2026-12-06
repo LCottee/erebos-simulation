@@ -31,17 +31,13 @@ def registry_problems(bundle: ContentBundle) -> list[str]:
             if precondition.check not in CHECKS
         ]
         problems += [
-            f"{action.id}: unknown effect {effect.effect}"
-            for effect in action.effects
-            if effect.effect not in EFFECTS
+            f"{action.id}: unknown effect {effect.effect}" for effect in action.effects if effect.effect not in EFFECTS
         ]
         if action.executor is not None and action.executor not in EXECUTORS:
             problems.append(f"{action.id}: unknown executor {action.executor}")
     for card in bundle.deck.values():
         problems += [
-            f"{card.id}: unknown effect {effect.effect}"
-            for effect in card.effects
-            if effect.effect not in EFFECTS
+            f"{card.id}: unknown effect {effect.effect}" for effect in card.effects if effect.effect not in EFFECTS
         ]
     for rule in bundle.inference_rules:
         problems += [
@@ -56,20 +52,13 @@ def registry_problems(bundle: ContentBundle) -> list[str]:
         ]
     conditions = [
         *(objective.condition for objective in bundle.objectives.values()),
-        *(
-            objective.fail_if
-            for objective in bundle.objectives.values()
-            if objective.fail_if is not None
-        ),
+        *(objective.fail_if for objective in bundle.objectives.values() if objective.fail_if is not None),
         *(target.condition for target in bundle.act_targets),
         *(template.condition for template in [*bundle.player_templates, *bundle.npc_templates]),
         *(card.requires for card in bundle.deck.values() if card.requires is not None),
     ]
     used = {pred for node in conditions for pred in predicate_names(node)}
-    return problems + [
-        f"condition predicate {name} has no implementation"
-        for name in sorted(used - set(PREDICATES))
-    ]
+    return problems + [f"condition predicate {name} has no implementation" for name in sorted(used - set(PREDICATES))]
 
 
 def predicate_names(node: ConditionNode) -> list[str]:

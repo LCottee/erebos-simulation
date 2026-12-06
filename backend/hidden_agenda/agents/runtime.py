@@ -6,7 +6,7 @@ rule or its daily routine. Everything here reads only the NPC's KnowledgeView an
 content, never the true world state.
 """
 
-from hidden_agenda.agents.prompts import SECTIONS, PromptKit, render_messages
+from hidden_agenda.agents.prompts import PromptKit, render_messages
 from hidden_agenda.agents.reactive import reactive_option
 from hidden_agenda.agents.routine import routine_option
 from hidden_agenda.content_schemas.models import ActorTemplate, ContentBundle
@@ -21,7 +21,7 @@ def strategist_messages(
     """Builds the strategist prompt messages listing `shown` as lettered options."""
     tuning = content.tuning
     kit = PromptKit(persona, tuning.prompt, tuning.odds, shown)
-    return render_messages(content.prompts["strategist"], view, kit, SECTIONS)
+    return render_messages(content.prompts["strategist"], view, kit)
 
 
 def fallback_option(
@@ -38,9 +38,7 @@ def fallback_option(
     return routine_option(view, persona.routine, content.locations, home), "routine"
 
 
-def option_proposal(
-    view: KnowledgeView, option: ActionOption, source: str, rationale: str | None
-) -> Proposal:
+def option_proposal(view: KnowledgeView, option: ActionOption, source: str, rationale: str | None) -> Proposal:
     """Builds the action proposal for a rule-based option.
 
     Args:

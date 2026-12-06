@@ -1,4 +1,4 @@
-"""Tests the run lifecycle over HTTP and the event stream (docs/08 §5–§10).
+"""Tests the run lifecycle over HTTP and the event stream (docs/08 §5\u2013§10).
 
 Covers creating, viewing, listing and resuming runs, sending player commands (including repeats with the same
 command id), refusing the debrief while a run is live, and the developer-only truth and trace pages.
@@ -156,9 +156,7 @@ def test_second_run_needs_abandon(api: TestClient) -> None:
     create_active_run(api)
 
     refused = api.post("/v1/runs", json={"seed": 4, "player_name": "Ash"}, headers=AUTH)
-    allowed = api.post(
-        "/v1/runs", json={"seed": 4, "player_name": "Ash", "abandon_active": True}, headers=AUTH
-    )
+    allowed = api.post("/v1/runs", json={"seed": 4, "player_name": "Ash", "abandon_active": True}, headers=AUTH)
 
     assert refused.json()["error"]["code"] == "run_active"
     assert allowed.status_code == 202
@@ -218,9 +216,7 @@ def test_an_alarm_interrupts_a_search_and_refunds_the_rest(api: TestClient) -> N
     after = wait_until_free(api, run_id)
 
     kinds = [envelope.type for envelope in session.buffer]
-    stopped = next(
-        envelope.payload for envelope in session.buffer if envelope.type == "action.interrupted"
-    )
+    stopped = next(envelope.payload for envelope in session.buffer if envelope.type == "action.interrupted")
     assert "action.completed" not in kinds[kinds.index("action.accepted") :]
     assert stopped.refunded_min == 10
     assert stopped.alert.severity == "alarm"
@@ -270,9 +266,7 @@ def test_abandoning_a_stored_run_removes_it_from_the_list(tmp_path: Path) -> Non
     with TestClient(create_app(settings)) as first:
         old = create_active_run(first)
     with TestClient(create_app(settings)) as second:
-        created = second.post(
-            "/v1/runs", json={"seed": 4, "player_name": "Ash", "abandon_active": True}, headers=AUTH
-        )
+        created = second.post("/v1/runs", json={"seed": 4, "player_name": "Ash", "abandon_active": True}, headers=AUTH)
         wait_for_status(second, created.json()["run_id"], "active")
         listed = second.get("/v1/runs", headers=AUTH).json()["runs"]
 

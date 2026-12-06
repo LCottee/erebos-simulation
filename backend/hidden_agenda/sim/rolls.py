@@ -64,10 +64,7 @@ class Rolls(BaseModel):
 
         Saved in run snapshots so the streams can be resumed exactly with `restore`.
         """
-        return {
-            name: json.dumps(generator.bit_generator.state)
-            for name, generator in sorted(self.streams.items())
-        }
+        return {name: json.dumps(generator.bit_generator.state) for name, generator in sorted(self.streams.items())}
 
     def restore(self, states: dict[str, str]) -> None:
         """Restores the stream states previously saved by `states`."""

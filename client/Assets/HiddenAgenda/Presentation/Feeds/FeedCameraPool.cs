@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using HA.Core.Generated;
 using UnityEngine;
 using HiddenAgenda.Net;
 
@@ -31,9 +30,15 @@ namespace HiddenAgenda.Presentation
 
         private void OnEnable()
         {
+            EnsurePool();
             if (storeHost != null)
             {
                 storeHost.Store.Changed += OnViewChanged;
+                OnViewChanged(ViewSlice.Feeds);
+            }
+            if (GameSession.Current != null)
+            {
+                GameSession.Current.FeedSelectionChanged += RefreshFeeds;
             }
         }
 
@@ -43,13 +48,17 @@ namespace HiddenAgenda.Presentation
             {
                 storeHost.Store.Changed -= OnViewChanged;
             }
+            if (GameSession.Current != null)
+            {
+                GameSession.Current.FeedSelectionChanged -= RefreshFeeds;
+            }
         }
 
         private void BuildPool()
         {
             cameras.Clear();
             textures.Clear();
-            for (var index = 0; index < config.maxFeedCameras; index++)
+            for (var index = 0; index < config.maxFeedCameras + 1; index++)
             {
                 var slot = new GameObject($"Feed Camera {index + 1}");
                 slot.transform.SetParent(transform);
@@ -65,9 +74,31 @@ namespace HiddenAgenda.Presentation
             }
         }
 
+        private void EnsurePool()
+        {
+            var desired = config.maxFeedCameras + 1;
+            while (cameras.Count < desired || textures.Count < desired)
+            {
+                var index = cameras.Count;
+                var slot = new GameObject($"Feed Camera {index + 1}");
+                slot.transform.SetParent(transform);
+                var camera = slot.AddComponent<Camera>();
+                var texture = new RenderTexture(
+                    config.feedWidth,
+                    config.feedHeight,
+                    16
+                ) { name = $"Feed Camera {index + 1}" };
+                camera.targetTexture = texture;
+                camera.enabled = false;
+                cameras.Add(camera);
+                textures.Add(texture);
+            }
+        }
+
         private void OnViewChanged(ViewSlice slice)
         {
-            if (slice != ViewSlice.Feeds || storeHost.Store.View == null)
+            if ((slice != ViewSlice.Feeds && slice != ViewSlice.Clock) ||
+                storeHost.Store.View == null)
             {
                 return;
             }
@@ -77,41 +108,85 @@ namespace HiddenAgenda.Presentation
                 camera.enabled = false;
             }
 
-            var visible = storeHost.Store.View.Feeds
-                .Where(feed => feed.Watching)
-                .Take(config.maxFeedCameras + 1)
-                .ToList();
-            for (var index = 0; index < visible.Count; index++)
+            foreach (var monitor in monitors)
             {
-                Assign(index, visible[index]);
+                monitor.FeedTexture = null;
+                monitor.SetSignal(false);
+                monitor.SetCaption(string.Empty);
             }
+
+            var smallMonitors = monitors.Where(monitor => monitor.name.StartsWith("Feed "))
+                .OrderBy(monitor => monitor.name, System.StringComparer.Ordinal).ToList();
+            var slot = 0;
+            var minutes = (int)storeHost.Store.View.Clock.T;
+            for (var index = 0; index < storeHost.Store.View.Feeds.Count && index < smallMonitors.Count; index++)
+            {
+                var feed = storeHost.Store.View.Feeds[index];
+                var stage = stages.FirstOrDefault(item => item.LocationId == feed.Location);
+                var status = !feed.Online
+                    ? "NO SIGNAL"
+                    : feed.Watching ? "LIVE" : "IDLE";
+                smallMonitors[index].SetCaption(
+                    $"{feed.Label} {TimeFormat.Hhmm(minutes)} {status}"
+                );
+                if (!feed.Watching || !feed.Online || stage == null ||
+                    slot >= config.maxFeedCameras || slot >= cameras.Count || slot >= textures.Count)
+                {
+                    continue;
+                }
+
+                var camera = cameras[slot];
+                smallMonitors[index].FeedTexture = textures[slot];
+                smallMonitors[index].SetSignal(true);
+                camera.enabled = true;
+                camera.transform.SetPositionAndRotation(
+                    stage.Camera.transform.position,
+                    stage.Camera.transform.rotation
+                );
+                camera.cullingMask = stage.Camera.cullingMask;
+                slot++;
+            }
+
+            var selected = storeHost.Store.View.Feeds.FirstOrDefault(feed =>
+                feed.Watching &&
+                feed.Online &&
+                stages.Any(stage => stage.LocationId == feed.Location) &&
+                feed.Camera == GameSession.Current?.SelectedCamera
+            ) ?? storeHost.Store.View.Feeds.FirstOrDefault(feed =>
+                feed.Watching && feed.Online &&
+                stages.Any(stage => stage.LocationId == feed.Location)
+            );
+            var selectedMonitor = monitors.FirstOrDefault(monitor =>
+                monitor.name == "Selected Feed"
+            );
+            if (selected == null || selectedMonitor == null || slot >= cameras.Count)
+            {
+                return;
+            }
+
+            var selectedStage = stages.FirstOrDefault(item =>
+                item.LocationId == selected.Location
+            );
+            if (selectedStage == null)
+            {
+                return;
+            }
+            selectedMonitor.FeedTexture = textures[slot];
+            selectedMonitor.SetSignal(true);
+            selectedMonitor.SetCaption(
+                $"{selected.Label} {TimeFormat.Hhmm(minutes)} LIVE"
+            );
+            cameras[slot].enabled = true;
+            cameras[slot].transform.SetPositionAndRotation(
+                selectedStage.Camera.transform.position,
+                selectedStage.Camera.transform.rotation
+            );
+            cameras[slot].cullingMask = selectedStage.Camera.cullingMask;
         }
 
-        private void Assign(int index, FeedSlice feed)
+        private void RefreshFeeds()
         {
-            var monitorIndex = Mathf.Min(index, monitors.Count - 1);
-            if (monitorIndex < 0)
-            {
-                return;
-            }
-
-            var stage = stages.FirstOrDefault(item => item.LocationId == feed.Location);
-            var camera = index < cameras.Count ? cameras[index] : cameras[cameras.Count - 1];
-            var texture = index < textures.Count ? textures[index] : textures[textures.Count - 1];
-            monitors[monitorIndex].FeedTexture = texture;
-            monitors[monitorIndex].SetSignal(feed.Online);
-            if (!feed.Online || stage == null)
-            {
-                camera.enabled = false;
-                return;
-            }
-
-            camera.enabled = true;
-            camera.transform.SetPositionAndRotation(
-                stage.Camera.transform.position,
-                stage.Camera.transform.rotation
-            );
-            camera.cullingMask = stage.Camera.cullingMask;
+            OnViewChanged(ViewSlice.Feeds);
         }
     }
 }

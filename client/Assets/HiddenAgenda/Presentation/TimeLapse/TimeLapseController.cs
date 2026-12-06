@@ -39,6 +39,11 @@ namespace HiddenAgenda.Presentation
                     Begin();
                     break;
                 case LogLine line:
+                    if (!running)
+                    {
+                        visibleLines.Add(line);
+                        break;
+                    }
                     queue.Enqueue(line);
                     lineInterval = queue.DurationSeconds /
                         Mathf.Max(1, queue.ArrivedCount);

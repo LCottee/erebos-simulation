@@ -15,7 +15,7 @@ from hidden_agenda.content_schemas.models import ContentBundle
 from hidden_agenda.llm.cassette import Cassette
 from hidden_agenda.llm.gateway import Gateway, build_request
 from hidden_agenda.llm.manifest import check_models, load_manifest
-from hidden_agenda.llm.models import P1_BLOCKING, ChatMessage, ProbeReply
+from hidden_agenda.llm.models import P1_BLOCKING, ChatMessage, LlamaServerConfig, ProbeReply, RequestSpec
 from hidden_agenda.llm.providers.llama_cpp import LlamaCppProvider, LlamaServer, StatusSink
 from hidden_agenda.llm.providers.openai_compatible import OpenAICompatibleProvider
 
@@ -38,9 +38,7 @@ class LlmSetup(BaseModel):
     error: str | None
 
 
-def build_llm(
-    settings: Settings, content: ContentBundle, client: httpx.AsyncClient, on_status: StatusSink
-) -> LlmSetup:
+def build_llm(settings: Settings, content: ContentBundle, client: httpx.AsyncClient, on_status: StatusSink) -> LlmSetup:
     """Sets up the gateway for the configured provider without starting anything.
 
     `none` gives rule-based NPCs. `remote` needs a base URL and a model name. `local` needs the
@@ -49,14 +47,15 @@ def build_llm(
 
     Args:
         on_status: Called with status updates from the local llama-server.
+        client: The HTTP client used by the provider.
+        content: The loaded content bundle.
+        settings: The process settings.
     """
     tier = content.llm.hardware[settings.hardware_tier]
     repair_message = content.llm.repair_message
     if settings.provider == "remote" and settings.remote_base_url and settings.remote_model:
         key = settings.remote_key
-        remote = OpenAICompatibleProvider(
-            settings.remote_base_url, settings.remote_model, lambda: key, client
-        )
+        remote = OpenAICompatibleProvider(settings.remote_base_url, settings.remote_model, lambda: key, client)
         max_parallel = content.tuning.latency.remote_concurrency
         gateway = Gateway(remote, Cassette(), settings.remote_model, repair_message, max_parallel)
         return LlmSetup(
@@ -66,11 +65,7 @@ def build_llm(
             model_id=settings.remote_model,
             error=None,
         )
-    if (
-        settings.provider != "local"
-        or settings.llama_binary is None
-        or settings.local_model_id is None
-    ):
+    if settings.provider != "local" or settings.llama_binary is None or settings.local_model_id is None:
         return LlmSetup(gateway=None, server=None, status="missing", model_id=None, error=None)
     manifest = load_manifest(settings.models_dir)
     checks = {c.entry.model_id: c for c in check_models(settings.models_dir, manifest)}
@@ -85,9 +80,15 @@ def build_llm(
         )
     log_path = (settings.data_dir or settings.models_dir) / LLAMA_LOG
     server = LlamaServer(
-        settings.llama_binary, settings.models_dir / check.entry.filename, tier, log_path,
-        content.tuning.latency.llama_restart_backoff_s, on_status,
-    )  # fmt: skip
+        LlamaServerConfig(
+            binary=settings.llama_binary,
+            model=settings.models_dir / check.entry.filename,
+            tier=tier,
+            log_path=log_path,
+            backoff_s=content.tuning.latency.llama_restart_backoff_s,
+            on_status=on_status,
+        )
+    )
     provider = LlamaCppProvider(server, client, settings.local_model_id)
     gateway = Gateway(provider, Cassette(), settings.local_model_id, repair_message, tier.parallel)
     return LlmSetup(
@@ -111,7 +112,15 @@ async def probe(gateway: Gateway, content: ContentBundle) -> bool:
         ChatMessage(role="user", content=template.task.strip()),
     ]
     request = build_request(
-        PROBE, content.llm.profiles[PROBE], P1_BLOCKING, None, 0, messages, ProbeReply
+        RequestSpec(
+            profile=PROBE,
+            sampling=content.llm.profiles[PROBE],
+            priority=P1_BLOCKING,
+            actor=None,
+            t=0,
+        ),
+        messages,
+        ProbeReply,
     )
     result = await gateway.call(request, ProbeReply, timeout_s=content.tuning.latency.p0_timeout_s)
     return result.value is not None and result.value.ok

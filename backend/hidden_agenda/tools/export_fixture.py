@@ -34,14 +34,12 @@ PLAYER_SCRIPT: list[tuple[str, str | None]] = [
 ]
 
 
-def strategist(request: LlmRequest) -> str:
+def strategist(_request: LlmRequest) -> str:
     """Returns the same NPC strategic decision (thought, intention and option "A") for every request."""
-    return json.dumps(
-        {"thought": "Keep my head down.", "intention": "Stay on shift.", "choice": "A"}
-    )
+    return json.dumps({"thought": "Keep my head down.", "intention": "Stay on shift.", "choice": "A"})
 
 
-def talker(request: LlmRequest) -> str:
+def talker(_request: LlmRequest) -> str:
     """Returns the same NPC conversation reply for every request."""
     return json.dumps({"emotion": "frown", "say": "I was in my bunk. Ask the duty log."})
 
@@ -65,11 +63,7 @@ async def export_fixtures(seed: int, out: Path) -> None:
     first_message_index = len(session.buffer)
     for step_index, (def_id, text) in enumerate(PLAYER_SCRIPT):
         option = next(
-            (
-                candidate
-                for candidate in player_options(session.run_context())
-                if candidate.option.def_id == def_id
-            ),
+            (candidate for candidate in player_options(session.run_context()) if candidate.option.def_id == def_id),
             None,
         )
         if option is None:

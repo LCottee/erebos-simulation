@@ -27,11 +27,7 @@ def bystander(session: RunSession) -> str:
     ctx = session.run_context()
     conversation = ctx.state.world.conversation
     assert conversation is not None
-    return next(
-        actor
-        for actor in sorted(ctx.state.world.actors)
-        if actor not in {ctx.player_id, conversation.partner}
-    )
+    return next(actor for actor in sorted(ctx.state.world.actors) if actor not in {ctx.player_id, conversation.partner})
 
 
 def test_conversation_ticks_are_held_until_the_conversation_ends() -> None:
@@ -53,14 +49,8 @@ def test_conversation_ticks_are_held_until_the_conversation_ends() -> None:
 
     submit_verb(session, "say", text="Did you sleep?", command_number=1)
 
-    moved = next(
-        event for event in reversed(ctx.events) if event.type == "move" and event.actor == mover
-    )
-    deltas = [
-        envelope.payload
-        for envelope in list(session.buffer)[marker:]
-        if isinstance(envelope.payload, ViewDelta)
-    ]
+    moved = next(event for event in reversed(ctx.events) if event.type == "move" and event.actor == mover)
+    deltas = [envelope.payload for envelope in list(session.buffer)[marker:] if isinstance(envelope.payload, ViewDelta)]
     assert ctx.state.world.actors[mover].location == exit_to
     assert moved.id not in timelapse_ids(session)
     assert (
@@ -84,19 +74,13 @@ def test_an_alarm_during_a_conversation_ends_it_and_is_shown() -> None:
     caller = bystander(session)
     ctx.state.world.actors[caller].location = "loc:control"
     alarm_at = ctx.state.world.t + ctx.tuning.rules.tick_min
-    ctx.scripts = [
-        ScriptStep(
-            at_t=alarm_at, actor=caller, def_id="trigger_alarm", params=ActionParams(choice="fire")
-        )
-    ]
+    ctx.scripts = [ScriptStep(at_t=alarm_at, actor=caller, def_id="trigger_alarm", params=ActionParams(choice="fire"))]
 
     submit_verb(session, "say", text="Did you sleep?", command_number=1)
 
     alarm = next(e for e in ctx.events if e.type == "trigger_alarm")
     stopped = next(
-        envelope.payload
-        for envelope in session.buffer
-        if isinstance(envelope.payload, ActionInterruptedPayload)
+        envelope.payload for envelope in session.buffer if isinstance(envelope.payload, ActionInterruptedPayload)
     )
     assert ctx.state.world.conversation is None
     assert stopped.alert is not None and stopped.alert.id == alarm.id

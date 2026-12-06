@@ -32,7 +32,6 @@ class OpenAICompatibleProvider:
         model: str,
         key_source: KeySource,
         client: httpx.AsyncClient,
-        local_sampling: bool = False,
         local_slots: int = 0,
     ) -> None:
         """Creates a provider.
@@ -42,13 +41,13 @@ class OpenAICompatibleProvider:
             model: The model name sent in each request body.
             key_source: Returns the API key, or None when no key is needed (llama-server).
             client: The shared HTTP client; timeouts are enforced by the gateway, not here.
-            local_sampling: Also send sampling fields only llama.cpp understands, such as `repeat_penalty`.
+            local_slots: Local gateway slots; a positive value enables llama.cpp-only sampling fields.
         """
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.key_source = key_source
         self.client = client
-        self.local_sampling = local_sampling
+        self.local_sampling = local_slots > 0
         self.local_slots = local_slots
 
     def body(self, request: LlmRequest, stream: bool) -> dict[str, object]:
@@ -94,9 +93,7 @@ class OpenAICompatibleProvider:
         url = f"{self.base_url}/chat/completions"
         try:
             if on_token is None:
-                response = await self.client.post(
-                    url, json=self.body(request, False), headers=self.headers()
-                )
+                response = await self.client.post(url, json=self.body(request, False), headers=self.headers())
                 return parse_reply(response)
             return await self.stream(url, request, on_token)
         except httpx.HTTPError as err:

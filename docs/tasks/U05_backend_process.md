@@ -1,10 +1,18 @@
 # U05 — BackendProcess: sidecar launcher and Boot scene
 
-**Area:** client/Net · **Depends on:** U04, B05 (for a packaged build; a dev path works without it) · **Size:** M
+**Area:** client/Net · **Depends on:** U04; Windows package smoke test completed · **Size:** M
 
 ## Goal
 
 Implement docs/07 §7 exactly: launch the packaged backend, pass the token through the environment, wait for health, show the diegetic boot states, shut down cleanly.
+
+## Current status and remaining work
+
+The launcher and unit tests exist, and the packaged Windows backend was
+smoke-tested independently. The Boot-to-MainMenu path, visible failure
+states, integrity failure and process cleanup still need an end-to-end Unity
+check with the packaged sidecar. Verify any missing scene wiring or UI rather
+than treating the backend smoke test as this card's completion.
 
 ## Read first
 

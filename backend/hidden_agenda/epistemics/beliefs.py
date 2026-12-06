@@ -72,12 +72,7 @@ def posterior(prior: float, hearing: Hearing, plausible: int, tuning: BeliefTuni
         The new confidence, never below 0 and never above `max_from_hearsay`.
     """
     delta = (
-        hearing.credulity
-        * hearing.trust
-        * hearing.persuasion
-        * (1 - prior)
-        * tuning.assertion_weight
-        * hearing.repeat
+        hearing.credulity * hearing.trust * hearing.persuasion * (1 - prior) * tuning.assertion_weight * hearing.repeat
         + hearing.evidence
     )
     if plausible < 0:
@@ -87,16 +82,12 @@ def posterior(prior: float, hearing: Hearing, plausible: int, tuning: BeliefTuni
     return min(tuning.max_from_hearsay, max(0.0, prior + delta))
 
 
-def build_hearing(
-    minds_input: MindsInput, assertion: Assertion, listener: ActorId, tuning: BeliefTuning
-) -> Hearing:
+def build_hearing(minds_input: MindsInput, assertion: Assertion, listener: ActorId, tuning: BeliefTuning) -> Hearing:
     """Collects the belief formula inputs for one listener hearing one assertion.
 
     Repetition is counted from earlier assertions of the same claim by the same speaker to this listener.
     """
-    relationship = minds_input.minds.relationships.get(listener, {}).get(
-        assertion.speaker, Relationship()
-    )
+    relationship = minds_input.minds.relationships.get(listener, {}).get(assertion.speaker, Relationship())
     earlier_repeats = sum(
         1
         for other in minds_input.minds.assertions
@@ -131,10 +122,7 @@ def update_listener_beliefs(
     if speaker_belief is not None and listener in speaker_belief.sources:
         return AssertionResult(changes=[], caught=[])
     prop = ledger.prop_of(assertion.claim_id)
-    known = [
-        minds_input.minds.facts[entry.fact_id].prop
-        for entry in minds_input.minds.knowledge.get(listener, [])
-    ]
+    known = [minds_input.minds.facts[entry.fact_id].prop for entry in minds_input.minds.knowledge.get(listener, [])]
     plausible = plausibility(prop, known)
     prior_belief = ledger.belief(listener, assertion.claim_id)
     prior = prior_belief.confidence if prior_belief else 0.0
@@ -217,9 +205,7 @@ def lower_contradicted_beliefs(
             * hearing.repeat
             + hearing.evidence
         )
-        lowered = belief.model_copy(
-            update={"confidence": max(0.0, belief.confidence - reduction), "t_updated": t}
-        )
+        lowered = belief.model_copy(update={"confidence": max(0.0, belief.confidence - reduction), "t_updated": t})
         changes.append(ledger.set_belief(hearing.listener, lowered))
     return changes
 
@@ -240,9 +226,7 @@ def apply_assertions(minds_input: MindsInput, tuning: BeliefTuning) -> Assertion
     ledger = ClaimLedger(minds=minds_input.minds, cap=minds_input.culprit_cap)
     changes: list[MindChange] = []
     caught: list[LieCaught] = []
-    for assertion in sorted(
-        (a for a in minds_input.minds.assertions if a.t == minds_input.t), key=lambda a: a.id
-    ):
+    for assertion in sorted((a for a in minds_input.minds.assertions if a.t == minds_input.t), key=lambda a: a.id):
         for listener in sorted(set(assertion.listeners) - {assertion.speaker}):
             if listener not in minds_input.known:
                 continue

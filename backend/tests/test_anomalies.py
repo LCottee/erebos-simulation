@@ -5,7 +5,7 @@ synthetic crew member, or a radio signal from outside. Each module's signs must 
 drew it.
 """
 
-from hidden_agenda.api.dto.player import PlayerNotes, SignalFragment
+from hidden_agenda.api.dto.player import PlayerNotes, PlayerViewMeta, SignalFragment
 from hidden_agenda.api.project import player_view
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.knowledge import build_knowledge_view
@@ -37,7 +37,7 @@ def other_run(module_id: str) -> RunContext:
 
 def signal_log(ctx: RunContext) -> list[SignalFragment]:
     """Returns the radio signal fragments shown in the player's view."""
-    return player_view(ctx, "run:test", 0, PlayerNotes(text="", board=[])).signal_log
+    return player_view(ctx, PlayerViewMeta(run_id="run:test", seq=0), PlayerNotes(text="", board=[])).signal_log
 
 
 def ticks_until(ctx: RunContext, t: int) -> None:
@@ -59,8 +59,7 @@ def test_the_sample_exposes_whoever_carries_it_loose() -> None:
     carrier = next(
         actor_id
         for actor_id in sorted(world.actors)
-        if world.actors[actor_id].exposure_level == 0
-        and world.actors[actor_id].controller != "human"
+        if world.actors[actor_id].exposure_level == 0 and world.actors[actor_id].controller != "human"
     )
     world.items["item:sample_erb7"].holder = carrier
     before = world.actors[carrier].traits
@@ -106,11 +105,7 @@ def test_the_sample_tells_nothing_in_another_module() -> None:
     """In a run without the sample module, carrying the sample produces no signs."""
     ctx = other_run("sample")
     world = ctx.state.world
-    carrier = next(
-        actor_id
-        for actor_id in sorted(world.actors)
-        if world.actors[actor_id].controller != "human"
-    )
+    carrier = next(actor_id for actor_id in sorted(world.actors) if world.actors[actor_id].controller != "human")
     world.items["item:sample_erb7"].holder = carrier
 
     step_tick(ctx)
@@ -134,9 +129,11 @@ def brownout(ctx: RunContext, synthetic: str) -> None:
 def synthetic_run() -> RunContext:
     """Starts the first run, by seed, whose synthetic module has a synthetic crew member."""
     return next(
-        ctx for seed in range(1, 40)
-        if (ctx := module_run("synthetic", seed)).truth is not None and ctx.truth.anomaly.details.get("exists") == "true"
-    )  # fmt: skip
+        ctx
+        for seed in range(1, 40)
+        if (ctx := module_run("synthetic", seed)).truth is not None
+        and ctx.truth.anomaly.details.get("exists") == "true"
+    )
 
 
 def test_a_brownout_glitches_the_synthetics_camera_once() -> None:
@@ -216,9 +213,7 @@ def test_every_transmission_has_a_line_for_every_origin() -> None:
     schedule = content().anomalies["signal"].signal
 
     assert schedule is not None
-    assert all(
-        set(transmission.lines) == set(Signal.origins) for transmission in schedule.transmissions
-    )
+    assert all(set(transmission.lines) == set(Signal.origins) for transmission in schedule.transmissions)
 
 
 def test_an_exposed_actor_feels_the_pull_of_the_sample() -> None:
@@ -228,9 +223,7 @@ def test_an_exposed_actor_feels_the_pull_of_the_sample() -> None:
     ctx = module_run("sample")
     exposed = ctx.truth.anomaly.details["exposed"]  # type: ignore[union-attr]
     calm = next(
-        actor_id
-        for actor_id in sorted(ctx.state.world.actors)
-        if ctx.state.world.actors[actor_id].exposure_level == 0
+        actor_id for actor_id in sorted(ctx.state.world.actors) if ctx.state.world.actors[actor_id].exposure_level == 0
     )
 
     view = build_knowledge_view(ctx, exposed, CognitionState(), 0)

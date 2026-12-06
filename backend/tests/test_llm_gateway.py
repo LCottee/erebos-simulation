@@ -28,6 +28,7 @@ from hidden_agenda.llm.models import (
     LlmRequest,
     ModelEntry,
     ModelManifest,
+    RequestSpec,
 )
 from hidden_agenda.llm.moderation import hard_blocked
 from hidden_agenda.llm.providers.mock import MockProvider
@@ -48,11 +49,13 @@ class Answer(BaseModel):
 def request(priority: int = P1_BLOCKING, text: str = "hello") -> object:
     """Builds a talker request for an `Answer` with the given priority and user text."""
     return build_request(
-        "talker",
-        SAMPLING,
-        priority,
-        "char:hale",
-        400,
+        RequestSpec(
+            profile="talker",
+            sampling=SAMPLING,
+            priority=priority,
+            actor="char:hale",
+            t=400,
+        ),
         [ChatMessage(role="user", content=text)],
         Answer,
     )
@@ -75,7 +78,6 @@ def test_local_requests_cache_and_pin_non_player_slots() -> None:
         "local",
         lambda: None,
         httpx.AsyncClient(),
-        local_sampling=True,
         local_slots=4,
     )
     llm_request = cast(LlmRequest, request())
@@ -112,9 +114,7 @@ def test_a_conversation_call_is_not_stuck_behind_a_slow_speculative_call() -> No
 
 def test_a_waiting_blocking_call_is_served_before_a_waiting_speculative_call() -> None:
     """When a slot frees up, a waiting blocking call goes ahead of a speculative call that queued earlier."""
-    mock = MockProvider(
-        {"Answer": ["SLEEP:0.05", valid_answer("first"), valid_answer("p1"), valid_answer("p2")]}
-    )
+    mock = MockProvider({"Answer": ["SLEEP:0.05", valid_answer("first"), valid_answer("p1"), valid_answer("p2")]})
     llm_gateway = gateway(mock)
 
     async def scenario() -> list[str]:
@@ -231,9 +231,7 @@ def test_openai_provider_sends_schema_and_key_only_in_header() -> None:
 
     async def scenario() -> str:
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-            provider = OpenAICompatibleProvider(
-                "https://api.example/v1", "m", lambda: "sk-x", client
-            )
+            provider = OpenAICompatibleProvider("https://api.example/v1", "m", lambda: "sk-x", client)
             reply = await provider.complete(request(), None)  # type: ignore[arg-type]
             return reply.text
 
@@ -255,7 +253,7 @@ def test_openai_provider_streams_deltas() -> None:
         "data: [DONE]",
     ]
 
-    def handler(http_request: httpx.Request) -> httpx.Response:
+    def handler(_http_request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, text="\n\n".join(lines))
 
     async def scenario() -> tuple[str, list[str], int]:

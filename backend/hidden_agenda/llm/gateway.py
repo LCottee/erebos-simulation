@@ -18,17 +18,17 @@ from collections.abc import Callable
 
 from pydantic import BaseModel, ValidationError
 
-from hidden_agenda.content_schemas.models import SamplingProfile
 from hidden_agenda.llm.cassette import Cassette, request_hash
 from hidden_agenda.llm.models import (
     P0_CONVERSATION,
-    BudgetKind,
     CallRecord,
     CallResult,
+    CallState,
     ChatMessage,
     FallbackReason,
     LlmRequest,
     ProviderReply,
+    RequestSpec,
 )
 from hidden_agenda.llm.providers.base import Provider, ProviderError, TokenSink
 
@@ -82,38 +82,24 @@ def schema_json(model: type[BaseModel]) -> str:
     return json.dumps(model.model_json_schema(), sort_keys=True, separators=(",", ":"))
 
 
-def build_request(
-    profile: str,
-    sampling: SamplingProfile,
-    priority: int,
-    actor: str | None,
-    t: int,
-    messages: list[ChatMessage],
-    output: type[BaseModel],
-    budget_kind: BudgetKind = "free",
-) -> LlmRequest:
+def build_request(spec: RequestSpec, messages: list[ChatMessage], output: type[BaseModel]) -> LlmRequest:
     """Builds a request whose required output format is the JSON Schema of `output`.
 
     Args:
-        profile: The LLM role making the call, for example "strategist" or "talker".
-        sampling: Temperature and token limits for that profile.
-        priority: One of the `P0_CONVERSATION` to `P3_BACKGROUND` constants.
-        actor: Actor id the call is for (for example `char:okafor`), or None for calls about no one NPC.
-        t: Game time in minutes since 00:00 on day 1.
+        spec: The call's profile, sampling, priority, actor, time and budget bucket.
         messages: The chat messages.
         output: The Pydantic model the answer must match.
-        budget_kind: Which per-bucket cap the call counts against; "free" counts against none.
     """
     return LlmRequest(
-        profile=profile,
-        priority=priority,
-        actor=actor,
-        t=t,
+        profile=spec.profile,
+        priority=spec.priority,
+        actor=spec.actor,
+        t=spec.t,
         messages=messages,
         schema_name=output.__name__,
         output_schema=schema_json(output),
-        sampling=sampling,
-        budget_kind=budget_kind,
+        sampling=spec.sampling,
+        budget_kind=spec.budget_kind,
     )
 
 
@@ -129,9 +115,7 @@ def parse_output[T: BaseModel](
         value = output.model_validate_json(text)
     except ValidationError as err:
         shown = err.errors()[:MAX_ERRORS_SHOWN]
-        return None, "; ".join(
-            f"{'.'.join(map(str, error['loc']))}: {error['msg']}" for error in shown
-        )
+        return None, "; ".join(f"{'.'.join(map(str, error['loc']))}: {error['msg']}" for error in shown)
     problem = check(value) if check is not None else None
     return (None, problem) if problem else (value, None)
 
@@ -186,14 +170,18 @@ class Gateway:
         key = request_hash(request, self.model_id)
         if self.cassette.replay:
             return self.replayed(self.cassette.lookup(key), output, check)
-        occurrence = self.cassette.occurrence(key)
-        started = time.monotonic()
+        state: CallState[T] = CallState[T](
+            request_hash=key,
+            occurrence=self.cassette.occurrence(key),
+            started=time.monotonic(),
+            output=output,
+            check=check,
+            on_token=on_token,
+        )
         try:
-            return await asyncio.wait_for(
-                self.attempts(request, key, occurrence, output, check, on_token), timeout_s
-            )
+            return await asyncio.wait_for(self.attempts(request, state), timeout_s)
         except TimeoutError:
-            self.record(request, key, occurrence, None, "timeout", started)
+            self.record(request, state, None, "timeout")
             return CallResult[T](value=None, fallback="timeout", tokens_out=0)
 
     def replayed[T: BaseModel](
@@ -206,44 +194,33 @@ class Gateway:
         fallback: FallbackReason | None = None if value is not None else "schema"
         return CallResult[T](value=value, fallback=fallback, tokens_out=record.tokens_out)
 
-    async def attempts[T: BaseModel](
-        self,
-        request: LlmRequest,
-        key: str,
-        occurrence: int,
-        output: type[T],
-        check: Callable[[T], str | None] | None,
-        on_token: TokenSink | None,
-    ) -> CallResult[T]:
+    async def attempts[T: BaseModel](self, request: LlmRequest, state: CallState[T]) -> CallResult[T]:
         """Makes the first attempt and, if its answer is invalid, one repair retry.
 
         The repair retry resends the conversation with the invalid answer and the validation error
         appended, asking the model to fix it. Only the first attempt streams to `on_token`.
         """
-        started = time.monotonic()
         try:
-            reply = await self.complete(request, on_token)
-            value, error = parse_output(reply.text, output, check)
+            reply = await self.complete(request, state.on_token)
+            value, error = parse_output(reply.text, state.output, state.check)
             if error is not None:
-                self.record(request, key, occurrence, reply, None, started, repair=True)
+                self.record(request, state, reply, None, repair=True)
                 repaired = request.model_copy(
                     update={
                         "messages": [
                             *request.messages,
                             ChatMessage(role="assistant", content=reply.text),
-                            ChatMessage(
-                                role="user", content=self.repair_message.format(error=error)
-                            ),
+                            ChatMessage(role="user", content=self.repair_message.format(error=error)),
                         ]
                     }
                 )
                 reply = await self.complete(repaired, None)
-                value, error = parse_output(reply.text, output, check)
+                value, error = parse_output(reply.text, state.output, state.check)
         except ProviderError:
-            self.record(request, key, occurrence, None, "provider_error", started)
+            self.record(request, state, None, "provider_error")
             return CallResult[T](value=None, fallback="provider_error", tokens_out=0)
         fallback: FallbackReason | None = "schema" if error is not None else None
-        self.record(request, key, occurrence, reply, fallback, started)
+        self.record(request, state, reply, fallback)
         return CallResult[T](value=value, fallback=fallback, tokens_out=reply.tokens_out)
 
     async def complete(self, request: LlmRequest, on_token: TokenSink | None) -> ProviderReply:
@@ -261,14 +238,12 @@ class Gateway:
         finally:
             pool.release()
 
-    def record(
+    def record[T: BaseModel](
         self,
         request: LlmRequest,
-        key: str,
-        occurrence: int,
+        state: CallState[T],
         reply: ProviderReply | None,
         fallback: FallbackReason | None,
-        started: float,
         repair: bool = False,
     ) -> None:
         """Appends one call record to the cassette.
@@ -278,18 +253,16 @@ class Gateway:
 
         Args:
             request: The request that was sent.
-            key: Its request hash.
-            occurrence: How many committed calls with this hash came before it.
+            state: Hash, occurrence and parsing state for this call.
             reply: The provider's reply, or None if there was none.
             fallback: Why the call fell back, or None if it succeeded.
-            started: `time.monotonic()` when the call started, for the latency figure.
             repair: True for the invalid first answer that triggered a repair retry.
         """
         stored = None if fallback is not None and fallback != "schema" else reply
         self.cassette.append(
             CallRecord(
-                request_hash=key,
-                occurrence=occurrence,
+                request_hash=state.request_hash,
+                occurrence=state.occurrence,
                 profile=request.profile,
                 priority=request.priority,
                 actor=request.actor,
@@ -299,7 +272,7 @@ class Gateway:
                 response=stored.text if stored is not None else None,
                 tokens_in=reply.tokens_in if reply is not None else 0,
                 tokens_out=reply.tokens_out if reply is not None else 0,
-                latency_ms=int((time.monotonic() - started) * MS_PER_SECOND),
+                latency_ms=int((time.monotonic() - state.started) * MS_PER_SECOND),
                 fallback=fallback,
                 repair=repair,
                 committed=not request.speculative,

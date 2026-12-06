@@ -9,11 +9,13 @@ A "profile" is a named LLM role (such as "strategist" or "talker") with its own 
 sampling settings.
 """
 
+from collections.abc import Callable
+from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
-from hidden_agenda.content_schemas.models import SamplingProfile
+from hidden_agenda.content_schemas.models import HardwareTier, SamplingProfile
 
 P0_CONVERSATION = 0
 P1_BLOCKING = 1
@@ -48,6 +50,43 @@ class LlmRequest(BaseModel):
     sampling: SamplingProfile
     budget_kind: BudgetKind = "free"
     speculative: bool = False
+
+
+class RequestSpec(BaseModel):
+    """Routing and sampling inputs used to build one LLM request."""
+
+    profile: str
+    sampling: SamplingProfile
+    priority: int
+    actor: str | None
+    t: int
+    budget_kind: BudgetKind = "free"
+
+
+class CallState[T: BaseModel](BaseModel):
+    """Internal state shared by one gateway call's attempts and records."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    request_hash: str
+    occurrence: int
+    started: float
+    output: type[T]
+    check: Callable[[T], str | None] | None
+    on_token: Callable[[str], None] | None
+
+
+class LlamaServerConfig(BaseModel):
+    """Files and callbacks required to run one local llama-server."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    binary: Path
+    model: Path
+    tier: HardwareTier
+    log_path: Path
+    backoff_s: list[int]
+    on_status: Callable[[str, str | None], None]
 
 
 class ProviderReply(BaseModel):

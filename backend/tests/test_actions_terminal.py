@@ -28,9 +28,7 @@ def at_control(seed: int = 1, actor: str = PLAYER, t: int = 600) -> RunContext:
 
 def give_admin(ctx: RunContext, actor: str = PLAYER) -> None:
     """Gives the actor the system password secret, which grants admin rights at the terminal."""
-    ctx.state.world.secrets["secret:knows_password"] = SecretState(
-        id="secret:knows_password", holder=actor
-    )
+    ctx.state.world.secrets["secret:knows_password"] = SecretState(id="secret:knows_password", holder=actor)
 
 
 def only_event(events: list[Event]) -> Event:
@@ -84,9 +82,7 @@ def test_erase_footage_needs_systems_or_admin() -> None:
 def test_forge_log_needs_admin_and_writes_a_forged_line() -> None:
     """Forging a log needs admin rights and writes one forged entry in the middle of the chosen window."""
     ctx = at_control()
-    forge = proposal(
-        PLAYER, "forge_log", target=REYES, location="loc:cold_store", t_from=120, t_to=240
-    )
+    forge = proposal(PLAYER, "forge_log", target=REYES, location="loc:cold_store", t_from=120, t_to=240)
     assert validate(ctx.rules(), forge).reason == "failed has_admin"
 
     give_admin(ctx)
@@ -155,9 +151,7 @@ def test_review_recording_shows_what_the_tape_caught_except_erased_stretches() -
     run_proposal(ctx, proposal(HALE, "move", location="loc:corridor_a"))
     world.t = 600
 
-    run_to_completion(
-        ctx, proposal(PLAYER, "review_recording", cameras=["cam:04"], t_from=120, t_to=240)
-    )
+    run_to_completion(ctx, proposal(PLAYER, "review_recording", cameras=["cam:04"], t_from=120, t_to=240))
 
     facts = ctx.state.minds.facts
     seen = {
@@ -215,9 +209,7 @@ def test_radio_contact_needs_the_radio_up() -> None:
     ctx = at_control()
     ctx.state.world.flags.radio_up = False
 
-    assert validate(ctx.rules(), proposal(PLAYER, "radio_contact", choice="hq")).reason == (
-        "failed flag_is"
-    )
+    assert validate(ctx.rules(), proposal(PLAYER, "radio_contact", choice="hq")).reason == ("failed flag_is")
 
 
 def test_trigger_alarm_is_station_wide_and_cools_down() -> None:

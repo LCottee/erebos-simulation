@@ -6,6 +6,13 @@
 
 A debug overlay, compiled only with the `HA_DEV` define, that shows the backend's dev routes: the hidden truth, every actor's state, and the LLM call log. Release builds must not contain it.
 
+## Current status and remaining work
+
+The dev assembly, client and overlay code exist; a prior release build excluded
+the dev assembly and a non-dev backend returned 404 for truth. Wire the overlay
+to a dev session and verify F12, refresh and all three tabs against a running
+dev backend. Recheck release exclusion after integration.
+
 ## Read first
 
 - `backend/hidden_agenda/api/dev.py` (routes and the `TruthDump`, `ActorDump` shapes; mounted only with `--dev`).

@@ -41,9 +41,7 @@ class RunStore(BaseModel):
             index_elements=[META.c.key], set_={"value": statement.excluded.value}
         )
         with self.engine.begin() as connection:
-            connection.execute(
-                statement, [{"key": key, "value": value} for key, value in sorted(values.items())]
-            )
+            connection.execute(statement, [{"key": key, "value": value} for key, value in sorted(values.items())])
 
     def read_meta(self) -> dict[str, str]:
         """Returns all run metadata as a key-value dict."""
@@ -59,10 +57,7 @@ class RunStore(BaseModel):
         """Appends events that have already been applied to the world, in order."""
         if not events:
             return
-        rows = [
-            {"id": event.id, "t": event.t, "type": event.type, "body": event.model_dump_json()}
-            for event in events
-        ]
+        rows = [{"id": event.id, "t": event.t, "type": event.type, "body": event.model_dump_json()} for event in events]
         with self.engine.begin() as connection:
             connection.execute(insert(EVENTS), rows)
 
@@ -120,9 +115,7 @@ class RunStore(BaseModel):
         """
         if not records:
             return
-        rows = [
-            {"request_hash": r.request_hash, "t": r.t, "body": r.model_dump_json()} for r in records
-        ]
+        rows = [{"request_hash": r.request_hash, "t": r.t, "body": r.model_dump_json()} for r in records]
         with self.engine.begin() as connection:
             connection.execute(insert(LLM_CALLS), rows)
 

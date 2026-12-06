@@ -11,9 +11,7 @@ from hidden_agenda.core.models import Proposition, PropositionPattern
 VARIABLE_PREFIX = "?"
 
 
-def times_overlap(
-    a_from: int | None, a_to: int | None, b_from: int | None, b_to: int | None
-) -> bool:
+def times_overlap(a_from: int | None, a_to: int | None, b_from: int | None, b_to: int | None) -> bool:
     """Returns whether two time ranges (in game minutes) overlap. A missing bound matches anything."""
     if a_from is not None and b_to is not None and a_from >= b_to:
         return False
@@ -57,9 +55,7 @@ def pattern_matches(pattern: PropositionPattern, prop: Proposition) -> bool:
     )
 
 
-def unify(
-    pattern: PropositionPattern, prop: Proposition, bindings: dict[str, str]
-) -> dict[str, str] | None:
+def unify(pattern: PropositionPattern, prop: Proposition, bindings: dict[str, str]) -> dict[str, str] | None:
     """Matches a pattern that may contain variables (such as `?a`) against a proposition.
 
     A variable that is not yet bound takes the proposition's value; one already bound must equal it.

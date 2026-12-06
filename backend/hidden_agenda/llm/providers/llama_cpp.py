@@ -13,7 +13,7 @@ from pathlib import Path
 import httpx
 
 from hidden_agenda.content_schemas.models import HardwareTier
-from hidden_agenda.llm.models import LlmRequest, ProviderReply
+from hidden_agenda.llm.models import LlamaServerConfig, LlmRequest, ProviderReply
 from hidden_agenda.llm.providers.base import ProviderError, TokenSink
 from hidden_agenda.llm.providers.openai_compatible import OpenAICompatibleProvider
 
@@ -44,34 +44,29 @@ def server_args(binary: Path, model: Path, port: int, tier: HardwareTier) -> lis
     ]  # fmt: skip
 
 
+async def server_healthy(client: httpx.AsyncClient, url: str) -> bool:
+    """Returns whether the server's health endpoint answers successfully."""
+    try:
+        return (await client.get(url)).status_code == HTTP_OK
+    except httpx.HTTPError:
+        return False
+
+
 class LlamaServer:
     """A handle on the llama-server process: starts it, waits for its /health endpoint, and restarts it with backoff."""
 
-    def __init__(
-        self,
-        binary: Path,
-        model: Path,
-        tier: HardwareTier,
-        log_path: Path,
-        backoff_s: list[int],
-        on_status: StatusSink,
-    ) -> None:
+    def __init__(self, config: LlamaServerConfig) -> None:
         """Creates a server handle. Nothing starts until `start` is called.
 
         Args:
-            binary: The llama-server executable shipped beside the backend.
-            model: A packaged GGUF model file already checked against the manifest.
-            tier: The player's hardware tier, which sets context size and number of parallel slots.
-            log_path: File the server's stdout and stderr are appended to.
-            backoff_s: Seconds to wait before each restart attempt; gives up after the last one.
-            on_status: Called with ("loading" | "ready" | "error", optional detail message).
+            config: Paths, hardware tier, restart delays and status callback for the server.
         """
-        self.binary = binary
-        self.model = model
-        self.tier = tier
-        self.log_path = log_path
-        self.backoff_s = backoff_s
-        self.on_status = on_status
+        self.binary = config.binary
+        self.model = config.model
+        self.tier = config.tier
+        self.log_path = config.log_path
+        self.backoff_s = config.backoff_s
+        self.on_status = config.on_status
         self.port = 0
         self.process: asyncio.subprocess.Process | None = None
         self.ready_timeout_s = 0.0
@@ -113,11 +108,8 @@ class LlamaServer:
             while loop.time() < deadline:
                 if self.process is not None and self.process.returncode is not None:
                     raise ProviderError("llama-server exited during start")
-                try:
-                    if (await client.get(url)).status_code == HTTP_OK:
-                        return
-                except httpx.HTTPError:
-                    pass
+                if await server_healthy(client, url):
+                    return
                 await asyncio.sleep(HEALTH_POLL_S)
         raise ProviderError("llama-server did not become ready")
 
@@ -164,16 +156,13 @@ class LlamaCppProvider:
                 raise
             return await self.client_complete(request, on_token)
 
-    async def client_complete(
-        self, request: LlmRequest, on_token: TokenSink | None
-    ) -> ProviderReply:
+    async def client_complete(self, request: LlmRequest, on_token: TokenSink | None) -> ProviderReply:
         """Sends one request through the current server's OpenAI-compatible endpoint."""
         openai_client = OpenAICompatibleProvider(
             self.server.base_url,
             self.model_id,
             lambda: None,
             self.client,
-            local_sampling=True,
             local_slots=self.server.tier.parallel,
         )
         return await openai_client.complete(request, on_token)

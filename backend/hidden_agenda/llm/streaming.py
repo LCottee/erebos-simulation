@@ -101,9 +101,7 @@ class HoldbackStreamer:
 
     def safe_end(self, limit: int) -> int:
         """Returns the end index of the text that may be released: `limit`, or the start of the first blocked match."""
-        starts = [
-            match.start() for pattern in self.blocked if (match := pattern.search(self.buffer))
-        ]
+        starts = [match.start() for pattern in self.blocked if (match := pattern.search(self.buffer))]
         return min([limit, *starts])
 
     def feed(self, text: str) -> str:

@@ -21,7 +21,7 @@ from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.ids import next_id
 from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.scenario.draft import Draft, clock_minutes, clock_text
-from hidden_agenda.scenario.models import GenerationFailed, NightResult
+from hidden_agenda.scenario.models import GenerationFailed, NightResult, NightStepRun
 from hidden_agenda.sim.models import (
     ActorMoved,
     ActorStatusChanged,
@@ -50,9 +50,7 @@ def rule_context(draft: Draft, world: World) -> RuleContext:
     """
     tuning = draft.content.tuning
     rolls = make_rolls(0, sorted(world.actors), tuning.rolls.min_p, tuning.rolls.max_p)
-    return RuleContext(
-        world=world, minds=draft.minds, content=draft.content, tuning=tuning, rolls=rolls
-    )
+    return RuleContext(world=world, minds=draft.minds, content=draft.content, tuning=tuning, rolls=rolls)
 
 
 def group_passes(ctx: RuleContext, actor: str, group: CheckGroup) -> bool:
@@ -102,9 +100,7 @@ def shortest_walk(world: World, actor: str, goal: str) -> list[str] | None:
     return [] if goal == start else path[::-1]
 
 
-def step_params(
-    draft: Draft, step: IncidentStep, def_id: str, container: str | None
-) -> ActionParams:
+def step_params(draft: Draft, step: IncidentStep, def_id: str, container: str | None) -> ActionParams:
     """Builds the action parameters for a script step, keeping only those the action definition declares.
 
     Slot names in the step (such as `culprit`) are replaced with the assigned actor.
@@ -116,9 +112,7 @@ def step_params(
         "container": container,
         "cameras": [step.camera] if step.camera else [],
     }
-    return ActionParams.model_validate(
-        {name: value for name, value in values.items() if name in declared}
-    )
+    return ActionParams.model_validate({name: value for name, value in values.items() if name in declared})
 
 
 def script_proposal(actor: str, def_id: str, params: ActionParams) -> Proposal:
@@ -152,10 +146,7 @@ def pick_step_actions(draft: Draft, incident: IncidentTemplate, world: World) ->
         for def_id in step.do_one_of:
             proposal = script_proposal(actor, def_id, step_params(draft, step, def_id, None))
             rooms = sorted(world.locations)
-            if any(
-                validate(rule_context(draft, with_actor_in(world, actor, room)), proposal).ok
-                for room in rooms
-            ):
+            if any(validate(rule_context(draft, with_actor_in(world, actor, room)), proposal).ok for room in rooms):
                 picks[step.id] = def_id
                 break
         if step.id not in picks:
@@ -191,6 +182,8 @@ def step_time(draft: Draft, step: IncidentStep, finish_times: dict[str, int], ti
     Args:
         finish_times: Game minute each step already run finished, keyed by step id.
         tick: Length of one simulation tick in minutes.
+        draft: The scenario draft being built.
+        step: The night script step.
     """
     after = [step.after] if isinstance(step.after, str) else list(step.after or [])
     earliest = max([finish_times[s] + tick for s in after if s in finish_times], default=tick)
@@ -231,29 +224,28 @@ def hiding_spot(draft: Draft, world: World, actor: str, step: IncidentStep) -> s
     The draw is weighted by the step's `to_one_of` options, limited to containers the actor can walk
     to. Returns None when the actor can reach none of them.
     """
+    options = [(draft.resolve(option.container) or option.container, option.weight) for option in step.to_one_of]
     options = [
-        (draft.resolve(option.container) or option.container, option.weight)
-        for option in step.to_one_of
+        (container, weight)
+        for container, weight in options
+        if container in world.containers
+        and shortest_walk(world, actor, world.containers[container].location) is not None
     ]
-    options = [
-        (container, weight) for container, weight in options
-        if container in world.containers and shortest_walk(world, actor, world.containers[container].location) is not None
-    ]  # fmt: skip
     if not options:
         return None
     return options[draft.pick([weight for _, weight in options])][0]
 
 
-def run_step(
-    ctx: RunContext, draft: Draft, step: IncidentStep, def_id: str, start: int, result: NightResult
-) -> int:
+def run_step(ctx: RunContext, draft: Draft, step: IncidentStep, run: NightStepRun) -> int:
     """Runs one script step starting at game minute `start`: wakes the actor, walks them there, then acts.
 
     Records the step's start time, final room, events and any hiding place in `result`.
 
     Args:
-        def_id: The action definition the step performs (`move` means walking only).
-        result: The night result being filled in; updated in place.
+        ctx: The active run or rule context.
+        draft: The scenario draft being built.
+        step: The night script step.
+        run: The action, start time and result accumulator for this step.
 
     Returns:
         The game minute the step finished.
@@ -266,6 +258,7 @@ def run_step(
     world = ctx.state.world
     if actor is None or actor not in world.actors:
         raise GenerationFailed(f"step {step.id} has no actor")
+    def_id, start, result = run.def_id, run.start, run.result
     first_event_index = len(ctx.events)
     set_clock(ctx, start)
     if world.actors[actor].status == ASLEEP:
@@ -279,13 +272,9 @@ def run_step(
     rooms_to_walk = shortest_walk(world, actor, goal)
     if rooms_to_walk is None:
         raise GenerationFailed(f"{actor} cannot walk to {goal}")
-    proposals = [
-        script_proposal(actor, MOVE_ACTION, ActionParams(location=room)) for room in rooms_to_walk
-    ]
+    proposals = [script_proposal(actor, MOVE_ACTION, ActionParams(location=room)) for room in rooms_to_walk]
     if def_id != MOVE_ACTION:
-        proposals.append(
-            script_proposal(actor, def_id, step_params(draft, step, def_id, container))
-        )
+        proposals.append(script_proposal(actor, def_id, step_params(draft, step, def_id, container)))
     for tick_index, proposal in enumerate(proposals):
         set_clock(ctx, start + tick_index * ctx.tuning.rules.tick_min)
         act(ctx, proposal.model_copy(update={"id": next_id(ctx.runtime.counters, "action")}))
@@ -297,7 +286,9 @@ def run_step(
 
 
 def forget(result: NightResult, actor: str, step: str) -> None:
-    """Removes the facts an actor learned during a step marked `remembered: false`, so they wake up
+    """Forgets information learned during a forgotten night step.
+
+    Removes the facts an actor learned during a step marked `remembered: false`, so they wake up
     not knowing what they did.
     """
     facts = {
@@ -345,9 +336,7 @@ def run_night(draft: Draft, incident: IncidentTemplate) -> NightResult:
     ctx = new_run(content, world, int(draft.rng.integers(NIGHT_SEED_RANGE)))
     ctx.state.minds = draft.minds
     actors = sorted(world.actors)
-    system_event(
-        ctx, NIGHT_EVENT_TYPE, [ActorStatusChanged(actor=a, status=ASLEEP) for a in actors], []
-    )
+    system_event(ctx, NIGHT_EVENT_TYPE, [ActorStatusChanged(actor=a, status=ASLEEP) for a in actors], [])
     result = NightResult(
         world=ctx.state.world, minds=ctx.state.minds, counters=ctx.runtime.counters, picks=picks,
         times={}, rooms={}, step_events={}, hiding=None, night=[],
@@ -360,11 +349,17 @@ def run_night(draft: Draft, incident: IncidentTemplate) -> NightResult:
         partner = overlapping.get(step.id)
         if partner is not None:
             finish_times[partner.id] = run_step(
-                ctx, draft, partner, partner.do or MOVE_ACTION, start - tick, result
+                ctx,
+                draft,
+                partner,
+                NightStepRun(def_id=partner.do or MOVE_ACTION, start=start - tick, result=result),
             )
             start = max(start, finish_times[partner.id] + tick)
         finish_times[step.id] = run_step(
-            ctx, draft, step, picks.get(step.id) or step.do or MOVE_ACTION, start, result
+            ctx,
+            draft,
+            step,
+            NightStepRun(def_id=picks.get(step.id) or step.do or MOVE_ACTION, start=start, result=result),
         )
     for step in (s for s in steps if not s.remembered):
         forget(result, draft.resolve(step.actor) or "", step.id)

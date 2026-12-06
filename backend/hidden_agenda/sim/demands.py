@@ -49,13 +49,9 @@ def demand_menu(world: World, actor_id: str, known: KnownWorld | None) -> list[D
     """
     actor = world.actors[actor_id]
     others = sorted(
-        other
-        for other in world.actors
-        if other != actor_id and world.actors[other].status not in {"dead", "departed"}
+        other for other in world.actors if other != actor_id and world.actors[other].status not in {"dead", "departed"}
     )
-    item_holders = (
-        known.item_holders if known is not None else {i.id: i.holder for i in world.items.values()}
-    )
+    item_holders = known.item_holders if known is not None else {i.id: i.holder for i in world.items.values()}
     menu = [
         Demand(kind="give_item", item=item_id)
         for item_id, holder in sorted(item_holders.items())
@@ -68,8 +64,7 @@ def demand_menu(world: World, actor_id: str, known: KnownWorld | None) -> list[D
         if secret.holder == actor_id
     ]
     missing_tags = sorted(
-        {door.required_access for door in world.doors.values() if door.required_access}
-        - actor.access
+        {door.required_access for door in world.doors.values() if door.required_access} - actor.access
     )
     menu += [Demand(kind="grant_access", access_tag=tag) for tag in missing_tags]
     menu += [
@@ -79,17 +74,13 @@ def demand_menu(world: World, actor_id: str, known: KnownWorld | None) -> list[D
     ]
     if actor_id not in world.manifest:
         menu.append(Demand(kind="assign_seat", target=actor_id))
-    menu += [
-        Demand(kind="strike_seat", target=other) for other in others if other in world.manifest
-    ]
+    menu += [Demand(kind="strike_seat", target=other) for other in others if other in world.manifest]
     meeting = world.meeting
     if meeting is not None and meeting.phase in MEETING_PHASES:
         current = meeting.current
         if current is not None:
             menu += [
-                Demand(
-                    kind="vote", target=current.nominee, charge=current.charge, vote_yes=vote_yes
-                )
+                Demand(kind="vote", target=current.nominee, charge=current.charge, vote_yes=vote_yes)
                 for vote_yes in (True, False)
             ]
         menu += [
@@ -106,19 +97,20 @@ def demand_fits(world: World, demand: Demand, debtor: str) -> bool:
     For example, only the holder of an item can hand it over, and only the commander can assign a seat.
     """
     debtor_actor = world.actors[debtor]
+    fits = True
     match demand.kind:
         case "give_item":
-            return demand.item is not None and world.items[demand.item].holder == debtor
+            fits = demand.item is not None and world.items[demand.item].holder == debtor
         case "back_successor":
-            return SECURITY_TAG in debtor_actor.access and demand.target != debtor
+            fits = SECURITY_TAG in debtor_actor.access and demand.target != debtor
         case "open_door":
             door = world.doors[demand.door or ""]
-            return door.required_access is None or door.required_access in debtor_actor.access
+            fits = door.required_access is None or door.required_access in debtor_actor.access
         case kind if kind in COMMANDER_KINDS:
-            return world.command.commander == debtor and demand.target != debtor
+            fits = world.command.commander == debtor and demand.target != debtor
         case kind if kind in MEETING_KINDS:
-            return debtor in meeting_present(world) and demand.target != debtor
-    return True
+            fits = debtor in meeting_present(world) and demand.target != debtor
+    return fits
 
 
 def demand_terms(demand: Demand, debtor: str, creditor: str) -> list[ConditionNode]:
@@ -133,50 +125,25 @@ def demand_terms(demand: Demand, debtor: str, creditor: str) -> list[ConditionNo
         The conditions the debtor must make true (e.g. the creditor holds the item) or keep true
         (e.g. the secret is never told). Empty for a demand kind with no terms.
     """
-    match demand.kind:
-        case "give_item":
-            return [PredicateNode(pred="holds", actor=creditor, item=demand.item)]
-        case "back_successor":
-            return [PredicateNode(pred="backed_successor_is", actor=demand.target)]
-        case "vote":
-            return [
-                PredicateNode(
-                    pred="voted",
-                    actor=debtor,
-                    target=demand.target,
-                    charge=demand.charge,
-                    vote_yes=demand.vote_yes,
-                )
-            ]
-        case "nominate":
-            return [
-                PredicateNode(
-                    pred="nominated", actor=debtor, target=demand.target, charge=demand.charge
-                )
-            ]
-        case "stay_silent":
-            pattern = PropositionPattern(
-                subject=creditor, predicate=EXPOSED_PREDICATE, object=demand.secret
+    silent = PropositionPattern(subject=creditor, predicate=EXPOSED_PREDICATE, object=demand.secret)
+    terms: dict[str, list[ConditionNode]] = {
+        "give_item": [PredicateNode(pred="holds", actor=creditor, item=demand.item)],
+        "back_successor": [PredicateNode(pred="backed_successor_is", actor=demand.target)],
+        "vote": [
+            PredicateNode(
+                pred="voted",
+                actor=debtor,
+                target=demand.target,
+                charge=demand.charge,
+                vote_yes=demand.vote_yes,
             )
-            return [
-                NotNode.model_validate(
-                    {"not": PredicateNode(pred="told", actor=debtor, prop=pattern)}
-                )
-            ]
-        case "grant_access":
-            return [PredicateNode(pred="has_access", actor=creditor, value=demand.access_tag)]
-        case "open_door":
-            return [
-                NotNode.model_validate({"not": PredicateNode(pred="door_locked", door=demand.door)})
-            ]
-        case "be_at":
-            return [PredicateNode(pred="at", actor=debtor, location=demand.location)]
-        case "assign_seat":
-            return [PredicateNode(pred="on_manifest", actor=demand.target)]
-        case "strike_seat":
-            return [
-                NotNode.model_validate(
-                    {"not": PredicateNode(pred="on_manifest", actor=demand.target)}
-                )
-            ]
-    return []
+        ],
+        "nominate": [PredicateNode(pred="nominated", actor=debtor, target=demand.target, charge=demand.charge)],
+        "stay_silent": [NotNode.model_validate({"not": PredicateNode(pred="told", actor=debtor, prop=silent)})],
+        "grant_access": [PredicateNode(pred="has_access", actor=creditor, value=demand.access_tag)],
+        "open_door": [NotNode.model_validate({"not": PredicateNode(pred="door_locked", door=demand.door)})],
+        "be_at": [PredicateNode(pred="at", actor=debtor, location=demand.location)],
+        "assign_seat": [PredicateNode(pred="on_manifest", actor=demand.target)],
+        "strike_seat": [NotNode.model_validate({"not": PredicateNode(pred="on_manifest", actor=demand.target)})],
+    }
+    return terms.get(demand.kind, [])

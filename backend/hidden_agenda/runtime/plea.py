@@ -5,10 +5,10 @@ answers yes or no to `relent`; the combat rules read that answer as data and dec
 """
 
 from hidden_agenda.agents.models import PleaTurn
-from hidden_agenda.agents.prompts import SECTIONS, PromptKit, render_messages
+from hidden_agenda.agents.prompts import PromptKit, render_messages
 from hidden_agenda.core.models import Proposal
 from hidden_agenda.llm.gateway import Gateway, build_request
-from hidden_agenda.llm.models import P0_CONVERSATION
+from hidden_agenda.llm.models import P0_CONVERSATION, RequestSpec
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.knowledge import build_knowledge_view
 from hidden_agenda.runtime.models import CognitionState
@@ -32,9 +32,7 @@ async def pleaded(ctx: RunContext, gateway: Gateway | None, react: Proposal) -> 
     reaction = world.pending_reactions[0]
     attacker = reaction.attacker
     earlier_pleas = sum(
-        1
-        for e in ctx.events
-        if e.type == REACT and e.actor == ctx.player_id and attacker in e.targets and e.text
+        1 for e in ctx.events if e.type == REACT and e.actor == ctx.player_id and attacker in e.targets and e.text
     )
     leaning = plea_disposition(ctx.rules(), reaction, earlier_pleas)
     odds = ctx.tuning.odds
@@ -47,22 +45,22 @@ async def pleaded(ctx: RunContext, gateway: Gateway | None, react: Proposal) -> 
         if leaning >= odds.low_below
         else words["set"]
     )
-    view = build_knowledge_view(
-        ctx, attacker, ctx.runtime.cognition.get(attacker, CognitionState()), world.t
-    )
+    view = build_knowledge_view(ctx, attacker, ctx.runtime.cognition.get(attacker, CognitionState()), world.t)
     kit = PromptKit(ctx.content.characters[attacker], ctx.tuning.prompt, ctx.tuning.odds, [])
     fields = {
         "action": reaction.action,
         "disposition": disposition,
         "plea": react.params.text or "",
     }
-    messages = render_messages(template, view, kit, SECTIONS, fields=fields)
+    messages = render_messages(template, view, kit, fields=fields)
     request = build_request(
-        PROFILE,
-        ctx.content.llm.profiles[PROFILE],
-        P0_CONVERSATION,
-        attacker,
-        world.t,
+        RequestSpec(
+            profile=PROFILE,
+            sampling=ctx.content.llm.profiles[PROFILE],
+            priority=P0_CONVERSATION,
+            actor=attacker,
+            t=world.t,
+        ),
         messages,
         PleaTurn,
     )

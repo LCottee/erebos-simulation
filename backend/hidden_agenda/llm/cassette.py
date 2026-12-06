@@ -15,8 +15,11 @@ from pathlib import Path
 from hidden_agenda.llm.models import CallRecord, LlmRequest
 
 
-class CassetteMiss(Exception):
+class CassetteMissError(Exception):
     """Raised in replay mode when a request has no recorded answer. Replay never falls back to a live call."""
+
+
+CassetteMiss = CassetteMissError
 
 
 def request_hash(request: LlmRequest, model_id: str) -> str:
@@ -62,22 +65,18 @@ class Cassette:
         """Returns how many committed calls with request hash `key` this run has made so far."""
         if self.replay:
             return self.served.get(key, 0)
-        return sum(
-            1 for r in self.records if r.request_hash == key and r.committed and not r.repair
-        )
+        return sum(1 for r in self.records if r.request_hash == key and r.committed and not r.repair)
 
     def lookup(self, key: str) -> CallRecord:
         """Returns the recorded answer for the next occurrence of request hash `key` (replay mode).
 
         Raises:
-            CassetteMiss: If there is no such record.
+            CassetteMissError: If there is no such record.
         """
         index = self.served.get(key, 0)
-        matches = [
-            r for r in self.records if r.request_hash == key and r.committed and not r.repair
-        ]
+        matches = [r for r in self.records if r.request_hash == key and r.committed and not r.repair]
         if index >= len(matches):
-            raise CassetteMiss(f"no recorded answer for {key[:12]} occurrence {index}")
+            raise CassetteMissError(f"no recorded answer for {key[:12]} occurrence {index}")
         self.served[key] = index + 1
         return matches[index]
 
@@ -105,9 +104,7 @@ class Cassette:
         repairs = [r for r in self.pending if r.request_hash == key and r.repair]
         self.pending = [r for r in self.pending if r.request_hash != key]
         self.records += repairs
-        self.records.append(
-            answer.model_copy(update={"committed": True, "occurrence": self.occurrence(key)})
-        )
+        self.records.append(answer.model_copy(update={"committed": True, "occurrence": self.occurrence(key)}))
         return True
 
     def discard(self) -> None:
@@ -118,9 +115,7 @@ class Cassette:
 
 def save_cassette(records: list[CallRecord], path: Path) -> None:
     """Writes call records to `path`, one JSON object per line."""
-    path.write_text(
-        "".join(record.model_dump_json() + "\n" for record in records), encoding="utf-8"
-    )
+    path.write_text("".join(record.model_dump_json() + "\n" for record in records), encoding="utf-8")
 
 
 def load_cassette(path: Path) -> list[CallRecord]:

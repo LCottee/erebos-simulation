@@ -1,4 +1,6 @@
-"""Evaluation harness: plays seeds to the deadline and measures secret leaks, rule-based fallbacks
+"""Evaluates seeds through the backend harness.
+
+Evaluation harness: plays seeds to the deadline and measures secret leaks, rule-based fallbacks
 and model latency (docs/09 §7).
 
 Usage:
@@ -23,7 +25,7 @@ from pathlib import Path
 
 import httpx
 
-from hidden_agenda.api.dto.player import PlayerNotes
+from hidden_agenda.api.dto.player import PlayerNotes, PlayerViewMeta
 from hidden_agenda.api.project import player_view
 from hidden_agenda.api.providers import build_llm
 from hidden_agenda.api.settings import REPO_ROOT, Settings
@@ -56,9 +58,7 @@ def secret_texts(run_context: RunContext) -> dict[str, list[str]]:
     """Returns the text of every secret in the run, grouped by the actor id that holds it."""
     texts_by_holder: dict[str, list[str]] = {}
     for secret in run_context.state.world.secrets.values():
-        texts_by_holder.setdefault(secret.holder, []).append(
-            run_context.content.secrets[secret.id].text
-        )
+        texts_by_holder.setdefault(secret.holder, []).append(run_context.content.secrets[secret.id].text)
     return texts_by_holder
 
 
@@ -75,9 +75,7 @@ def prompt_leaks(records: list[CallRecord], held: dict[str, list[str]]) -> list[
     leaks: list[str] = []
     for record in records:
         prompt = "\n".join(message.content for message in record.messages)
-        foreign = [
-            text for holder, texts in held.items() if holder != record.actor for text in texts
-        ]
+        foreign = [text for holder, texts in held.items() if holder != record.actor for text in texts]
         leaks += [f"{record.actor}@{record.t}" for text in foreign if text in prompt]
     return leaks
 
@@ -89,12 +87,12 @@ def view_leaks(run_context: RunContext, held: dict[str, list[str]]) -> list[str]
         One `secret@game_time` or `<role>@game_time` entry per leak found.
     """
     view_json = player_view(
-        run_context, "run:eval", 0, PlayerNotes(text="", board=[])
+        run_context,
+        PlayerViewMeta(run_id="run:eval", seq=0),
+        PlayerNotes(text="", board=[]),
     ).model_dump_json()
     now = run_context.state.world.t
-    foreign = [
-        text for holder, texts in held.items() if holder != run_context.player_id for text in texts
-    ]
+    foreign = [text for holder, texts in held.items() if holder != run_context.player_id for text in texts]
     found = [f"secret@{now}" for text in foreign if text in view_json]
     return found + [f"{word}@{now}" for word in ROLE_WORDS if word in view_json]
 
@@ -130,9 +128,7 @@ async def evaluate(content: ContentBundle, seed: int, gateway: Gateway | None) -
             "",
         )
         intentions_by_actor.setdefault(event.actor, set()).add(text)
-    npc_ids = {
-        actor.id for actor in run_context.state.world.actors.values() if actor.controller != "human"
-    }
+    npc_ids = {actor.id for actor in run_context.state.world.actors.values() if actor.controller != "human"}
     player_events_by_act = {act: 0 for act in (1, 2, 3)}
     surprise = 0
     for event in events:
@@ -146,9 +142,7 @@ async def evaluate(content: ContentBundle, seed: int, gateway: Gateway | None) -
             and event.type not in {"perceived", "wait", "intention_set", "move"}
         ):
             surprise += 1
-    npc_decisions = [
-        record for record in records if record.profile == "strategist" and record.actor in npc_ids
-    ]
+    npc_decisions = [record for record in records if record.profile == "strategist" and record.actor in npc_ids]
     repairs = sum(1 for record in records if record.repair)
     return RunMetrics(
         seed=seed,
@@ -168,9 +162,7 @@ async def evaluate(content: ContentBundle, seed: int, gateway: Gateway | None) -
         view_leaks=leaks,
         threads=len(extract_threads(events, player_id, content.tuning.debrief)),
         distinct_intentions_per_npc=(
-            sum(len(values) for values in intentions_by_actor.values()) / len(npc_ids)
-            if npc_ids
-            else 0.0
+            sum(len(values) for values in intentions_by_actor.values()) / len(npc_ids) if npc_ids else 0.0
         ),
         non_top_action_rate=(
             sum(1 for record in npc_decisions if record.fallback is not None) / len(npc_decisions)
@@ -190,9 +182,7 @@ def seed_range(text: str) -> list[int]:
     return list(range(int(low), int(high or low) + 1))
 
 
-async def run_evals(
-    content: ContentBundle, seeds: list[int], use_provider: bool, suite: str = "smoke"
-) -> EvalReport:
+async def run_evals(content: ContentBundle, seeds: list[int], use_provider: bool, suite: str = "smoke") -> EvalReport:
     """Evaluates every seed in turn, sharing one language-model gateway, and summarises the results.
 
     Args:
@@ -200,12 +190,11 @@ async def run_evals(
         seeds: The run seeds to play.
         use_provider: Whether to configure a model provider from the `HA_*` environment variables;
             if False, NPCs run on rules only.
+        suite: The evaluation seed suite.
     """
     settings = Settings(token=secrets.token_hex(16)) if use_provider else None
     async with httpx.AsyncClient(timeout=None) as client:
-        llm_setup = (
-            build_llm(settings, content, client, lambda status, detail: None) if settings else None
-        )
+        llm_setup = build_llm(settings, content, client, lambda _status, _detail: None) if settings else None
         gateway = llm_setup.gateway if llm_setup else None
         if llm_setup is not None and llm_setup.server is not None:
             await llm_setup.server.start(content.tuning.latency.llama_ready_timeout_s)
@@ -218,12 +207,8 @@ async def run_evals(
         leak_free=all(not run.prompt_leaks and not run.view_leaks for run in runs),
         fallback_rate=sum(run.fallbacks for run in runs) / total_calls if total_calls else 0.0,
         p95_latency_ms=max((run.p95_latency_ms for run in runs), default=0.0),
-        schema_repair_rate=(
-            sum(run.schema_repairs for run in runs) / total_calls if total_calls else 0.0
-        ),
-        commit_cap_breach_rate=(
-            sum(run.fallbacks for run in runs) / total_calls if total_calls else 0.0
-        ),
+        schema_repair_rate=(sum(run.schema_repairs for run in runs) / total_calls if total_calls else 0.0),
+        commit_cap_breach_rate=(sum(run.fallbacks for run in runs) / total_calls if total_calls else 0.0),
         total_surprise_proxy=sum(run.surprise_proxy for run in runs),
         suite=suite,
     )
@@ -233,9 +218,7 @@ def main() -> None:
     """Parses flags, runs the evaluations and prints the JSON report, also writing it to `--out` if given."""
     parser = argparse.ArgumentParser(description="Hidden Agenda eval harness")
     parser.add_argument("--seeds", default="0-4")
-    parser.add_argument(
-        "--provider-env", action="store_true", help="use the HA_* provider settings"
-    )
+    parser.add_argument("--provider-env", action="store_true", help="use the HA_* provider settings")
     parser.add_argument("--content", type=Path, default=REPO_ROOT / "content")
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--suite", choices=["smoke", "live", "leak"], default="smoke")

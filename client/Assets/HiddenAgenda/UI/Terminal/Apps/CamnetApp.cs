@@ -1,4 +1,5 @@
 using System.Linq;
+using HiddenAgenda.Net;
 using UnityEngine.UIElements;
 
 namespace HiddenAgenda.UI
@@ -19,11 +20,21 @@ namespace HiddenAgenda.UI
                 return;
             }
 
-            var rows = Store.View.Feeds.Select(feed =>
-                $"{feed.Camera}  {feed.Label}  " +
-                (feed.Online ? "ONLINE" : "NO SIGNAL")
-            );
-            ReplaceRows(rows.ToArray());
+            var list = Root.Q<ScrollView>("list");
+            list.Clear();
+            foreach (var feed in Store.View.Feeds)
+            {
+                var status = !feed.Online
+                    ? "NO SIGNAL"
+                    : feed.Watching ? "WATCHING" : "NOT WATCHED";
+                var row = new Button(() =>
+                {
+                    GameSession.Current?.SelectFeed(feed.Camera);
+                }) { text = $"{feed.Label}  {status}" };
+                row.AddToClassList("row");
+                list.Add(row);
+            }
+            ReplaceActions("watch_feed", "monitor_feeds", "wait");
         }
     }
 }

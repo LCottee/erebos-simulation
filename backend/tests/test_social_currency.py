@@ -46,9 +46,7 @@ def learn(ctx: RunContext, actor: str, prop: Proposition) -> None:
     minds = ctx.state.minds
     fact_id = f"fact:test_{len(minds.facts)}"
     minds.facts[fact_id] = Fact(id=fact_id, prop=prop, created_by="scenario")
-    minds.knowledge.setdefault(actor, []).append(
-        KnowledgeEntry(fact_id=fact_id, channel="told", t=ctx.state.world.t)
-    )
+    minds.knowledge.setdefault(actor, []).append(KnowledgeEntry(fact_id=fact_id, channel="told", t=ctx.state.world.t))
 
 
 def debt_held_by(ctx: RunContext, holder: str) -> None:
@@ -58,9 +56,7 @@ def debt_held_by(ctx: RunContext, holder: str) -> None:
 
 def leverage_card(ctx: RunContext, holder: str, about: str) -> str:
     """Gives the holder leverage over `about` through the debt secret and returns the leverage id."""
-    ctx.state.world.leverage["lev:1"] = Leverage(
-        id="lev:1", holder=holder, about=about, secret_id=DEBT, proof_ids=[]
-    )
+    ctx.state.world.leverage["lev:1"] = Leverage(id="lev:1", holder=holder, about=about, secret_id=DEBT, proof_ids=[])
     return "lev:1"
 
 
@@ -73,9 +69,7 @@ def test_knowing_a_fact_that_proves_a_secret_gives_leverage() -> None:
     tick(ctx)
     cards = list(ctx.state.world.leverage.values())
 
-    assert [(leverage.holder, leverage.about, leverage.secret_id) for leverage in cards] == [
-        (REYES, HALE, DEBT)
-    ]
+    assert [(leverage.holder, leverage.about, leverage.secret_id) for leverage in cards] == [(REYES, HALE, DEBT)]
     assert cards[0].proof_ids
 
 
@@ -122,12 +116,8 @@ def test_the_demand_menu_fits_only_targets_who_can_meet_it() -> None:
     leverage_id = leverage_card(ctx, REYES, HALE)
 
     menu = {demand_key(demand) for demand in demand_menu(ctx.state.world, REYES, None)}
-    give_hale = validate(
-        ctx.rules(), proposal(REYES, "blackmail", target=HALE, leverage=leverage_id, demand=give)
-    )
-    back_hale = validate(
-        ctx.rules(), proposal(REYES, "blackmail", target=HALE, leverage=leverage_id, demand=back)
-    )
+    give_hale = validate(ctx.rules(), proposal(REYES, "blackmail", target=HALE, leverage=leverage_id, demand=give))
+    back_hale = validate(ctx.rules(), proposal(REYES, "blackmail", target=HALE, leverage=leverage_id, demand=back))
 
     assert {demand_key(give), demand_key(back)} <= menu
     assert give_hale.ok
@@ -155,9 +145,7 @@ def test_a_frightened_npc_gives_in_to_blackmail_and_owes_the_demand() -> None:
     tick(ctx)
 
     assert events[0].outcome == "success"
-    assert [(owing.debtor, owing.creditor, owing.kind) for owing in owed] == [
-        (HALE, REYES, "threat")
-    ]
+    assert [(owing.debtor, owing.creditor, owing.kind) for owing in owed] == [(HALE, REYES, "threat")]
     assert ctx.state.world.commitments[owed[0].id].status == "kept"
 
 
@@ -198,10 +186,7 @@ def test_blackmailing_the_player_warns_them_and_only_they_hear_it() -> None:
     events = run_proposal(ctx, blackmail)
     heard = {perception.actor for perception in events[0].perceived_by}
 
-    assert any(
-        warning.attacker == REYES and warning.kind == "threat"
-        for warning in ctx.state.world.warnings
-    )
+    assert any(warning.attacker == REYES and warning.kind == "threat" for warning in ctx.state.world.warnings)
     assert PLAYER in heard and HALE not in heard
     assert ctx.state.world.commitments
 
@@ -209,9 +194,7 @@ def test_blackmailing_the_player_warns_them_and_only_they_hear_it() -> None:
 def test_calling_in_a_favour_spends_it_and_needs_one() -> None:
     """Calling in a favour fails without one; with one, it is spent and the demand becomes a commitment that is kept."""
     ctx = in_mess(REYES, QUINLAN)
-    call_in = proposal(
-        REYES, "call_in_favour", target=QUINLAN, demand=Demand(kind="back_successor", target=REYES)
-    )
+    call_in = proposal(REYES, "call_in_favour", target=QUINLAN, demand=Demand(kind="back_successor", target=REYES))
     without = validate(ctx.rules(), call_in)
     ctx.state.world.favours["favour:1"] = Favour(id="favour:1", creditor=REYES, debtor=QUINLAN)
 
@@ -236,9 +219,7 @@ def test_a_vote_demand_is_kept_by_the_vote_in_the_meeting() -> None:
         id="commit:1", debtor=HALE, creditor=REYES, kind="demand", mode="achieve",
         terms=[term], after_t=590, deadline_t=720, void_if_no_meeting=True, status="open",
     )  # fmt: skip
-    nomination = Nomination(
-        nominator=QUINLAN, nominee=REYES, charge="suspect", votes_no=[HALE], voted_t=600
-    )
+    nomination = Nomination(nominator=QUINLAN, nominee=REYES, charge="suspect", votes_no=[HALE], voted_t=600)
     world.past_meetings.append(
         Meeting(
             id="meeting:1",

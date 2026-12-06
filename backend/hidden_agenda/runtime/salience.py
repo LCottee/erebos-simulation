@@ -26,62 +26,61 @@ def classify(event: PerceivedEvent, actor_id: str, ctx: RunContext) -> Trigger |
     text = f"{who}: {event.type} ({event.outcome})"
     entities = [entity for entity in [event.actor, *event.targets] if entity]
     if event.actor == actor_id and event.outcome == "failure":
-        return Trigger(
+        trigger = Trigger(
             cause="own_action_failed",
             text=f"Your {event.type} failed",
             entities=entities,
             about_self=True,
         )
-    if event.actor == actor_id:
+    elif event.actor == actor_id:
         return None
-    claims = [
-        ctx.state.minds.claims[c].prop for c in event.claim_ids if c in ctx.state.minds.claims
-    ]
-    if any(prop.subject == actor_id and prop.predicate in ACCUSING_PREDICATES for prop in claims):
-        return Trigger(
-            cause="accused_self", text=f"{who} accused you", entities=entities, about_self=True
-        )
-    definition = ctx.content.actions.get(event.type)
-    if (
-        definition is not None
-        and definition.target_trigger is not None
-        and actor_id in event.targets
-    ):
-        text = f"{who} aimed {event.type} at you"
-        return Trigger(
-            cause=definition.target_trigger, text=text, entities=entities, about_self=True
-        )
-    if definition is not None and definition.band == ATTACK_BAND:
-        return Trigger(
-            cause="witnessed_attack",
-            text=f"{who} attacked",
-            entities=entities,
-            about_self=actor_id in event.targets,
-        )
-    if event.type == "caught_lying":
-        return Trigger(
-            cause="ally_contradiction",
-            text=f"{who} was caught lying",
-            entities=entities,
-            about_self=False,
-        )
-    if event.type == "move" and event.actor == ctx.player_id:
-        return Trigger(
-            cause="player_arrived", text=f"{who} arrived", entities=entities, about_self=False
-        )
-    return Trigger(cause="routine", text=text, entities=entities, about_self=False)
+    else:
+        claims = [ctx.state.minds.claims[c].prop for c in event.claim_ids if c in ctx.state.minds.claims]
+        definition = ctx.content.actions.get(event.type)
+        accused = any(prop.subject == actor_id and prop.predicate in ACCUSING_PREDICATES for prop in claims)
+        targeted = definition is not None and definition.target_trigger is not None and actor_id in event.targets
+        if accused:
+            trigger = Trigger(cause="accused_self", text=f"{who} accused you", entities=entities, about_self=True)
+        elif targeted and definition is not None and definition.target_trigger is not None:
+            text = f"{who} aimed {event.type} at you"
+            trigger = Trigger(
+                cause=definition.target_trigger,
+                text=text,
+                entities=entities,
+                about_self=True,
+            )
+        elif definition is not None and definition.band == ATTACK_BAND:
+            trigger = Trigger(
+                cause="witnessed_attack",
+                text=f"{who} attacked",
+                entities=entities,
+                about_self=actor_id in event.targets,
+            )
+        elif event.type == "caught_lying":
+            trigger = Trigger(
+                cause="ally_contradiction",
+                text=f"{who} was caught lying",
+                entities=entities,
+                about_self=False,
+            )
+        elif event.type == "move" and event.actor == ctx.player_id:
+            trigger = Trigger(
+                cause="player_arrived",
+                text=f"{who} arrived",
+                entities=entities,
+                about_self=False,
+            )
+        else:
+            trigger = Trigger(cause="routine", text=text, entities=entities, about_self=False)
+    return trigger
 
 
 def objective_entities_of(ctx: RunContext, actor_id: str) -> set[str]:
     """Returns the ids (people, items, rooms) the actor's objectives are bound to."""
-    return {
-        value for o in ctx.state.world.objectives.get(actor_id, []) for value in o.bindings.values()
-    }
+    return {value for o in ctx.state.world.objectives.get(actor_id, []) for value in o.bindings.values()}
 
 
-def trigger_salience(
-    trigger: Trigger, objective_entities: set[str], tuning: SalienceTuning
-) -> float:
+def trigger_salience(trigger: Trigger, objective_entities: set[str], tuning: SalienceTuning) -> float:
     """Returns the trigger's salience score (docs/03 §3).
 
     The score is the cause's base value, times the relevant or irrelevant weight depending on

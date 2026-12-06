@@ -28,6 +28,7 @@ namespace HiddenAgenda.Presentation
             if (storeHost != null)
             {
                 storeHost.Store.Changed += OnViewChanged;
+                OnViewChanged(ViewSlice.Occupancy);
             }
         }
 

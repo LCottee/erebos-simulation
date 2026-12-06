@@ -64,9 +64,7 @@ CRUSH = "crush"
 
 def scenario_rng(seed: int, attempt: int) -> np.random.Generator:
     """Returns the random generator for one generation attempt, derived only from the seed and attempt number."""
-    return np.random.Generator(
-        np.random.PCG64(np.random.SeedSequence([seed, attempt, GENERATOR_SALT]))
-    )
+    return np.random.Generator(np.random.PCG64(np.random.SeedSequence([seed, attempt, GENERATOR_SALT])))
 
 
 def anomaly_only_secrets(content: ContentBundle) -> set[str]:
@@ -104,6 +102,9 @@ def deal(draft: Draft, secret_id: str, holder: str, self_aware: bool = True) -> 
 
     Args:
         self_aware: False when the holder does not know they hold the secret (an unaware synthetic).
+        draft: The scenario draft being built.
+        holder: The actor receiving the secret.
+        secret_id: The secret definition id.
     """
     definition = draft.content.secrets[secret_id]
     about = None
@@ -112,8 +113,7 @@ def deal(draft: Draft, secret_id: str, holder: str, self_aware: bool = True) -> 
         others = sorted(
             a
             for a in world.actors
-            if a != holder
-            and (definition.partner == "one_way" or world.actors[a].controller != "human")
+            if a != holder and (definition.partner == "one_way" or world.actors[a].controller != "human")
         )
         about = others[int(draft.rng.integers(len(others)))] if others else None
     draft.world.secrets[secret_id] = SecretState(
@@ -135,9 +135,7 @@ def deal_anomaly_secrets(draft: Draft, anomaly: AnomalyTruth) -> None:
     for dealt in module.secrets if module else []:
         holder = anomaly.details.get(dealt.to)
         if holder is not None and holder in draft.world.actors:
-            aware = all(
-                anomaly.details.get(key) == value for key, value in dealt.aware_when.items()
-            )
+            aware = all(anomaly.details.get(key) == value for key, value in dealt.aware_when.items())
             deal(draft, dealt.secret, holder, self_aware=aware)
 
 
@@ -172,12 +170,7 @@ def assign_roles(draft: Draft, incident: IncidentTemplate, module_id: str) -> No
         else:
             raise GenerationFailed(f"nobody can hold the secret slot {slot} needs")
     free = [a for a in draft.order if a not in draft.roles.values()]
-    if (
-        CULPRIT in incident.slots
-        and CULPRIT not in draft.roles
-        and CULPRIT not in incident.slot_requires
-        and free
-    ):
+    if CULPRIT in incident.slots and CULPRIT not in draft.roles and CULPRIT not in incident.slot_requires and free:
         draft.roles[CULPRIT] = free[0]
 
 
@@ -218,15 +211,11 @@ def assign_secrets(draft: Draft, module_id: str) -> None:
     taken = set(draft.world.secrets)
     held = {s.holder for s in draft.world.secrets.values()}
     ctx = rule_context(draft, draft.world)
-    actors = sorted(
-        draft.world.actors.values(), key=lambda a: (a.id != draft.roles.get(CULPRIT), a.id)
-    )
+    actors = sorted(draft.world.actors.values(), key=lambda a: (a.id != draft.roles.get(CULPRIT), a.id))
     for actor in (a for a in actors if a.id not in held):
         eligible = [s for s in pool if s.id not in taken and eligible_for(ctx, actor, s)]
         if actor.id == draft.roles.get(CULPRIT):
-            eligible = [
-                s for s in eligible if any(tag.startswith("motive") for tag in s.tags)
-            ] or eligible
+            eligible = [s for s in eligible if any(tag.startswith("motive") for tag in s.tags)] or eligible
         if not eligible:
             continue
         secret = eligible[int(draft.rng.integers(len(eligible)))]
@@ -239,6 +228,9 @@ def grant(draft: Draft, actor_id: str, ability_id: str, unlocked: bool = True) -
 
     Args:
         unlocked: False for an ability the actor holds but cannot use until something unlocks it.
+        ability_id: The ability definition id.
+        actor_id: The actor id.
+        draft: The scenario draft being built.
     """
     actor = draft.world.actors[actor_id]
     if any(a.ability_id == ability_id for a in actor.abilities):
@@ -287,9 +279,7 @@ def seed_relationships(draft: Draft) -> None:
     priors = {(p.a, p.b): p for p in draft.content.relationship_priors}
     ids = sorted(draft.world.actors)
     for a, b in ((a, b) for a in ids for b in ids if a != b):
-        trust_noise, affinity_noise = draft.rng.uniform(
-            -tuning.relationship_noise, tuning.relationship_noise, size=2
-        )
+        trust_noise, affinity_noise = draft.rng.uniform(-tuning.relationship_noise, tuning.relationship_noise, size=2)
         prior = priors.get((a, b))
         base = Relationship() if prior is None else Relationship(
             trust=prior.trust if prior.trust is not None else Relationship().trust,
@@ -306,9 +296,7 @@ def seed_relationships(draft: Draft) -> None:
         partner = draft.content.secrets[state.id].partner
         if partner is None or state.about is None:
             continue
-        sides = [(state.holder, state.about)] + (
-            [(state.about, state.holder)] if partner == "mutual" else []
-        )
+        sides = [(state.holder, state.about)] + ([(state.about, state.holder)] if partner == "mutual" else [])
         for a, b in sides:
             relationship = draft.minds.relationships[a][b]
             relationship.labels = relationship.labels | {LOVER if partner == "mutual" else CRUSH}
@@ -326,9 +314,7 @@ def add_public_item_facts(draft: Draft, counters: dict[str, int]) -> None:
     for item in sorted(draft.world.items.values(), key=lambda i: i.id):
         for prop in (p for p in item.properties if p.key in public):
             fact_id = next_id(counters, "fact")
-            seen = Proposition(
-                subject=item.id, predicate=HAS_PROPERTY_PREDICATE, object=prop.value, t_from=start_t
-            )
+            seen = Proposition(subject=item.id, predicate=HAS_PROPERTY_PREDICATE, object=prop.value, t_from=start_t)
             draft.minds.facts[fact_id] = Fact(id=fact_id, prop=seen, created_by="scenario")
             for actor in sorted(draft.world.actors):
                 draft.minds.knowledge.setdefault(actor, []).append(
@@ -345,15 +331,13 @@ def trace_item(draft: Draft, node_id: str, key: str, value: str, holder: str) ->
         value: The property value, usually the implicated actor's id.
         holder: The room or container the item lies in.
 
+        draft: The scenario draft being built.
+
     Returns:
         The new item's id.
     """
     item_id = f"item:{node_id}_trace"
-    label = (
-        draft.content.item_properties[key].description
-        if key in draft.content.item_properties
-        else key
-    )
+    label = draft.content.item_properties[key].description if key in draft.content.item_properties else key
     draft.world.items[item_id] = Item(
         id=item_id, kind="trace", name=label, holder=holder, concealment=1,
         properties=[ItemProperty(key=key, value=value)],
@@ -370,14 +354,10 @@ def node_for_picked_action(node: EvidenceNode, picked_action: str | None) -> Evi
     variant = node.by_do.get(picked_action or "")
     if variant is None:
         return node
-    return node.model_copy(
-        update={name: getattr(variant, name) for name in type(variant).model_fields}
-    )
+    return node.model_copy(update={name: getattr(variant, name) for name in type(variant).model_fields})
 
 
-def artifact_for(
-    draft: Draft, node: EvidenceNode, culprit: str, events: list[Event], night: NightResult
-) -> str:
+def artifact_for(draft: Draft, node: EvidenceNode, culprit: str, events: list[Event], night: NightResult) -> str:
     """Finds the real artifact an evidence node points at, or returns "" when the night left none.
 
     A log node takes the last matching log line its step wrote (in `at_location` if given). A
@@ -387,28 +367,19 @@ def artifact_for(
     Args:
         culprit: The implicated actor's id.
         events: The events of the script step the node is attached to.
+        draft: The scenario draft being built.
+        night: The generated night record.
+        node: The evidence node to resolve.
     """
     match node.kind:
         case "door_log" | "terminal_log":
             source = node.kind.removesuffix("_log")
-            records = [
-                change.record
-                for event in events
-                for change in event.changes
-                if isinstance(change, LogAppended)
-            ]
-            records = [
-                r
-                for r in records
-                if r.source == source and node.at_location in (None, r.prop.object)
-            ]
+            records = [change.record for event in events for change in event.changes if isinstance(change, LogAppended)]
+            records = [r for r in records if r.source == source and node.at_location in (None, r.prop.object)]
             return records[-1].id if records else ""
         case "recording":
             entries = [
-                change.entry
-                for event in events
-                for change in event.changes
-                if isinstance(change, RecordingAdded)
+                change.entry for event in events for change in event.changes if isinstance(change, RecordingAdded)
             ]
             return next((entry.event_id for entry in entries if entry.camera == node.camera), "")
         case "item_trace" if node.item_property is not None:
@@ -417,23 +388,16 @@ def artifact_for(
             return trace_item(draft, node.id, node.item_property.key, value, spot)
         case "witness":
             holder = draft.resolve(node.holder) or ""
-            facts = (
-                draft.minds.facts.get(entry.fact_id)
-                for entry in draft.minds.knowledge.get(holder, [])
-            )
+            facts = (draft.minds.facts.get(entry.fact_id) for entry in draft.minds.knowledge.get(holder, []))
             saw = any(
-                fact is not None
-                and fact.prop.subject == culprit
-                and fact.prop.predicate == WAS_AT_PREDICATE
+                fact is not None and fact.prop.subject == culprit and fact.prop.predicate == WAS_AT_PREDICATE
                 for fact in facts
             )
             return holder if saw else ""
     return ""
 
 
-def place_evidence(
-    draft: Draft, incident: IncidentTemplate, night: NightResult
-) -> list[EvidenceInstance]:
+def place_evidence(draft: Draft, incident: IncidentTemplate, night: NightResult) -> list[EvidenceInstance]:
     """Creates an evidence instance for each incident evidence node whose artifact the night actually produced."""
     instances: list[EvidenceInstance] = []
     for template in incident.evidence:
@@ -481,34 +445,20 @@ def assign_objectives(draft: Draft) -> None:
     content = draft.content
     priority = content.tuning.utility.priority["core"]
     secret_by_holder = {
-        s.holder: s.id
-        for s in sorted(draft.world.secrets.values(), key=lambda s: s.id)
-        if s.self_aware
+        s.holder: s.id for s in sorted(draft.world.secrets.values(), key=lambda s: s.id) if s.self_aware
     }
-    plain = sorted(
-        o.id
-        for o in content.objectives.values()
-        if o.kind == "core" and not o.params and not o.decisive
-    )
+    plain = sorted(o.id for o in content.objectives.values() if o.kind == "core" and not o.params and not o.decisive)
     keep_secret = next(
         (o.id for o in content.objectives.values() if [p.kind for p in o.params] == ["secret"]),
         None,
     )
-    decisive = sorted(
-        o.id
-        for o in content.objectives.values()
-        if o.kind == "core" and o.decisive and not o.params
-    )
+    decisive = sorted(o.id for o in content.objectives.values() if o.kind == "core" and o.decisive and not o.params)
     for _ in range(content.tuning.generator.objective_redraws):
         for actor in sorted(draft.world.actors):
             if actor == draft.roles.get(CULPRIT) and decisive:
-                draft.world.objectives[actor] = [
-                    ObjectiveState(objective_id=decisive[0], priority=priority)
-                ]
+                draft.world.objectives[actor] = [ObjectiveState(objective_id=decisive[0], priority=priority)]
                 continue
-            options = plain + (
-                [keep_secret] if keep_secret is not None and actor in secret_by_holder else []
-            )
+            options = plain + ([keep_secret] if keep_secret is not None and actor in secret_by_holder else [])
             objective_id = options[int(draft.rng.integers(len(options)))] if options else None
             keeps_secret = objective_id == keep_secret and actor in secret_by_holder
             bindings = {"secret": secret_by_holder[actor]} if keeps_secret else {}
@@ -527,9 +477,7 @@ def seat_and_command(draft: Draft) -> None:
     drawn NPC is left off the manifest.
     """
     world = draft.world
-    npcs = sorted(
-        (a for a in world.actors.values() if a.controller != "human"), key=lambda a: a.seat_order
-    )
+    npcs = sorted((a for a in world.actors.values() if a.controller != "human"), key=lambda a: a.seat_order)
     world.command.commander = npcs[0].id if npcs else None
     seats = draft.content.tuning.rules.max_seats
     player = [a.id for a in world.actors.values() if a.controller == "human"]
@@ -549,9 +497,7 @@ def cover_stories(draft: Draft, incident: IncidentTemplate, night: NightResult) 
         return
     bed = draft.content.locations.night_location or draft.content.locations.start_location
     steps_away = [
-        s.id
-        for s in incident.steps
-        if draft.resolve(s.actor) == culprit and night.rooms.get(s.id, bed) != bed
+        s.id for s in incident.steps if draft.resolve(s.actor) == culprit and night.rooms.get(s.id, bed) != bed
     ]
     secret.cover += [
         Proposition(
@@ -582,22 +528,14 @@ def erase_footage(
         GenerationFailed: If every camera is used by recording evidence.
     """
     erased_secret = next(
-        (
-            s
-            for _, s in sorted(draft.world.secrets.items())
-            if ERASED_TAG in draft.content.secrets[s.id].tags
-        ),
+        (s for _, s in sorted(draft.world.secrets.items()) if ERASED_TAG in draft.content.secrets[s.id].tags),
         None,
     )
     if erased_secret is None:
         return
     tuning = draft.content.tuning.generator
-    camera_by_recording = {
-        recording.event_id: recording.camera for recording in draft.world.recordings
-    }
-    used_cameras = {
-        camera_by_recording.get(node.artifact) for node in evidence if node.kind == "recording"
-    }
+    camera_by_recording = {recording.event_id: recording.camera for recording in draft.world.recordings}
+    used_cameras = {camera_by_recording.get(node.artifact) for node in evidence if node.kind == "recording"}
     free_cameras = sorted(c for c in draft.world.cameras if c not in used_cameras)
     if not free_cameras:
         raise GenerationFailed("no camera is free for the erased window")
@@ -608,20 +546,13 @@ def erase_footage(
     t_from = max(0, t_to - tuning.erased_window_min)
     holder = erased_secret.holder
     admin = any(
-        s.holder == holder and ADMIN_TAG in draft.content.secrets[s.id].tags
-        for s in draft.world.secrets.values()
+        s.holder == holder and ADMIN_TAG in draft.content.secrets[s.id].tags for s in draft.world.secrets.values()
     )
-    draft.world.erased.append(
-        ErasedWindow(camera=camera, t_from=t_from, t_to=t_to, by=holder, logged=not admin)
-    )
+    draft.world.erased.append(ErasedWindow(camera=camera, t_from=t_from, t_to=t_to, by=holder, logged=not admin))
     fact_id = next_id(counters, "fact")
-    erased_fact = Proposition(
-        subject=holder, predicate=ERASED_PREDICATE, object=camera, t_from=t_from, t_to=t_to
-    )
+    erased_fact = Proposition(subject=holder, predicate=ERASED_PREDICATE, object=camera, t_from=t_from, t_to=t_to)
     draft.minds.facts[fact_id] = Fact(id=fact_id, prop=erased_fact, created_by="scenario")
-    draft.minds.knowledge.setdefault(holder, []).append(
-        KnowledgeEntry(fact_id=fact_id, channel="sight", t=t_to)
-    )
+    draft.minds.knowledge.setdefault(holder, []).append(KnowledgeEntry(fact_id=fact_id, channel="sight", t=t_to))
 
 
 def draw_deck(draft: Draft) -> None:
@@ -636,18 +567,14 @@ def draw_deck(draft: Draft) -> None:
     fire_at: dict[str, int] = {}
     for card in sorted(draft.content.deck.values(), key=lambda c: c.id):
         if any(
-            binding.kind == "item"
-            and binding.item_kind is not None
-            and binding.item_kind not in kinds
+            binding.kind == "item" and binding.item_kind is not None and binding.item_kind not in kinds
             for binding in card.bind.values()
         ):
             continue
         drawn.append(card.id)
         if card.window is not None and card.trigger is None:
             low, high = clock_minutes(card.window[0]), clock_minutes(card.window[1])
-            fire_at[card.id] = low + tick * int(
-                draft.rng.integers(max(1, (high - low) // tick + 1))
-            )
+            fire_at[card.id] = low + tick * int(draft.rng.integers(max(1, (high - low) // tick + 1)))
     draft.world.deck = DeckState(drawn=drawn, fire_at=fire_at)
 
 
@@ -658,20 +585,21 @@ def draft_scenario(
     incident_id: str | None = None,
     module_id: str | None = None,
 ) -> GeneratedScenario:
-    """Runs generation steps 1–9 (docs/05 §3) for one attempt, without validating the result.
+    """Runs generation steps 1\u20139 (docs/05 §3) for one attempt, without validating the result.
 
     Args:
         attempt: The retry number; each attempt uses its own random stream.
         incident_id: Forces this incident template (used by tests). None picks one at random.
         module_id: Forces this anomaly module (used by tests). None picks one at random.
 
+        content: The loaded content bundle.
+        seed: The `seed` input.
+
     Raises:
         GenerationFailed: If this attempt cannot be drafted.
     """
     draft = Draft(content, scenario_rng(seed, attempt))
-    allowed_modules = (
-        content.incidents[incident_id].modules if incident_id is not None else list(ANOMALIES)
-    )
+    allowed_modules = content.incidents[incident_id].modules if incident_id is not None else list(ANOMALIES)
     modules = sorted(m for m in ANOMALIES if m in allowed_modules and module_id in (None, m))
     if not modules:
         raise GenerationFailed(f"no module fits {incident_id} and {module_id}")

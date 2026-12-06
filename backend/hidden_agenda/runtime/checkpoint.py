@@ -21,7 +21,9 @@ FLAVOUR_KEY = "flavour"
 
 
 def checkpoint(ctx: RunContext, store: RunStore) -> None:
-    """Saves the run: writes the metadata on the first save, appends the events not stored yet, and
+    """Saves the current run state.
+
+    Saves the run: writes the metadata on the first save, appends the events not stored yet, and
     snapshots the current state together with the positions of its random number streams.
     """
     stored_count = store.event_count()
@@ -75,9 +77,7 @@ def resume_run(content: ContentBundle, store: RunStore) -> RunContext:
         runtime=snapshot.runtime,
         player_id=meta[PLAYER_KEY],
         events=events,
-        incident=(
-            PublicIncident.model_validate_json(meta[INCIDENT_KEY]) if INCIDENT_KEY in meta else None
-        ),
+        incident=(PublicIncident.model_validate_json(meta[INCIDENT_KEY]) if INCIDENT_KEY in meta else None),
         truth=ScenarioTruth.model_validate_json(meta[TRUTH_KEY]) if TRUTH_KEY in meta else None,
         flavour=Flavour.model_validate_json(meta[FLAVOUR_KEY]) if FLAVOUR_KEY in meta else None,
     )

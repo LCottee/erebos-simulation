@@ -31,9 +31,7 @@ from hidden_agenda.sim.models import (
 from hidden_agenda.sim.truth_source import TruthSource
 from tests.builders import WorldBuilder, content
 
-SILENCE = PredicateNode(
-    pred="told", actor="self", prop=PropositionPattern(subject="char:hale", predicate="took")
-)
+SILENCE = PredicateNode(pred="told", actor="self", prop=PropositionPattern(subject="char:hale", predicate="took"))
 
 
 def silence_commitment(deadline: int = 1000) -> Commitment:
@@ -113,13 +111,9 @@ def test_conditions_read_truth_or_one_actors_view() -> None:
     world = WorldBuilder.start().at("char:hale", "loc:plant").build()
     ctx = new_run(content(), world, 1)
     at_plant = PredicateNode(pred="at", actor="char:hale", location="loc:plant")
-    truth = EvalContext(
-        owner="char:quinlan", player_id="char:player", source=TruthSource(state=ctx.state)
-    )
+    truth = EvalContext(owner="char:quinlan", player_id="char:player", source=TruthSource(state=ctx.state))
     view: KnownWorld = build_known_world(ctx.state, "char:quinlan", None)
-    known = EvalContext(
-        owner="char:quinlan", player_id="char:player", source=KnownSource(known=view)
-    )
+    known = EvalContext(owner="char:quinlan", player_id="char:player", source=KnownSource(known=view))
 
     assert evaluate(at_plant, truth)
     assert not evaluate(at_plant, known)
@@ -144,9 +138,7 @@ def test_keep_secret_fails_when_exposed_and_succeeds_at_the_end_otherwise() -> N
     apply_change(ctx.state, SecretExposed(secret_id="secret:debt"))
     definitions = content().objectives
 
-    during = resolve_objectives(
-        TruthSource(state=ctx.state), definitions, "char:player", at_end=False
-    )
+    during = resolve_objectives(TruthSource(state=ctx.state), definitions, "char:player", at_end=False)
     end = resolve_objectives(TruthSource(state=ctx.state), definitions, "char:player", at_end=True)
 
     assert [(resolved.actor, resolved.status) for resolved in during] == [("char:hale", "failed")]

@@ -1,10 +1,18 @@
 # U12 — Lab B location scene (polished)
 
-**Area:** client/Presentation + art · **Depends on:** U03 (U14 for hotspots) · **Size:** L
+**Area:** client/Presentation + art · **Depends on:** U14 for live hotspots; fixture store completed · **Size:** L
 
 ## Goal
 
 The showcase in-person scene: 2–4 fixed Cinemachine shots, hotspots for items/containers/people/exits highlighted on hover, and an art pass that reads as a real place.
+
+## Current status and remaining work
+
+The greybox, three shots and basic hotspots exist. Rendering and shot framing
+were repaired and checked with automated captures, but the user observed a
+bare scene and the art pass is not complete. Wire hotspots to the affordance
+invoker, finish the art and lighting pass, and replace the old review
+screenshots with captures of the finished scene.
 
 ## Read first
 

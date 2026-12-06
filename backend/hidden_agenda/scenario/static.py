@@ -20,9 +20,7 @@ from hidden_agenda.sim.models import (
 )
 
 
-def build_world(
-    content: ContentBundle, npc_controller: Literal["llm", "script"] = "script"
-) -> World:
+def build_world(content: ContentBundle, npc_controller: Literal["llm", "script"] = "script") -> World:
     """Returns the start-of-day world: every character, the station map and the starting items.
 
     Args:
@@ -46,8 +44,7 @@ def build_world(
             traits=character.traits,
             skills=character.skills,
             abilities=[
-                AbilityState(ability_id=ability.ability_id, uses_left=ability.uses)
-                for ability in character.abilities
+                AbilityState(ability_id=ability.ability_id, uses_left=ability.uses) for ability in character.abilities
             ],
         )
         for character in content.characters.values()
@@ -59,9 +56,7 @@ def build_world(
         locations={location.id: Location(**location.model_dump()) for location in layout.locations},
         doors={door.id: Door(**door.model_dump()) for door in layout.doors},
         cameras={
-            camera.id: Camera(
-                id=camera.id, location=camera.location, label=camera.label, online=camera.online
-            )
+            camera.id: Camera(id=camera.id, location=camera.location, label=camera.label, online=camera.online)
             for camera in layout.cameras
         },
         containers={

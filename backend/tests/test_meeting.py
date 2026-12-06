@@ -45,19 +45,13 @@ def believe_culprit(ctx: RunContext, voter: str, nominee: str, confidence: float
     claim_id = f"claim:culprit_{nominee.split(':')[1]}"
     prop = Proposition(subject=nominee, predicate="is_culprit_of", object=INCIDENT.id)
     ctx.state.minds.claims[claim_id] = Claim(id=claim_id, prop=prop, origin="inference")
-    belief = Belief(
-        claim_id=claim_id, confidence=confidence, sources=[], t_updated=ctx.state.world.t
-    )
+    belief = Belief(claim_id=claim_id, confidence=confidence, sources=[], t_updated=ctx.state.world.t)
     ctx.state.minds.beliefs.setdefault(voter, {})[claim_id] = belief
 
 
 def step(ctx: RunContext, def_id: str = "", **params: object) -> None:
     """Advances five minutes, with the player taking the given action first (no action if `def_id` is empty)."""
-    command = (
-        proposal(PLAYER, def_id, **params).model_copy(update={"source": "player"})
-        if def_id
-        else None
-    )
+    command = proposal(PLAYER, def_id, **params).model_copy(update={"source": "player"}) if def_id else None
     asyncio.run(advance(ctx, 5, command))
 
 
@@ -140,9 +134,7 @@ def test_floor_turns_follow_initiative_and_an_npc_nominates_from_belief() -> Non
     step(ctx, "pass_turn")
 
     nominations = [event for event in ctx.events if event.type == "nominate"]
-    assert [(nomination.actor, nomination.targets) for nomination in nominations] == [
-        (REYES, [HALE])
-    ]
+    assert [(nomination.actor, nomination.targets) for nomination in nominations] == [(REYES, [HALE])]
 
 
 def test_a_player_nomination_moves_the_meeting_to_the_vote() -> None:
@@ -181,8 +173,6 @@ def test_nobody_may_nominate_themselves_except_for_clear() -> None:
     ctx = all_in_mess()
     open_floor(ctx)
 
-    self_accuse = validate(
-        ctx.rules(), proposal(PLAYER, "nominate", target=PLAYER, charge="suspect")
-    )
+    self_accuse = validate(ctx.rules(), proposal(PLAYER, "nominate", target=PLAYER, charge="suspect"))
 
     assert not self_accuse.ok

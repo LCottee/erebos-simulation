@@ -47,9 +47,7 @@ async def models(request: Request) -> ModelInventory:
         )
         for check in checks
     ]
-    return ModelInventory(
-        models=specs, bytes_on_disk=sum(check.entry.size_bytes for check in checks if check.present)
-    )
+    return ModelInventory(models=specs, bytes_on_disk=sum(check.entry.size_bytes for check in checks if check.present))
 
 
 @router.get("/provider")
@@ -117,9 +115,7 @@ async def put_provider(body: ProviderUpdate, request: Request) -> ProviderPublic
     choice = checked_choice(body, settings, state.active)
     candidate_settings = with_saved_provider(settings, choice)
     setup = build_llm(candidate_settings, state.content, state.http, state.on_status)
-    if choice.kind == "remote" and (
-        setup.gateway is None or not await probe(setup.gateway, state.content)
-    ):
+    if choice.kind == "remote" and (setup.gateway is None or not await probe(setup.gateway, state.content)):
         raise ApiError(INVALID, "provider_rejected", "The endpoint did not answer the test call.")
     if state.llm.server is not None:
         await state.llm.server.stop()

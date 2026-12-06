@@ -25,11 +25,7 @@ def target_room(known: KnownWorld, target: str, rooms: set[str]) -> str | None:
     holder = known.item_holders.get(target)
     if holder is None:
         return None
-    return (
-        holder
-        if holder in rooms
-        else known.container_locations.get(holder, known.actor_locations.get(holder))
-    )
+    return holder if holder in rooms else known.container_locations.get(holder, known.actor_locations.get(holder))
 
 
 def follow_through_option(

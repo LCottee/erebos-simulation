@@ -107,17 +107,9 @@ class Synthetic:
             for c in world.cameras.values()
             if c.location == actor.location and camera_effectively_online(world, c.id)
         )
-        if (
-            not world.t - rules.tick_min <= brownout_start_t < world.t
-            or actor.status in GONE_STATUSES
-            or not cameras
-        ):
+        if not world.t - rules.tick_min <= brownout_start_t < world.t or actor.status in GONE_STATUSES or not cameras:
             return []
-        return [
-            Event(
-                id=PENDING_EVENT, t=world.t, type=GLITCH_EVENT, actor=synthetic_id, targets=cameras
-            )
-        ]
+        return [Event(id=PENDING_EVENT, t=world.t, type=GLITCH_EVENT, actor=synthetic_id, targets=cameras)]
 
 
 @register_anomaly("sample")
@@ -163,9 +155,7 @@ def shifted(traits: Traits, levels: int, tuning: Tuning) -> Traits:
     anomaly = tuning.anomaly
     return traits.model_copy(
         update={
-            "volatility": min(
-                1.0, max(0.0, traits.volatility + levels * anomaly.exposure_volatility)
-            ),
+            "volatility": min(1.0, max(0.0, traits.volatility + levels * anomaly.exposure_volatility)),
             "empathy": min(1.0, max(0.0, traits.empathy + levels * anomaly.exposure_empathy)),
         }
     )
@@ -179,14 +169,14 @@ def exposure_events(ctx: RuleContext, actor: Actor, loose: list[str]) -> list[Ev
 
     Args:
         loose: Ids of the sample items not inside a container.
+        actor: The actor being evaluated.
+        ctx: The active run or rule context.
     """
     world, anomaly, tick = ctx.world, ctx.tuning.anomaly, ctx.tuning.rules.tick_min
     level, minutes = actor.exposure_level, actor.exposure_minutes
     if level == 0 and any(world.items[i].holder == actor.id for i in loose):
         level = 1
-    elif 0 < level < anomaly.exposure_max_level and any(
-        item_location(world, i) == actor.location for i in loose
-    ):
+    elif 0 < level < anomaly.exposure_max_level and any(item_location(world, i) == actor.location for i in loose):
         minutes += tick
         level, minutes = (
             (level + 1, minutes - anomaly.exposure_room_min)

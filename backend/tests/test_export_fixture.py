@@ -12,16 +12,8 @@ def test_fixture_files_parse_as_the_wire_dtos(tmp_path: Path) -> None:
     asyncio.run(export_fixtures(3, tmp_path))
 
     start = PlayerView.model_validate_json((tmp_path / "player_view_start.json").read_text())
-    stream = [
-        Envelope.model_validate_json(line)
-        for line in (tmp_path / "stream.jsonl").read_text().splitlines()
-    ]
+    stream = [Envelope.model_validate_json(line) for line in (tmp_path / "stream.jsonl").read_text().splitlines()]
 
-    assert (
-        start.clock.t
-        < PlayerView.model_validate_json((tmp_path / "player_view_end.json").read_text()).clock.t
-    )
+    assert start.clock.t < PlayerView.model_validate_json((tmp_path / "player_view_end.json").read_text()).clock.t
     assert any(e.type == "dialogue.line" for e in stream)
-    assert [e.seq for e in stream if e.seq is not None] == sorted(
-        e.seq for e in stream if e.seq is not None
-    )
+    assert [e.seq for e in stream if e.seq is not None] == sorted(e.seq for e in stream if e.seq is not None)

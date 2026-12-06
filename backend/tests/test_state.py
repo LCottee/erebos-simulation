@@ -15,12 +15,8 @@ def test_relationship_deltas_are_clamped() -> None:
     """Repeated relationship changes stop at -1 and +1."""
     ctx = golden_run()
     for _ in range(5):
-        apply_change(
-            ctx.state, RelationshipDelta(a="char:hale", b="char:reyes", dim="affinity", delta=-0.5)
-        )
-        apply_change(
-            ctx.state, RelationshipDelta(a="char:hale", b="char:reyes", dim="trust", delta=0.5)
-        )
+        apply_change(ctx.state, RelationshipDelta(a="char:hale", b="char:reyes", dim="affinity", delta=-0.5))
+        apply_change(ctx.state, RelationshipDelta(a="char:hale", b="char:reyes", dim="trust", delta=0.5))
 
     relationship = ctx.state.minds.relationships["char:hale"]["char:reyes"]
     assert relationship.affinity == -1.0
@@ -43,9 +39,7 @@ def test_streams_are_isolated() -> None:
     for _ in range(10):
         used.chance("perception", 0.5)
 
-    assert [used.chance("contest", 0.5) for _ in range(20)] == [
-        untouched.chance("contest", 0.5) for _ in range(20)
-    ]
+    assert [used.chance("contest", 0.5) for _ in range(20)] == [untouched.chance("contest", 0.5) for _ in range(20)]
 
 
 def test_roll_states_restore() -> None:

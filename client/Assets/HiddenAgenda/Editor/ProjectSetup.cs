@@ -58,6 +58,326 @@ namespace HiddenAgenda.Editor
             AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
         }
 
+        public static void WireLiveSessionScenes()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<ClientConfig>(
+                Root + "/Config/ClientConfig.asset"
+            );
+            WireBoot(config);
+            WireMainMenu();
+            WireLiveControlRoom(config);
+            WireLiveLabB(config);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
+        private static void WireBoot(ClientConfig config)
+        {
+            var scene = EditorSceneManager.OpenScene(Root + "/Scenes/Boot.unity");
+            var root = GameObject.Find("Session Bootstrap");
+            if (root == null)
+            {
+                root = new GameObject("Session Bootstrap");
+            }
+            var controller = root.GetComponent<BootController>();
+            if (controller == null)
+            {
+                controller = root.AddComponent<BootController>();
+            }
+            var field = typeof(BootController).GetField(
+                "config",
+                System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic
+            );
+            field.SetValue(controller, config);
+            EditorSceneManager.SaveScene(scene, Root + "/Scenes/Boot.unity");
+        }
+
+        private static void WireMainMenu()
+        {
+            var scene = EditorSceneManager.OpenScene(Root + "/Scenes/MainMenu.unity");
+            if (GameObject.Find("Main Menu") == null)
+            {
+                new GameObject("Main Menu").AddComponent<MainMenuController>();
+            }
+            EditorSceneManager.SaveScene(scene, Root + "/Scenes/MainMenu.unity");
+        }
+
+        private static void WireLiveControlRoom(ClientConfig config)
+        {
+            var scene = EditorSceneManager.OpenScene(
+                Root + "/Scenes/ControlRoom.unity"
+            );
+            var host = UnityEngine.Object.FindAnyObjectByType<StoreHost>();
+            var occupancy = UnityEngine.Object.FindAnyObjectByType<OccupancyDriver>();
+            var conversationRoot = GameObject.Find("Conversation Overlay") ??
+                new GameObject("Conversation Overlay");
+            var conversationDocument = conversationRoot.GetComponent<UIDocument>() ??
+                conversationRoot.AddComponent<UIDocument>();
+            conversationDocument.panelSettings = ScreenPanelSettings(
+                Root + "/UI/Conversation/ConversationPanelSettings.asset"
+            );
+            var conversation = conversationRoot.GetComponent<ConversationView>() ??
+                conversationRoot.AddComponent<ConversationView>();
+            conversation.Configure(
+                host,
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                    Root + "/UI/Conversation/ConversationView.uxml"
+                ),
+                AssetDatabase.LoadAssetAtPath<StyleSheet>(
+                    Root + "/UI/Conversation/ConversationView.uss"
+                ),
+                null
+            );
+
+            var actionRoot = GameObject.Find("Affordance UI") ??
+                new GameObject("Affordance UI");
+            var actionDocument = actionRoot.GetComponent<UIDocument>() ??
+                actionRoot.AddComponent<UIDocument>();
+            actionDocument.panelSettings = ScreenPanelSettings(
+                Root + "/UI/Affordances/AffordancePanelSettings.asset"
+            );
+            var invoker = actionRoot.GetComponent<AffordanceInvoker>() ??
+                actionRoot.AddComponent<AffordanceInvoker>();
+            invoker.Configure(host, actionDocument);
+
+            var timeLapseRoot = GameObject.Find("Live Time Lapse") ??
+                new GameObject("Live Time Lapse");
+            var timeLapse = timeLapseRoot.GetComponent<TimeLapseController>() ??
+                timeLapseRoot.AddComponent<TimeLapseController>();
+
+            var liveRoot = GameObject.Find("Live Control Room") ??
+                new GameObject("Live Control Room");
+            var live = liveRoot.GetComponent<LiveControlRoom>() ??
+                liveRoot.AddComponent<LiveControlRoom>();
+            live.Configure(
+                config,
+                host,
+                occupancy,
+                conversation,
+                timeLapse,
+                invoker
+            );
+            RefineControlRoom();
+            EditorSceneManager.SaveScene(
+                scene,
+                Root + "/Scenes/ControlRoom.unity"
+            );
+        }
+
+        private static void RefineControlRoom()
+        {
+            var door = GameObject.Find("Door");
+            if (door == null)
+            {
+                return;
+            }
+
+            var amber = AssetDatabase.LoadAssetAtPath<Material>(
+                Root + "/Presentation/Amber.mat"
+            );
+            var voidMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                Root + "/Presentation/Void.mat"
+            );
+            if (GameObject.Find("Door Handle") == null)
+            {
+                var handle = CreateCube(
+                    "Door Handle",
+                    door.transform,
+                    door.transform.position + new Vector3(0.15f, 0f, 0.45f),
+                    new Vector3(0.08f, 0.45f, 0.08f),
+                    amber
+                );
+                handle.transform.SetParent(door.transform.parent);
+            }
+            if (GameObject.Find("Door Inset") == null)
+            {
+                var inset = CreateCube(
+                    "Door Inset",
+                    door.transform.parent,
+                    door.transform.position + new Vector3(0.12f, 0.2f, 0f),
+                    new Vector3(0.04f, 1.8f, 0.9f),
+                    voidMaterial
+                );
+                inset.transform.SetParent(door.transform.parent);
+            }
+            var shot = GameObject.Find("Door Shot");
+            if (shot != null)
+            {
+                shot.transform.position = new Vector3(-0.75f, 1.85f, 3.3f);
+                shot.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+                var camera = shot.GetComponent<CinemachineCamera>();
+                camera.Lens.FieldOfView = 50f;
+            }
+        }
+
+        private static void WireLiveLabB(ClientConfig config)
+        {
+            var scene = EditorSceneManager.OpenScene(Root + "/Scenes/LabB.unity");
+            var host = UnityEngine.Object.FindAnyObjectByType<StoreHost>();
+            if (host == null)
+            {
+                host = new GameObject("Lab B Preview Store").AddComponent<StoreHost>();
+            }
+            var playback = host.GetComponent<FixturePlayback>();
+            if (playback == null)
+            {
+                playback = host.gameObject.AddComponent<FixturePlayback>();
+            }
+            playback.SetStoreHost(host);
+
+            var conversationRoot = GameObject.Find("Conversation Overlay") ??
+                new GameObject("Conversation Overlay");
+            var conversationDocument = conversationRoot.GetComponent<UIDocument>() ??
+                conversationRoot.AddComponent<UIDocument>();
+            conversationDocument.panelSettings = ScreenPanelSettings(
+                Root + "/UI/Conversation/ConversationPanelSettings.asset"
+            );
+            var conversation = conversationRoot.GetComponent<ConversationView>() ??
+                conversationRoot.AddComponent<ConversationView>();
+            conversation.Configure(
+                host,
+                AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
+                    Root + "/UI/Conversation/ConversationView.uxml"
+                ),
+                AssetDatabase.LoadAssetAtPath<StyleSheet>(
+                    Root + "/UI/Conversation/ConversationView.uss"
+                ),
+                null
+            );
+
+            var actionRoot = GameObject.Find("Affordance UI") ??
+                new GameObject("Affordance UI");
+            var actionDocument = actionRoot.GetComponent<UIDocument>() ??
+                actionRoot.AddComponent<UIDocument>();
+            actionDocument.panelSettings = ScreenPanelSettings(
+                Root + "/UI/Affordances/AffordancePanelSettings.asset"
+            );
+            var invoker = actionRoot.GetComponent<AffordanceInvoker>() ??
+                actionRoot.AddComponent<AffordanceInvoker>();
+            invoker.Configure(host, actionDocument);
+            foreach (var hotspot in UnityEngine.Object
+                .FindObjectsByType<Hotspot>(FindObjectsInactive.Include))
+            {
+                hotspot.Configure(hotspot.TargetId, host, invoker);
+            }
+
+            var timeLapseRoot = GameObject.Find("Live Time Lapse") ??
+                new GameObject("Live Time Lapse");
+            var timeLapse = timeLapseRoot.GetComponent<TimeLapseController>() ??
+                timeLapseRoot.AddComponent<TimeLapseController>();
+            var liveRoot = GameObject.Find("Live Location") ??
+                new GameObject("Live Location");
+            var live = liveRoot.GetComponent<LiveLocation>() ??
+                liveRoot.AddComponent<LiveLocation>();
+            live.Configure(config, host, conversation, timeLapse, invoker);
+            RefineLabB();
+            EditorSceneManager.SaveScene(scene, Root + "/Scenes/LabB.unity");
+        }
+
+        private static void RefineLabB()
+        {
+            var root = GameObject.Find("LabBShowcase");
+            if (root == null)
+            {
+                return;
+            }
+            var concrete = AssetDatabase.LoadAssetAtPath<Material>(
+                Root + "/Presentation/ConcreteLabB.mat"
+            );
+            var voidMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                Root + "/Presentation/VoidLabB.mat"
+            );
+            var amber = AssetDatabase.LoadAssetAtPath<Material>(
+                Root + "/Presentation/AmberLabB.mat"
+            );
+            AddDetailCube(root.transform, "Equipment Rack", new Vector3(0.9f, 1.1f, 4.2f), new Vector3(1.4f, 2.2f, 0.45f), voidMaterial);
+            AddDetailCube(root.transform, "Rack Shelf 1", new Vector3(0.9f, 1.5f, 3.95f), new Vector3(1.15f, 0.12f, 0.5f), concrete);
+            AddDetailCube(root.transform, "Rack Shelf 2", new Vector3(0.9f, 0.85f, 3.95f), new Vector3(1.15f, 0.12f, 0.5f), concrete);
+            AddDetailCube(root.transform, "Bench Instrument", new Vector3(-1.5f, 1.48f, 1.1f), new Vector3(0.9f, 0.25f, 0.65f), concrete);
+            AddDetailCube(root.transform, "Bench Screen", new Vector3(-1.45f, 1.88f, 1.15f), new Vector3(0.75f, 0.45f, 0.08f), amber);
+            AddDetailCube(root.transform, "Bench Keyboard", new Vector3(-1.5f, 1.67f, 0.55f), new Vector3(0.85f, 0.08f, 0.35f), voidMaterial);
+            AddDetailCube(root.transform, "Freezer Control", new Vector3(2.0f, 1.55f, 3.08f), new Vector3(0.18f, 0.28f, 0.08f), amber);
+            AddDetailCube(root.transform, "Floor Drain", new Vector3(0.1f, 0.015f, -1.4f), new Vector3(1.7f, 0.03f, 0.42f), voidMaterial);
+            AddDetailCube(root.transform, "Wall Vent", new Vector3(-3.88f, 3.3f, 0.8f), new Vector3(0.03f, 0.7f, 1.3f), voidMaterial);
+            AddDetailCube(root.transform, "Biohazard Stripe 1", new Vector3(-3.05f, 2.0f, 4.36f), new Vector3(0.32f, 1.1f, 0.02f), amber);
+            AddDetailCube(root.transform, "Biohazard Stripe 2", new Vector3(-2.45f, 2.0f, 4.36f), new Vector3(0.18f, 1.1f, 0.02f), voidMaterial);
+            AddDetailCylinder(root.transform, "Sample Tube 1", new Vector3(-2.0f, 1.7f, 1.15f), 0.06f, 0.38f, amber);
+            AddDetailCylinder(root.transform, "Sample Tube 2", new Vector3(-1.75f, 1.7f, 1.15f), 0.06f, 0.38f, amber);
+            AddDetailCylinder(root.transform, "Pipe Upright", new Vector3(-3.75f, 2.0f, 3.8f), 0.08f, 3.2f, concrete);
+            AddRoomLabel(root.transform);
+        }
+
+        private static void AddDetailCube(
+            Transform parent,
+            string name,
+            Vector3 position,
+            Vector3 scale,
+            Material material
+        )
+        {
+            if (GameObject.Find(name) != null)
+            {
+                return;
+            }
+            CreateCube(name, parent, position, scale, material);
+        }
+
+        private static void AddDetailCylinder(
+            Transform parent,
+            string name,
+            Vector3 position,
+            float radius,
+            float height,
+            Material material
+        )
+        {
+            if (GameObject.Find(name) != null)
+            {
+                return;
+            }
+            var cylinder = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            cylinder.name = name;
+            cylinder.transform.SetParent(parent);
+            cylinder.transform.position = position;
+            cylinder.transform.localScale = new Vector3(radius, height / 2f, radius);
+            cylinder.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        private static void AddRoomLabel(Transform parent)
+        {
+            var existing = GameObject.Find("Lab B Room Label");
+            if (existing != null)
+            {
+                existing.transform.rotation = Quaternion.identity;
+                return;
+            }
+            var label = new GameObject("Lab B Room Label");
+            label.transform.SetParent(parent);
+            label.transform.position = new Vector3(-1.3f, 3.4f, 4.35f);
+            label.transform.rotation = Quaternion.identity;
+            var text = label.AddComponent<TextMesh>();
+            text.text = "LAB B // BIOLOGICAL SAMPLES";
+            text.anchor = TextAnchor.MiddleCenter;
+            text.fontSize = 48;
+            text.characterSize = 0.06f;
+            text.color = new Color(0.88f, 0.63f, 0.25f);
+        }
+
+        private static PanelSettings ScreenPanelSettings(string path)
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);
+            if (settings != null)
+            {
+                return settings;
+            }
+
+            settings = ScriptableObject.CreateInstance<PanelSettings>();
+            settings.targetTexture = null;
+            AssetDatabase.CreateAsset(settings, path);
+            return settings;
+        }
+
         private static void CreateConfig()
         {
             const string path = Root + "/Config/ClientConfig.asset";
@@ -414,6 +734,8 @@ namespace HiddenAgenda.Editor
                 figure.transform.SetParent(root.transform);
                 figure.transform.position = new Vector3(0, -100, 0);
                 figure.transform.localScale = Vector3.one * 0.6f;
+                figure.GetComponent<Renderer>().sharedMaterial =
+                    AssetDatabase.LoadAssetAtPath<Material>(Root + "/Presentation/PreviewLight.mat");
                 var standIn = figure.AddComponent<StandIn>();
                 standIn.Configure(actorId);
                 standIns.Add(standIn);
@@ -455,6 +777,8 @@ namespace HiddenAgenda.Editor
             floor.name = name + " Floor";
             floor.transform.SetParent(stageObject.transform);
             floor.transform.localPosition = Vector3.zero;
+            floor.GetComponent<Renderer>().sharedMaterial =
+                AssetDatabase.LoadAssetAtPath<Material>(Root + "/Presentation/PreviewLight.mat");
             var spots = new List<FeedSpot>();
             foreach (var value in spotValues)
             {

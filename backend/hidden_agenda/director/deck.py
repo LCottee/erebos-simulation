@@ -38,10 +38,7 @@ def trigger_holds(trigger: DeckTrigger, metrics: StoryMetrics) -> bool:
     return (
         (trigger.min_quiet_minutes is None or metrics.stagnation >= trigger.min_quiet_minutes)
         and (trigger.tension_below is None or metrics.tension < trigger.tension_below)
-        and (
-            trigger.player_stagnation_min is None
-            or metrics.player_stagnation >= trigger.player_stagnation_min
-        )
+        and (trigger.player_stagnation_min is None or metrics.player_stagnation >= trigger.player_stagnation_min)
     )
 
 
@@ -62,6 +59,10 @@ def card_directive(
 
     Args:
         next_t: The game minute of the next tick.
+        card: The drawn opportunity card.
+        inputs: The current Storyteller inputs.
+        metrics: The current run metrics.
+        tuning: The relevant tuning values.
     """
     start, end = card_span(card, inputs.deadline_t, tuning)
     if next_t < start:
@@ -72,9 +73,7 @@ def card_directive(
         due = next_t >= inputs.deck.fire_at.get(card.id, start)
         if due and not postponed:
             return Directive(kind="fire_card", card_id=card.id, reason="its time came")
-    elif not postponed and (
-        closing or (trigger_holds(card.trigger, metrics) and card.id in inputs.eligible_cards)
-    ):
+    elif not postponed and (closing or (trigger_holds(card.trigger, metrics) and card.id in inputs.eligible_cards)):
         return Directive(
             kind="fire_card",
             card_id=card.id,

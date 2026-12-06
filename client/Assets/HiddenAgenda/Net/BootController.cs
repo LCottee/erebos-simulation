@@ -33,6 +33,13 @@ namespace HiddenAgenda.Net
                     return;
                 }
 
+                var session = GameObject.FindAnyObjectByType<GameSession>();
+                if (session == null)
+                {
+                    var root = new GameObject("Game Session");
+                    session = root.AddComponent<GameSession>();
+                }
+                session.Initialize(backend);
                 SceneManager.LoadScene("MainMenu");
             }
             catch (BackendBootException exception)
@@ -48,6 +55,21 @@ namespace HiddenAgenda.Net
             {
                 await backend.ShutdownAsync();
             }
+        }
+
+        private void OnGUI()
+        {
+            var style = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = 18
+            };
+            style.normal.textColor = new Color(0.5f, 0.75f, 0.56f);
+            GUI.Label(
+                new Rect(0f, Screen.height * 0.42f, Screen.width, 80f),
+                statusText,
+                style
+            );
         }
     }
 }

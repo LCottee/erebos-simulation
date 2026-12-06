@@ -42,8 +42,7 @@ SCHEMA_DIR = Path(__file__).resolve().parents[3] / "schemas" / "v1"
 def rendered_schemas() -> dict[str, str]:
     """Returns each DTO's schema file name (`<ClassName>.json`) mapped to its JSON text."""
     return {
-        f"{dto.__name__}.json": json.dumps(dto.model_json_schema(), indent=2, sort_keys=True) + "\n"
-        for dto in DTOS
+        f"{dto.__name__}.json": json.dumps(dto.model_json_schema(), indent=2, sort_keys=True) + "\n" for dto in DTOS
     }
 
 
@@ -52,9 +51,7 @@ def stale_files(target: Path) -> list[str]:
     expected = rendered_schemas()
     present = {path.name for path in target.glob("*.json")} if target.exists() else set()
     changed = [
-        name
-        for name, text in expected.items()
-        if not (target / name).exists() or (target / name).read_text() != text
+        name for name, text in expected.items() if not (target / name).exists() or (target / name).read_text() != text
     ]
     return sorted(set(changed) | (present - set(expected)))
 

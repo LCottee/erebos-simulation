@@ -35,9 +35,7 @@ def floor_meeting(ctx: RunContext, passed: list[Nomination] | None = None) -> Me
 
 def nomination(yes: list[str], charge: str = "guilty", nominee: str = HALE) -> Nomination:
     """Builds a player nomination with the given yes voters."""
-    return Nomination.model_validate(
-        {"nominator": PLAYER, "nominee": nominee, "charge": charge, "votes_yes": yes}
-    )
+    return Nomination.model_validate({"nominator": PLAYER, "nominee": nominee, "charge": charge, "votes_yes": yes})
 
 
 def test_absent_crew_count_against_a_nomination() -> None:
@@ -59,9 +57,7 @@ def test_no_nomination_passes_without_quorum() -> None:
         ctx.state.world.actors[actor].status = "detained"
     meeting = floor_meeting(ctx)
 
-    [heard] = verdict(
-        ctx.rules(), meeting, nomination([PLAYER, QUINLAN, REYES], nominee=REYES), present_count=3
-    )
+    [heard] = verdict(ctx.rules(), meeting, nomination([PLAYER, QUINLAN, REYES], nominee=REYES), present_count=3)
 
     assert not heard.passed
 

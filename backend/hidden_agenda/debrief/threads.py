@@ -32,17 +32,13 @@ def is_root(event: Event) -> bool:
     """Checks whether an event can start a thread: it has a recorded cause and it changed an outcome."""
     if not event.causes:
         return False
-    harmed = any(
-        isinstance(c, ActorStatusChanged) and c.status in HARM_STATUSES for c in event.changes
-    )
+    harmed = any(isinstance(c, ActorStatusChanged) and c.status in HARM_STATUSES for c in event.changes)
     return harmed or broke_promise(event) or any(c.kind in ROOT_KINDS for c in event.changes)
 
 
 def broke_promise(event: Event) -> bool:
     """Checks whether the event marks a commitment as broken."""
-    return any(
-        isinstance(c, CommitmentChanged) and c.commitment.status == "broken" for c in event.changes
-    )
+    return any(isinstance(c, CommitmentChanged) and c.commitment.status == "broken" for c in event.changes)
 
 
 def chain(root: Event, by_id: dict[str, Event], events: list[Event], limit: int) -> list[str]:
@@ -54,6 +50,8 @@ def chain(root: Event, by_id: dict[str, Event], events: list[Event], limit: int)
     Args:
         by_id: Every event of the run, keyed by event id.
         events: Every event of the run, in log order.
+        limit: The maximum number of events to collect.
+        root: The root event to start from.
     """
     picked = [root.id]
     queue = deque(root.causes)
@@ -63,13 +61,9 @@ def chain(root: Event, by_id: dict[str, Event], events: list[Event], limit: int)
             continue
         picked.append(event.id)
         queue.extend(event.causes)
-    intent = root.intent_id or next(
-        (by_id[e].intent_id for e in picked if by_id[e].intent_id), None
-    )
+    intent = root.intent_id or next((by_id[e].intent_id for e in picked if by_id[e].intent_id), None)
     if intent is not None:
-        shared = [
-            event.id for event in events if event.intent_id == intent and event.id not in picked
-        ]
+        shared = [event.id for event in events if event.intent_id == intent and event.id not in picked]
         picked += shared[: max(0, limit - len(picked))]
     return sorted(picked, key=lambda event_id: (by_id[event_id].t, event_id))
 
@@ -89,12 +83,7 @@ def false_belief_votes(events: list[Event], culprit: str | None) -> set[str]:
         ]  # fmt: skip
         charge = current[-1].charge if current else charge
         terms = event.utility_breakdown or {}
-        if (
-            culprit is None
-            or BELIEF_TERM not in terms
-            or not event.targets
-            or event.outcome != "success"
-        ):
+        if culprit is None or BELIEF_TERM not in terms or not event.targets or event.outcome != "success":
             continue
         decisive = max(sorted(terms), key=lambda term: abs(terms[term])) == BELIEF_TERM
         innocent = event.targets[0] != culprit
@@ -103,9 +92,7 @@ def false_belief_votes(events: list[Event], culprit: str | None) -> set[str]:
     return found
 
 
-def score(
-    ids: list[str], by_id: dict[str, Event], player: str, tuning: DebriefTuning, misled: set[str]
-) -> float:
+def score(ids: list[str], by_id: dict[str, Event], player: str, tuning: DebriefTuning, misled: set[str]) -> float:
     """Scores how interesting a candidate thread is (docs/06 §B2); higher is better.
 
     Adds weighted counts of betrayals, false-belief votes, actions driven by an agent's intention,
@@ -115,16 +102,15 @@ def score(
     Args:
         ids: The candidate thread's event ids.
         misled: Ids of the votes decided by a false culprit belief.
+        by_id: Events keyed by event id.
+        player: The player actor id.
+        tuning: The relevant tuning values.
     """
     weights = tuning.score
     events = [by_id[event_id] for event_id in ids]
-    betrayals = sum(
-        1 for e in events if broke_promise(e) or BETRAYAL_TERM in (e.utility_breakdown or {})
-    )
+    betrayals = sum(1 for e in events if broke_promise(e) or BETRAYAL_TERM in (e.utility_breakdown or {}))
     agent = sum(1 for e in events if e.intent_id)
-    unaware = sum(
-        1 for e in events if player in e.targets and all(p.actor != player for p in e.perceived_by)
-    )
+    unaware = sum(1 for e in events if player in e.targets and all(p.actor != player for p in e.perceived_by))
     objectives = sum(1 for e in events for c in e.changes if c.kind == "objective_changed")
     over = max(0, len(events) - weights.length_free)
     return (
@@ -148,6 +134,9 @@ def extract_threads(
 
     Args:
         culprit: The true culprit's actor id, used to detect false-belief votes; None skips that term.
+        events: The events to inspect.
+        player: The player actor id.
+        tuning: The relevant tuning values.
     """
     by_id = {e.id: e for e in events}
     misled = false_belief_votes(events, culprit)

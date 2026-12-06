@@ -141,9 +141,7 @@ def make_event(
     )
 
 
-def current_fact(
-    ctx: RuleContext, predicate: str, subject: str, object_value: str | None = None
-) -> Proposition:
+def current_fact(ctx: RuleContext, predicate: str, subject: str, object_value: str | None = None) -> Proposition:
     """Returns a proposition such as `is_in(item:wrench, loc:lab_b)` that holds for the current tick only."""
     now = ctx.world.t
     return Proposition(

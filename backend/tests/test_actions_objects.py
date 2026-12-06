@@ -130,9 +130,7 @@ def test_pick_needs_skill_or_a_lockpick() -> None:
     ctx = started_run(WorldBuilder.start().at(HALE, "loc:corridor_a"))
     ctx.state.world.actors[HALE].skills.technical = 0
 
-    assert validate(ctx.rules(), proposal(HALE, "pick_lock", door="door:office")).reason == (
-        "failed any_of"
-    )
+    assert validate(ctx.rules(), proposal(HALE, "pick_lock", door="door:office")).reason == ("failed any_of")
 
 
 def test_bug_room_plants_one_mic_and_hears_the_room() -> None:
@@ -149,9 +147,7 @@ def test_bug_room_plants_one_mic_and_hears_the_room() -> None:
 
     world.actors[PLAYER].location = "loc:control"
     [talk] = run_proposal(ctx, proposal(HALE, "converse", target=REYES, choice="in_person"))
-    assert ("char:player", "audio") in {
-        (perception.actor, perception.channel) for perception in talk.perceived_by
-    }
+    assert ("char:player", "audio") in {(perception.actor, perception.channel) for perception in talk.perceived_by}
 
 
 def test_bug_room_needs_the_card() -> None:

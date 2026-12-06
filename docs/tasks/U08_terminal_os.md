@@ -1,10 +1,21 @@
 # U08 — HTAS/OS terminal and apps
 
-**Area:** client/UI · **Depends on:** U03, U07 · **Size:** L (do one app per session: shell first, then CAMNET, PERSONNEL, COMMS, then the rest)
+**Area:** client/UI · **Depends on:** U07; fixture store completed · **Size:** L
 
 ## Goal
 
 A fake OS built with UI Toolkit, rendered to a RenderTexture on the terminal CRT, with pointer input mapped through the mesh UV. Apps read store slices; buttons come only from `affordances`.
+
+## Current status and remaining work
+
+The user confirmed launcher clicks and personnel dossier navigation work. The
+launcher now scrolls without a large visible scrollbar, CAMNET uses feed labels
+rather than raw IDs, known actor IDs are rendered as names, and empty apps show
+an explicit status. SIGINT is hidden until the signal log has data. Recheck
+scrolling and dossier clicks in the Editor.
+Complete the other app-specific behaviour below: in particular notes editing
+and persistence, statement comparison, conditional SIGINT and affordance-backed
+controls; the current simple row views alone do not satisfy those requirements.
 
 ## Read first
 

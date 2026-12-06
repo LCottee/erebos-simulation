@@ -25,6 +25,7 @@ namespace HiddenAgenda.Presentation
 
         private Renderer targetRenderer;
         private MaterialPropertyBlock properties;
+        private TextMesh caption;
         private float tracking;
 
         public RenderTexture FeedTexture
@@ -43,6 +44,7 @@ namespace HiddenAgenda.Presentation
         {
             targetRenderer = GetComponent<Renderer>();
             properties = new MaterialPropertyBlock();
+            CreateCaption();
             ApplyProperties();
         }
 
@@ -61,6 +63,15 @@ namespace HiddenAgenda.Presentation
             signal = available;
         }
 
+        public void SetCaption(string text)
+        {
+            if (caption == null)
+            {
+                CreateCaption();
+            }
+            caption.text = text;
+        }
+
         public void TriggerTracking(float strength = 1f)
         {
             tracking = Mathf.Clamp01(strength);
@@ -75,15 +86,39 @@ namespace HiddenAgenda.Presentation
         {
             targetRenderer.GetPropertyBlock(properties);
             properties.Clear();
-            properties.SetTexture(MainTexture, feedTexture);
+            if (feedTexture != null)
+            {
+                properties.SetTexture(MainTexture, feedTexture);
+            }
             properties.SetFloat(IntensityId, intensity);
             properties.SetFloat(ScanlineDensity, scanlineDensity);
             properties.SetFloat(Noise, noise);
             properties.SetFloat(TrackingRoll, intensity <= 0.2f ? 0f : tracking);
             properties.SetFloat(Chroma, chroma);
             properties.SetFloat(Vignette, vignette);
-            properties.SetFloat(Signal, signal ? 1f : 0f);
+            properties.SetFloat(Signal, signal && feedTexture != null ? 1f : 0f);
             targetRenderer.SetPropertyBlock(properties);
+        }
+
+        private void CreateCaption()
+        {
+            var existing = transform.Find("Feed Timestamp");
+            if (existing != null)
+            {
+                caption = existing.GetComponent<TextMesh>();
+            }
+            if (caption == null)
+            {
+                var text = new GameObject("Feed Timestamp");
+                text.transform.SetParent(transform, false);
+                text.transform.localPosition = new Vector3(-0.46f, -0.43f, -0.012f);
+                text.transform.localScale = new Vector3(0.9f, 0.9f, 1f);
+                caption = text.AddComponent<TextMesh>();
+                caption.anchor = TextAnchor.LowerLeft;
+                caption.fontSize = 24;
+                caption.characterSize = 0.028f;
+                caption.color = new Color(0.5f, 0.75f, 0.56f);
+            }
         }
     }
 }

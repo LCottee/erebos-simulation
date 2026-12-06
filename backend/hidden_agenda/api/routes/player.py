@@ -1,4 +1,4 @@
-"""Routes the player's client uses during a run (docs/08 §3, §5–§8).
+"""Routes the player's client uses during a run (docs/08 §3, §5\u2013§8).
 
 Creating, listing and resuming runs, fetching the PlayerView, submitting actions, saving the
 player's notes, and the WebSocket that streams every update of the run.
@@ -110,9 +110,7 @@ async def stream(socket: WebSocket, run_id: str) -> None:
             try:
                 envelope = await asyncio.wait_for(queue.get(), timeout=ping_interval_s)
             except TimeoutError:
-                envelope = Envelope(
-                    seq=None, t=0, type="system.ping", payload=PingPayload(seq=session.seq)
-                )
+                envelope = Envelope(seq=None, t=0, type="system.ping", payload=PingPayload(seq=session.seq))
             await socket.send_text(envelope.model_dump_json())
     except WebSocketDisconnect:
         pass

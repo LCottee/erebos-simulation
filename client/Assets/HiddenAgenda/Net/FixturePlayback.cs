@@ -21,6 +21,11 @@ namespace HiddenAgenda.Net
 
         private IEnumerator Start()
         {
+            if (GameSession.Current != null && GameSession.Current.IsLive)
+            {
+                yield break;
+            }
+
             if (storeHost == null)
             {
                 throw new InvalidOperationException("FixturePlayback requires a StoreHost.");

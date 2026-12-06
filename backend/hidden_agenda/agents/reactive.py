@@ -15,9 +15,7 @@ MEETING_GOAL = "meeting"
 BOARDING_GOAL = "boarding"
 
 
-def rule_matches(
-    rule: ReactiveRule, view: KnowledgeView, events_now: set[str], tuning: Tuning
-) -> bool:
+def rule_matches(rule: ReactiveRule, view: KnowledgeView, events_now: set[str], tuning: Tuning) -> bool:
     """Checks whether a reactive rule fires for this NPC on this tick.
 
     All of these must hold: the rule's trigger event type was perceived this tick; the game time
@@ -39,15 +37,11 @@ def rule_matches(
             return False
     if rule.when is None:
         return True
-    ctx = EvalContext(
-        owner=view.actor, player_id=view.player_id, source=KnownSource(known=view.known)
-    )
+    ctx = EvalContext(owner=view.actor, player_id=view.player_id, source=KnownSource(known=view.known))
     return evaluate(rule.when, ctx)
 
 
-def rule_option(
-    rule: ReactiveRule, view: KnowledgeView, locations: LocationsFile
-) -> ActionOption | None:
+def rule_option(rule: ReactiveRule, view: KnowledgeView, locations: LocationsFile) -> ActionOption | None:
     """Finds the NPC's legal option that carries out a rule's proposed action, or None if none fits.
 
     A move to the special location `toward:meeting` heads one room closer to the open meeting,
@@ -68,9 +62,7 @@ def rule_option(
     wanted = dict(rule.propose.params)
     for option in view.options:
         values = option.params.model_dump()
-        if option.def_id == rule.propose.def_id and all(
-            values.get(key) == value for key, value in wanted.items()
-        ):
+        if option.def_id == rule.propose.def_id and all(values.get(key) == value for key, value in wanted.items()):
             return option
     return None
 

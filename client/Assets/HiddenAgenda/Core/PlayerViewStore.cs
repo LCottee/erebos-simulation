@@ -36,10 +36,10 @@ namespace HiddenAgenda
         public long LastSeq { get; private set; }
         public event Action<ViewSlice> Changed;
 
-        public void Reset(PlayerView view)
+        public void Reset(PlayerView view, long? sequence = null)
         {
             View = view;
-            LastSeq = view.Seq;
+            LastSeq = sequence ?? view.Seq;
             foreach (var slice in AllSlices)
             {
                 Changed?.Invoke(slice);

@@ -42,7 +42,9 @@ def self_state(world: World, actor_id: str) -> SelfState:
 
 
 def board(world: World) -> PublicBoard:
-    """Returns the public security board everyone can see: who is in command, suspicion levels,
+    """Returns the public security board.
+
+    Returns the public security board everyone can see: who is in command, suspicion levels,
     the aircraft manifest, exposed secrets and where a meeting is being held.
     """
     meeting = world.meeting
@@ -56,9 +58,7 @@ def board(world: World) -> PublicBoard:
     )
 
 
-def build_known_world(
-    state: RunState, actor_id: str, incident: PublicIncident | None
-) -> KnownWorld:
+def build_known_world(state: RunState, actor_id: str, incident: PublicIncident | None) -> KnownWorld:
     """Builds what one actor currently believes about the world, from its knowledge and its senses.
 
     Where items and other actors are comes from the facts the actor knows, with later facts
@@ -92,17 +92,13 @@ def build_known_world(
             doors[prop.subject] = prop.object == "locked"
     awake = me.status in AWAKE
     here = [
-        actor.id
-        for actor in world.actors.values()
-        if actor.location == me.location and actor.id != actor_id and awake
+        actor.id for actor in world.actors.values() if actor.location == me.location and actor.id != actor_id and awake
     ]
     holders |= {item_id: actor_id for item_id in inventory(world, actor_id)}
     holders |= {
         item.id: item.holder
         for item in world.items.values()
-        if (item.holder == me.location or item.holder in here)
-        and item.concealment == 0
-        and not item.destroyed
+        if (item.holder == me.location or item.holder in here) and item.concealment == 0 and not item.destroyed
     }
     places |= {other: me.location for other in here} | {actor_id: me.location}
     properties = {
@@ -124,9 +120,7 @@ def build_known_world(
         actor_locations=places,
         actor_statuses={other: world.actors[other].status for other in [*here, actor_id]},
         occupants=sorted(here),
-        container_locations={
-            container.id: container.location for container in world.containers.values()
-        },
+        container_locations={container.id: container.location for container in world.containers.values()},
         door_locked=doors,
         flags={flag: getattr(world.flags, flag) for flag in SCALAR_FLAGS},
         board=board(world),
@@ -154,14 +148,8 @@ def perceived_events(events: list[Event], minds: Minds) -> list[PerceivedEvent]:
         fact_ids = [change.fact.id for change in event.changes if isinstance(change, FactAdded)]
         claim_ids = [change.claim.id for change in event.changes if isinstance(change, ClaimAdded)]
         for perception in event.perceived_by:
-            private = {
-                change.entry.fact_id
-                for change in event.changes
-                if isinstance(change, KnowledgeAdded)
-            }
-            visible = [
-                f for f in fact_ids if f not in private or f in known_by(minds, perception.actor)
-            ]
+            private = {change.entry.fact_id for change in event.changes if isinstance(change, KnowledgeAdded)}
+            visible = [f for f in fact_ids if f not in private or f in known_by(minds, perception.actor)]
             result.append(
                 PerceivedEvent(
                     event_id=event.id,

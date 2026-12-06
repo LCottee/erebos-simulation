@@ -39,9 +39,7 @@ def effect(
     changes = EFFECTS[str(spec["effect"])](
         ctx.rules(), proposal(actor, def_id, **params), EffectSpec.model_validate(spec), Pending()
     )
-    event = commit_ids(
-        Event(id="evt:pending", t=ctx.state.world.t, type="test", changes=changes), {}
-    )
+    event = commit_ids(Event(id="evt:pending", t=ctx.state.world.t, type="test", changes=changes), {})
     apply_event(ctx.state, event)
     return event.changes
 
@@ -217,10 +215,7 @@ def test_expose_secret_records_it_and_states_a_fact() -> None:
     effect(ctx, PLAYER, {"effect": "expose_secret"}, secret="secret:debt")
 
     assert "secret:debt" in ctx.state.world.exposed_secrets
-    props = [
-        (fact.prop.predicate, fact.prop.subject, fact.prop.object)
-        for fact in ctx.state.minds.facts.values()
-    ]
+    props = [(fact.prop.predicate, fact.prop.subject, fact.prop.object) for fact in ctx.state.minds.facts.values()]
     assert ("has_secret", REYES, "secret:debt") in props
 
 

@@ -45,22 +45,20 @@ def show_view(view: PlayerView, names: dict[str, str]) -> None:
         for occupant in view.occupancy
         if occupant.location == player.location and occupant.live
     ]
-    print(
-        f"\n[{clock_text(view.clock.t)}] {names.get(player.location, player.location)} — mode {view.mode}"
-    )
+    print(f"\n[{clock_text(view.clock.t)}] {names.get(player.location, player.location)} — mode {view.mode}")
     if present:
         print("  here: " + ", ".join(present))
     if view.conversation is not None:
-        print(
-            f"  talking to {view.conversation.partner_name} ({view.conversation.partner_patience})"
-        )
+        print(f"  talking to {view.conversation.partner_name} ({view.conversation.partner_patience})")
     for number, option in enumerate(view.affordances, 1):
         text_marker = " [text]" if option.params else ""
         print(f"  {number:>2}. {option.label} ({option.cost.minutes or 0} min){text_marker}")
 
 
 def show_envelope(envelope: Envelope, names: dict[str, str]) -> None:
-    """Prints one streamed server message: an NPC's speech as it streams, a finished line, a time-skip
+    """Prints one player-visible server envelope.
+
+    Prints one streamed server message: an NPC's speech as it streams, a finished line, a time-skip
     log line, or the end of the run. Other message types are ignored.
     """
     payload = envelope.payload
@@ -82,9 +80,7 @@ async def drain(queue: asyncio.Queue[Envelope], names: dict[str, str]) -> None:
 
 def print_debrief(session: RunSession) -> None:
     """Prints every section of the end-of-run debrief, with each story thread's timeline and outcomes."""
-    for section in build_sections(
-        session.run_context(), session.notes.text, session.notes.board
-    ).values():
+    for section in build_sections(session.run_context(), session.notes.text, session.notes.board).values():
         print(f"\n## {section.title}")
         for block in section.blocks:
             print(f"- {block.title}: {block.prose}")
@@ -122,7 +118,9 @@ async def turn(session: RunSession, view: PlayerView, choice: str, command_numbe
 
 
 async def play(seed: int, name: str, content_dir: Path) -> None:
-    """Runs one game in the terminal until the run ends or the player quits, then prints the debrief
+    """Runs an interactive terminal game.
+
+    Runs one game in the terminal until the run ends or the player quits, then prints the debrief
     if the run ended.
 
     Args:

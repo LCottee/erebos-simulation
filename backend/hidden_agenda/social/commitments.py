@@ -55,9 +55,7 @@ def evaluate_commitments(
                 )
             )
             continue
-        ctx = EvalContext(
-            owner=commitment.debtor, player_id=player_id, source=source, after_t=commitment.after_t
-        )
+        ctx = EvalContext(owner=commitment.debtor, player_id=player_id, source=source, after_t=commitment.after_t)
         terms_hold = all(evaluate(term, ctx) for term in commitment.terms)
         debtor_events = [event for event in tick_events if event.actor == commitment.debtor]
         seen_by_creditor = [
@@ -68,11 +66,7 @@ def evaluate_commitments(
         outcome = judge(commitment.mode, terms_hold, world.t >= commitment.deadline_t)
         if outcome is None:
             continue
-        if (
-            outcome == "broken"
-            and commitment.void_if_no_meeting
-            and not meeting_held(state, commitment.after_t)
-        ):
+        if outcome == "broken" and commitment.void_if_no_meeting and not meeting_held(state, commitment.after_t):
             outcomes.append(
                 CommitmentOutcome(
                     commitment=commitment.model_copy(update={"status": "void"}),
@@ -83,20 +77,14 @@ def evaluate_commitments(
             )
             continue
         perceived = (
-            [commitment.creditor]
-            if outcome != "broken" or commitment.mode == "achieve" or seen_by_creditor
-            else []
+            [commitment.creditor] if outcome != "broken" or commitment.mode == "achieve" or seen_by_creditor else []
         )
         known_broken_by = (
-            commitment.known_broken_by | set(perceived)
-            if outcome == "broken"
-            else commitment.known_broken_by
+            commitment.known_broken_by | set(perceived) if outcome == "broken" else commitment.known_broken_by
         )
         outcomes.append(
             CommitmentOutcome(
-                commitment=commitment.model_copy(
-                    update={"status": outcome, "known_broken_by": known_broken_by}
-                ),
+                commitment=commitment.model_copy(update={"status": outcome, "known_broken_by": known_broken_by}),
                 event_type="commitment_broken" if outcome == "broken" else "commitment_kept",
                 causes=[event.id for event in debtor_events] or [tick_cause],
                 perceived_by=perceived,

@@ -19,9 +19,7 @@ def contest(ctx: RuleContext, actor_score: int, opposing_score: int) -> bool:
     Even scores win half the time; each point of difference shifts the chance by
     `rolls.contest_per_point` (docs/04 §16).
     """
-    return ctx.rolls.chance(
-        "contest", 0.5 + ctx.tuning.rolls.contest_per_point * (actor_score - opposing_score)
-    )
+    return ctx.rolls.chance("contest", 0.5 + ctx.tuning.rolls.contest_per_point * (actor_score - opposing_score))
 
 
 def pick_chance(ctx: RuleContext, actor_id: str, door_id: str) -> float:
@@ -50,9 +48,7 @@ def pick_lock(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Ev
     if ctx.rolls.chance("contest", pick_chance(ctx, actor.id, door_id)):
         spec = EffectSpec(effect="pick_door", door="$door")
         return [make_event(ctx, proposal, pick_door(ctx, proposal, spec, pending), [door_id])]
-    failed: list[StateChange] = [
-        PickFailed(failure=PickFailure(actor=actor.id, door=door_id, t=world.t))
-    ]
+    failed: list[StateChange] = [PickFailed(failure=PickFailure(actor=actor.id, door=door_id, t=world.t))]
     event = make_event(ctx, proposal, failed, [door_id], text="the lock held")
     return [event.model_copy(update={"outcome": "failure"})]
 

@@ -1,10 +1,17 @@
 # U11 — Time-lapse, interrupts, waiting states
 
-**Area:** client/Presentation · **Depends on:** U03, U07 · **Size:** M
+**Area:** client/Presentation · **Depends on:** U07; fixture store completed · **Size:** M
 
 ## Goal
 
 On action commit the CRT clock fast-forwards and the observable events scroll as log lines, 1–3 s, skippable; an interrupt stops it and pulls focus; long waits play feeds as fast-forward VHS paced by real ticks; incapacitation fades to a muffled time-lapse.
+
+## Current status and remaining work
+
+The queue and a basic controller exist with queue tests. Connect them to
+fixture and live envelope delivery and the clock/feed UI. Implement and
+verify the interrupt, waiting and incapacitation presentation described below;
+the existing console warning and basic log overlay are placeholders.
 
 ## Read first
 

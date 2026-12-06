@@ -40,18 +40,16 @@ def intents(request: LlmRequest) -> str:
     """Answers mock intent requests: Okafor shares a rumour and asks Vahl to keep quiet; Vahl wants information."""
     if request.actor == OKAFOR:
         silence = {"kind": "stay_silent", "secret": "secret:debt"}
-        return json.dumps(
-            {"goal": "Keep Vahl quiet", "share": [{"prop": RUMOUR}], "request": silence}
-        )
+        return json.dumps({"goal": "Keep Vahl quiet", "share": [{"prop": RUMOUR}], "request": silence})
     return json.dumps({"goal": "Find out what Okafor knows"})
 
 
-def accept(request: LlmRequest) -> str:
+def accept(_request: LlmRequest) -> str:
     """Answers every mock exchange response by accepting."""
     return json.dumps({"thought": "Fine.", "decision": "accept"})
 
 
-def scene(request: LlmRequest) -> str:
+def scene(_request: LlmRequest) -> str:
     """Answers a mock prose request with two fixed lines between Okafor and Vahl."""
     return json.dumps(
         {
@@ -97,7 +95,7 @@ def station(player_at: str, bugged: bool = False) -> tuple[RunContext, MockProvi
         "ExchangeResponse": accept,
         "ExchangeProse": scene,
     }
-    mock = MockProvider(responders=responders)  # type: ignore[arg-type]
+    mock = MockProvider(responders=responders)
     return ctx, mock, Gateway(mock, Cassette(), "mock", ctx.content.llm.repair_message, parallel=2)
 
 
@@ -115,12 +113,8 @@ def test_the_receiver_believes_what_it_was_told_and_takes_on_the_accepted_reques
     minds = ctx.state.minds
     record = ctx.state.world.conversation_records[0]
     heard = [minds.claims[claim_id].prop for claim_id in minds.beliefs.get(VAHL, {})]
-    commitment = (
-        ctx.state.world.commitments[record.commitment_ids[0]] if record.commitment_ids else None
-    )
-    assert ("char:hale", "was_at", "loc:lab_b") in [
-        (prop.subject, prop.predicate, prop.object) for prop in heard
-    ]
+    commitment = ctx.state.world.commitments[record.commitment_ids[0]] if record.commitment_ids else None
+    assert ("char:hale", "was_at", "loc:lab_b") in [(prop.subject, prop.predicate, prop.object) for prop in heard]
     assert record.goals == {OKAFOR: "Keep Vahl quiet", VAHL: "Find out what Okafor knows"}
     assert [line.act for line in record.lines] == ["share", "request", "accept"]
     assert commitment is not None and (commitment.debtor, commitment.creditor) == (VAHL, OKAFOR)
@@ -145,11 +139,7 @@ def test_a_bugged_room_gets_prose_and_the_player_hears_the_lines() -> None:
     asyncio.run(advance(ctx, 5, gateway=gateway))
 
     lines = overheard(ctx)
-    prompt = (
-        next(call for call in mock.calls if call.schema_name == "ExchangeProse")
-        .messages[-1]
-        .content
-    )
+    prompt = next(call for call in mock.calls if call.schema_name == "ExchangeProse").messages[-1].content
     assert [(line.speaker_id, line.text, line.via) for line in lines] == [
         (OKAFOR, "Hale was down in Lab B.", "bug"),
         (VAHL, "Was he.", "bug"),
@@ -165,19 +155,13 @@ def test_neither_negotiator_prompt_holds_the_other_sides_secret() -> None:
     asyncio.run(advance(ctx, 5, gateway=gateway))
 
     secrets = ctx.content.secrets
-    prompts = {
-        call.actor: call.messages[-1].content
-        for call in mock.calls
-        if call.schema_name == "ConversationIntent"
-    }
+    prompts = {call.actor: call.messages[-1].content for call in mock.calls if call.schema_name == "ConversationIntent"}
     assert secrets["secret:debt"].text.strip() in prompts[OKAFOR]
     assert secrets["secret:debt"].text.strip() not in prompts[VAHL]
     assert secrets["secret:erased"].text.strip() not in prompts[OKAFOR]
 
 
-def test_a_question_about_a_secret_gets_the_cover_story_from_a_dishonest_npc_and_low_trust_evades_the_rest() -> (
-    None
-):
+def test_a_question_about_a_secret_gets_the_cover_story_from_a_dishonest_npc_and_low_trust_evades_the_rest() -> None:
     """A dishonest Okafor answers a question touching the secret with its cover story, and evades a distrusted asker."""
     ctx, _, _ = station("loc:quarters")
     cover = Proposition(subject=OKAFOR, predicate="was_at", object="loc:mess")
@@ -188,9 +172,7 @@ def test_a_question_about_a_secret_gets_the_cover_story_from_a_dishonest_npc_and
     tuning = ctx.tuning.disclosure
     touchy = Proposition(subject=OKAFOR, predicate="was_at", object="loc:lab_b")
     other = Proposition(subject="char:hale", predicate="was_at")
-    wary = view.model_copy(
-        update={"relationships": {VAHL: Relationship(trust=tuning.min_trust - 0.1)}}
-    )
+    wary = view.model_copy(update={"relationships": {VAHL: Relationship(trust=tuning.min_trust - 0.1)}})
 
     covered = answer_ask(view, touchy, VAHL, tuning)
     evaded = answer_ask(wary, other, VAHL, tuning)

@@ -1,4 +1,4 @@
-"""Tests how events the player perceives are turned into what the client shows (docs/08 §7–§8).
+"""Tests how events the player perceives are turned into what the client shows (docs/08 §7\u2013§8).
 
 Covers camera feed cues (who walks past a watched camera and what they carry), on-screen alerts, and
 the list of tape reels with the time each will be overwritten.
@@ -107,9 +107,7 @@ def test_an_alarm_heard_anywhere_becomes_an_alert_without_naming_the_unseen_call
     ]
     asyncio.run(advance(ctx, 2 * tick))
 
-    alarm = next(
-        alert for alert in new_alerts(ctx, ctx.events[start:]) if alert.severity == "alarm"
-    )
+    alarm = next(alert for alert in new_alerts(ctx, ctx.events[start:]) if alert.severity == "alarm")
 
     assert alarm.actor_id is None
     assert alarm.text == "Station alarm sounding"

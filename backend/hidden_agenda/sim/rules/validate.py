@@ -46,24 +46,29 @@ def validate(ctx: RuleContext, proposal: Proposal) -> ValidationResult:
         A result with `ok` set, and on failure a short `reason` such as "failed same_room".
     """
     definition = ctx.content.actions.get(proposal.def_id)
+    reason: str | None
     if definition is None:
-        return ValidationResult(ok=False, reason=f"unknown action {proposal.def_id}")
-    if proposal.actor not in ctx.world.actors or not who_allowed(ctx, definition, proposal.actor):
-        return ValidationResult(ok=False, reason="not allowed")
-    if definition.uses and not ability_ready(ctx, proposal.actor, definition.uses.ability_id):
-        return ValidationResult(ok=False, reason="failed uses_left")
-    problem = unavailable_param_reason(ctx, definition, proposal)
-    if problem is not None:
-        return ValidationResult(ok=False, reason=problem)
-    for check in definition.preconditions:
-        if check.check not in CHECKS or not run_check(ctx, proposal, check, None):
-            return ValidationResult(ok=False, reason=f"failed {check.check}")
-    return ValidationResult(ok=True)
+        reason = f"unknown action {proposal.def_id}"
+    elif proposal.actor not in ctx.world.actors or not who_allowed(ctx, definition, proposal.actor):
+        reason = "not allowed"
+    elif definition.uses and not ability_ready(ctx, proposal.actor, definition.uses.ability_id):
+        reason = "failed uses_left"
+    else:
+        reason = unavailable_param_reason(ctx, definition, proposal)
+        if reason is None:
+            failed = next(
+                (
+                    check.check
+                    for check in definition.preconditions
+                    if check.check not in CHECKS or not run_check(ctx, proposal, check, None)
+                ),
+                None,
+            )
+            reason = f"failed {failed}" if failed is not None else None
+    return ValidationResult(ok=reason is None, reason=reason)
 
 
-def unavailable_param_reason(
-    ctx: RuleContext, definition: ActionDef, proposal: Proposal
-) -> str | None:
+def unavailable_param_reason(ctx: RuleContext, definition: ActionDef, proposal: Proposal) -> str | None:
     """Returns a reason if a parameter value is not currently available in the true world, or None if all are.
 
     Free text must fit the definition's length limit, cameras must all be listable, and every other
@@ -112,19 +117,13 @@ def execute(ctx: RuleContext, proposal: Proposal) -> list[Event]:
             intent_id=proposal.intent_id,
             source=proposal.source,
         )
-        started = make_event(
-            ctx, proposal, [ActorActivity(actor=proposal.actor, activity=activity)], targets=[]
-        )
+        started = make_event(ctx, proposal, [ActorActivity(actor=proposal.actor, activity=activity)], targets=[])
         return [started.model_copy(update={"type": definition.id + STARTED_SUFFIX})]
     pending = Pending()
     if definition.executor is not None:
         events = EXECUTORS[definition.executor](ctx, proposal, pending)
     else:
-        targets = [
-            value
-            for field in TARGET_FIELDS
-            if isinstance(value := getattr(proposal.params, field), str)
-        ]
+        targets = [value for field in TARGET_FIELDS if isinstance(value := getattr(proposal.params, field), str)]
         events = [make_event(ctx, proposal, run_effects(ctx, proposal, pending), targets=targets)]
     if finishing and events:
         cleared: list[StateChange] = [ActorActivity(actor=proposal.actor, activity=None)]
@@ -135,9 +134,7 @@ def execute(ctx: RuleContext, proposal: Proposal) -> list[Event]:
     return events
 
 
-def locked_door_knowledge(
-    ctx: RuleContext, proposal: Proposal, result: ValidationResult
-) -> list[StateChange]:
+def locked_door_knowledge(ctx: RuleContext, proposal: Proposal, result: ValidationResult) -> list[StateChange]:
     """Returns the changes that teach a mover the door blocking its move is locked.
 
     The result is a new `door_seen <door> locked` fact plus a sight entry in the mover's private

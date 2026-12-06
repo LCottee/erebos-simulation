@@ -33,7 +33,12 @@ namespace HiddenAgenda.UI
             : base(store, tree, ViewSlice.LogsRead, ViewSlice.StationRecord) { }
         protected override System.Collections.Generic.IEnumerable<string> Rows() =>
             Store.View.LogsRead.Select(line =>
-                $"{TimeFormat.Hhmm((int)line.T)}  {line.Text}");
+                $"{TimeFormat.Hhmm((int)line.T)}  {HumanizeActorIds(line.Text)}");
+        protected override void Refresh()
+        {
+            base.Refresh();
+            ReplaceActions("move", "pick_lock", "door_lock", "unlock_door");
+        }
     }
 
     public sealed class SigintApp : SimpleRowsApp
@@ -43,7 +48,7 @@ namespace HiddenAgenda.UI
             : base(store, tree, ViewSlice.SignalLog) { }
         protected override System.Collections.Generic.IEnumerable<string> Rows() =>
             Store.View.SignalLog.Select(line =>
-                $"{TimeFormat.Hhmm((int)line.T)}  {line.FrequencyLabel}  {line.Text}");
+                $"{TimeFormat.Hhmm((int)line.T)}  {line.FrequencyLabel}  {HumanizeActorIds(line.Text)}");
     }
 
     public sealed class EvidenceApp : SimpleRowsApp
@@ -52,7 +57,8 @@ namespace HiddenAgenda.UI
         public EvidenceApp(PlayerViewStore store, VisualTreeAsset tree)
             : base(store, tree, ViewSlice.Evidence) { }
         protected override System.Collections.Generic.IEnumerable<string> Rows() =>
-            Store.View.Evidence.Select(card => $"{card.Title}: {card.Detail}");
+            Store.View.Evidence.Select(card =>
+                $"{card.Title}: {HumanizeActorIds(card.Detail)}");
     }
 
     public sealed class StatementsApp : SimpleRowsApp
@@ -62,7 +68,13 @@ namespace HiddenAgenda.UI
             : base(store, tree, ViewSlice.Testimony) { }
         protected override System.Collections.Generic.IEnumerable<string> Rows() =>
             Store.View.Testimony.Select(entry =>
-                $"{entry.SpeakerId}  {TimeFormat.Hhmm((int)entry.T)}: {entry.Line}");
+                $"{HumanizeActorIds(entry.SpeakerId)}  " +
+                $"{TimeFormat.Hhmm((int)entry.T)}: {HumanizeActorIds(entry.Line)}");
+        protected override void Refresh()
+        {
+            base.Refresh();
+            ReplaceActions("public_statement");
+        }
     }
 
     public sealed class JournalApp : SimpleRowsApp
@@ -72,6 +84,6 @@ namespace HiddenAgenda.UI
             : base(store, tree, ViewSlice.Journal) { }
         protected override System.Collections.Generic.IEnumerable<string> Rows() =>
             Store.View.Journal.Select(entry =>
-                $"{TimeFormat.Hhmm((int)entry.T)}  {entry.Text}");
+                $"{TimeFormat.Hhmm((int)entry.T)}  {HumanizeActorIds(entry.Text)}");
     }
 }

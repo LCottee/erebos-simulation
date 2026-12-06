@@ -60,9 +60,7 @@ def test_an_option_that_completes_an_objective_outranks_one_that_only_advances_i
         predicates=["at", "holds"], believed_met=False, unmet_predicates=["holds"],
     )  # fmt: skip
     finishing, helping = option("finish", ["holds"]), option("help", ["at"])
-    view = view_of(ctx).model_copy(
-        update={"objectives": [objective], "options": [helping, finishing]}
-    )
+    view = view_of(ctx).model_copy(update={"objectives": [objective], "options": [helping, finishing]})
 
     ranked = scored(ctx, view)
 
@@ -78,9 +76,7 @@ def test_a_met_objective_gives_full_relevance_not_completes() -> None:
         id="obj:x", text="Keep the keys", kind="core", priority=1.0, entities=[OKAFOR, KEYS],
         predicates=["holds"], believed_met=True, unmet_predicates=[],
     )  # fmt: skip
-    view = view_of(ctx).model_copy(
-        update={"objectives": [met], "options": [option("keep", ["holds"])]}
-    )
+    view = view_of(ctx).model_copy(update={"objectives": [met], "options": [option("keep", ["holds"])]})
 
     ranked = scored(ctx, view)
 
@@ -122,9 +118,7 @@ def test_a_promise_to_hand_over_an_item_makes_give_outrank_waiting() -> None:
 def test_an_objective_view_knows_whether_it_is_met_and_what_is_missing() -> None:
     """Okafor's take-command objective shows `commander_is` unmet until Okafor becomes commander."""
     ctx = station()
-    ctx.state.world.objectives[OKAFOR] = [
-        ObjectiveState(objective_id="obj:take_command", priority=1.0)
-    ]
+    ctx.state.world.objectives[OKAFOR] = [ObjectiveState(objective_id="obj:take_command", priority=1.0)]
 
     missing = view_of(ctx).objectives[0]
     ctx.state.world.command.commander = OKAFOR

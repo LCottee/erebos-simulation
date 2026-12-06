@@ -1,4 +1,4 @@
-"""Request and response bodies for player commands and for creating and listing runs (docs/08 §4–§6)."""
+"""Request and response bodies for player commands and for creating and listing runs (docs/08 §4\u2013§6)."""
 
 from datetime import datetime
 from typing import Literal

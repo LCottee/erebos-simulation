@@ -48,9 +48,7 @@ def test_player_stagnation_grows_while_waiting_and_resets_on_progress() -> None:
     now = ctx.state.world.t
     player_learns(
         ctx,
-        Proposition(
-            subject=incident.item, predicate="is_in", object=incident.scene, t_from=now, t_to=now
-        ),
+        Proposition(subject=incident.item, predicate="is_in", object=incident.scene, t_from=now, t_to=now),
     )
 
     assert stagnation(ctx) == 0
@@ -64,9 +62,7 @@ def test_evidence_the_player_finds_is_counted_for_the_implicated_actor_and_lifts
     assert ctx.truth is not None
     culprit = ctx.truth.roles["culprit"]
     trace = next(
-        node
-        for node in ctx.truth.evidence
-        if node.implicates == culprit and node.artifact in ctx.state.world.items
+        node for node in ctx.truth.evidence if node.implicates == culprit and node.artifact in ctx.state.world.items
     )
     assert build_director_inputs(ctx).player_evidence_for.get(culprit, 0) == 0
     assert culprit_cap(ctx) is not None

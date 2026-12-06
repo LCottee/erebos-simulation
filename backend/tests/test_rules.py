@@ -27,13 +27,9 @@ def test_move_writes_location_fact_and_door_log_with_keycard() -> None:
 
     assert ctx.state.world.actors["char:hale"].location == "loc:quarters"
     logs = [change.record for change in event.changes if isinstance(change, LogAppended)]
-    assert [(record.prop.subject, record.prop.object) for record in logs] == [
-        ("item:keycard_hale", "loc:quarters")
-    ]
+    assert [(record.prop.subject, record.prop.object) for record in logs] == [("item:keycard_hale", "loc:quarters")]
     facts = [change.fact.prop for change in event.changes if isinstance(change, FactAdded)]
-    assert [(prop.predicate, prop.subject, prop.object) for prop in facts] == [
-        ("was_at", "char:hale", "loc:quarters")
-    ]
+    assert [(prop.predicate, prop.subject, prop.object) for prop in facts] == [("was_at", "char:hale", "loc:quarters")]
 
 
 def test_move_through_locked_door_without_access_fails() -> None:
@@ -76,11 +72,7 @@ def test_take_into_inventory_and_item_limit() -> None:
 
 def test_container_access_blocks_locked_cabinet() -> None:
     """Taking an item from a locked cabinet without access is rejected."""
-    ctx = run_with(
-        WorldBuilder.start()
-        .at("char:reyes", "loc:medbay")
-        .give("item:snowcat_keys", "cont:medbay_cabinet")
-    )
+    ctx = run_with(WorldBuilder.start().at("char:reyes", "loc:medbay").give("item:snowcat_keys", "cont:medbay_cabinet"))
 
     result = validate(ctx.rules(), proposal("char:reyes", "take", item="item:snowcat_keys"))
 
@@ -135,16 +127,12 @@ def test_inspect_knowledge_is_private_to_the_inspector() -> None:
 def test_hidden_item_is_not_offered_until_found() -> None:
     """A hidden item the actor has not found is not among its offered actions, though taking it is valid in truth."""
     ctx = run_with(
-        WorldBuilder.start()
-        .at("char:quinlan", "loc:plant")
-        .give("item:sidearm", "cont:plant_duct", concealment=2)
+        WorldBuilder.start().at("char:quinlan", "loc:plant").give("item:sidearm", "cont:plant_duct", concealment=2)
     )
     known = build_known_world(ctx.state, "char:quinlan", None)
 
     offered = [
-        option
-        for option in legal_actions(ctx.rules(), "char:quinlan", known)
-        if option.params.item == "item:sidearm"
+        option for option in legal_actions(ctx.rules(), "char:quinlan", known) if option.params.item == "item:sidearm"
     ]
 
     assert offered == []
@@ -154,9 +142,7 @@ def test_hidden_item_is_not_offered_until_found() -> None:
 def test_unfound_item_proposal_fails_as_not_offered() -> None:
     """Proposing to take an item the actor has not found fails as "not offered" and leaves it in place."""
     ctx = run_with(
-        WorldBuilder.start()
-        .at("char:quinlan", "loc:plant")
-        .give("item:sidearm", "cont:plant_duct", concealment=2)
+        WorldBuilder.start().at("char:quinlan", "loc:plant").give("item:sidearm", "cont:plant_duct", concealment=2)
     )
 
     [event] = run_proposal(ctx, proposal("char:quinlan", "take", item="item:sidearm"))
@@ -170,11 +156,7 @@ def test_search_roll_is_remembered_until_the_item_moves() -> None:
     """A search records its roll for a hidden item, repeats it without rolling again, and rolls anew once the
     item's concealment changes.
     """
-    builder = (
-        WorldBuilder.start()
-        .at("char:quinlan", "loc:plant")
-        .give("item:sidearm", "cont:plant_duct", 2)
-    )
+    builder = WorldBuilder.start().at("char:quinlan", "loc:plant").give("item:sidearm", "cont:plant_duct", 2)
     ctx = run_with(builder)
     search = proposal("char:quinlan", "search")
 

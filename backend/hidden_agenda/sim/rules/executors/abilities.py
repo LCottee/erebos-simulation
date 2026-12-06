@@ -3,7 +3,7 @@
 Each character's role card grants special abilities, such as searching a person or a medical scan.
 """
 
-from hidden_agenda.core.models import Proposal
+from hidden_agenda.core.models import Proposal, Proposition
 from hidden_agenda.epistemics.models import KnowledgeAdded, KnowledgeEntry
 from hidden_agenda.sim.derived import inventory, item_location
 from hidden_agenda.sim.models import (
@@ -11,6 +11,7 @@ from hidden_agenda.sim.models import (
     CommandChanged,
     Event,
     ItemMoved,
+    PrivateFactInput,
     RuleContext,
     StateChange,
 )
@@ -32,23 +33,24 @@ SYNTHETIC_TAG = "synthetic"
 
 def private_fact(
     ctx: RuleContext,
-    actor_id: str,
-    predicate: str,
-    subject: str,
-    object_value: str,
+    fact: PrivateFactInput,
     pending: Pending,
-    unreliable: bool = False,
 ) -> list[StateChange]:
     """Creates a new fact and gives knowledge of it to the one actor only.
 
     Args:
-        unreliable: True when the actor was impaired, so the reading is flagged as untrustworthy.
+        ctx: The active run or rule context.
+        fact: The actor, proposition and reliability of the private reading.
+        pending: The pending event accumulator.
     """
-    fact = fact_added(current_fact(ctx, predicate, subject, object_value), pending)
+    change = fact_added(current_fact(ctx, fact.prop.predicate, fact.prop.subject, fact.prop.object or ""), pending)
     entry = KnowledgeEntry(
-        fact_id=fact.fact.id, channel="sight", t=ctx.world.t, unreliable=unreliable
+        fact_id=change.fact.id,
+        channel="sight",
+        t=ctx.world.t,
+        unreliable=fact.unreliable,
     )
-    return [fact, KnowledgeAdded(actor=actor_id, entry=entry)]
+    return [change, KnowledgeAdded(actor=fact.actor_id, entry=entry)]
 
 
 @register_executor("search_person")
@@ -58,7 +60,14 @@ def search_person(ctx: RuleContext, proposal: Proposal, pending: Pending) -> lis
     target = proposal.params.target or ""
     changes: list[StateChange] = []
     for item_id in inventory(world, target):
-        changes += private_fact(ctx, proposal.actor, "has", target, item_id, pending)
+        changes += private_fact(
+            ctx,
+            PrivateFactInput(
+                actor_id=proposal.actor,
+                prop=Proposition(predicate="has", subject=target, object=item_id),
+            ),
+            pending,
+        )
     taken = proposal.params.item
     if taken is not None:
         changes.append(ItemMoved(item=taken, holder=proposal.actor, concealment=0))
@@ -90,7 +99,13 @@ def medical_scan(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list
     changes: list[StateChange] = []
     for reading in readings or ["normal"]:
         changes += private_fact(
-            ctx, proposal.actor, "scan_shows", target.id, reading, pending, unreliable
+            ctx,
+            PrivateFactInput(
+                actor_id=proposal.actor,
+                prop=Proposition(predicate="scan_shows", subject=target.id, object=reading),
+                unreliable=unreliable,
+            ),
+            pending,
         )
     return [make_event(ctx, proposal, changes, targets=[target.id])]
 
@@ -106,7 +121,16 @@ def sense_sample(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list
     item_id = proposal.params.item or ""
     item_room = item_location(world, item_id) if item_id in world.items else None
     changes: list[StateChange] = (
-        private_fact(ctx, proposal.actor, "is_in", item_id, item_room, pending) if item_room else []
+        private_fact(
+            ctx,
+            PrivateFactInput(
+                actor_id=proposal.actor,
+                prop=Proposition(predicate="is_in", subject=item_id, object=item_room),
+            ),
+            pending,
+        )
+        if item_room
+        else []
     )
     state = ability_state(ctx, proposal.actor, SENSE_ABILITY)
     ready = world.t + ctx.tuning.anomaly.sense_sample_cooldown_min
@@ -129,7 +153,5 @@ def invoke_hq(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Ev
     """
     del pending
     expires = ctx.world.t + ctx.tuning.rules.backing_expires_min
-    command = ctx.world.command.model_copy(
-        update={"backed_successor": proposal.actor, "backing_expires_t": expires}
-    )
+    command = ctx.world.command.model_copy(update={"backed_successor": proposal.actor, "backing_expires_t": expires})
     return [make_event(ctx, proposal, [CommandChanged(command=command)], targets=[])]

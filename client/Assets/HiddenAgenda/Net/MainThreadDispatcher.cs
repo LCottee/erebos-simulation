@@ -15,6 +15,11 @@ namespace HiddenAgenda.Net
 
         private void Update()
         {
+            Drain();
+        }
+
+        public void Drain()
+        {
             while (actions.TryDequeue(out var action))
             {
                 action();

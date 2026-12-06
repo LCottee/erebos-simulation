@@ -90,7 +90,9 @@ class RulesTuning(TuningModel):
 
 
 class RollsTuning(TuningModel):
-    """Dice-roll probabilities (`rolls`): base chances and per-skill modifiers for searching, noticing,
+    """Configures dice-roll chances.
+
+    Dice-roll probabilities (`rolls`): base chances and per-skill modifiers for searching, noticing,
     lock picking, lie tells and leaving traces. Chances other than exactly 0 or 1 are clamped to
     `min_p`..`max_p`.
     """
@@ -130,7 +132,9 @@ class RollsTuning(TuningModel):
 
 
 class LethalTuning(TuningModel):
-    """Gates on lethal violence (`lethal`): the relationship and trait levels an NPC needs before it may
+    """Configures lethal-action gates.
+
+    Gates on lethal violence (`lethal`): the relationship and trait levels an NPC needs before it may
     attack, plus a per-run death cap and an attack cooldown.
     """
 
@@ -167,7 +171,9 @@ class GossipTuning(TuningModel):
 
 
 class SocialTuning(TuningModel):
-    """Relationship and commitment numbers (`social`), including the scores NPCs use to accept
+    """Configures relationship and commitment rules.
+
+    Relationship and commitment numbers (`social`), including the scores NPCs use to accept
     blackmail or a called-in favour.
     """
 
@@ -185,7 +191,9 @@ class SocialTuning(TuningModel):
 
 
 class DisclosureTuning(TuningModel):
-    """Trust and fear thresholds that decide whether an NPC keeps, lies about or reveals a secret in
+    """Configures secret disclosure.
+
+    Trust and fear thresholds that decide whether an NPC keeps, lies about or reveals a secret in
     conversation (`disclosure`, docs/03 §6.1).
     """
 
@@ -222,7 +230,9 @@ class StressTuning(TuningModel):
 
 
 class SalienceTuning(TuningModel):
-    """Salience weights (`salience`): how much a new piece of knowledge matters to an NPC, by trigger type
+    """Configures knowledge salience scores.
+
+    Salience weights (`salience`): how much a new piece of knowledge matters to an NPC, by trigger type
     and by relevance to its objectives (docs/03 §3).
     """
 
@@ -233,7 +243,9 @@ class SalienceTuning(TuningModel):
 
 
 class CognitionTuning(TuningModel):
-    """When an NPC makes a strategic model call (`cognition`): salience threshold, minimum and maximum gaps
+    """Configures strategic cognition timing.
+
+    When an NPC makes a strategic model call (`cognition`): salience threshold, minimum and maximum gaps
     between calls, follow-up calls, intention lifetime and reflection interval.
     """
 
@@ -283,7 +295,9 @@ class OddsTuning(TuningModel):
 
 
 class MemoryTuning(TuningModel):
-    """NPC memory retrieval and retention (`memory`): scoring weights for importance, recency and topic
+    """Configures NPC memory retrieval.
+
+    NPC memory retrieval and retention (`memory`): scoring weights for importance, recency and topic
     overlap, the recency half-life, and how many memories are kept or retrieved.
     """
 
@@ -353,7 +367,9 @@ class PromptTuning(TuningModel):
 
 
 class TalkerTuning(TuningModel):
-    """Settings for NPC conversations with the player (`talker`): transcript length, input limits, NPC
+    """Configures player-facing NPC conversations.
+
+    Settings for NPC conversations with the player (`talker`): transcript length, input limits, NPC
     patience, and how many characters of streamed speech are held back so a secret can be cut
     before the player sees it.
     """
@@ -478,7 +494,9 @@ class BudgetTuning(TuningModel):
 
 
 class LatencyTuning(TuningModel):
-    """Wall-clock time limits in seconds (`latency`) for model calls, player replies and the local
+    """Configures language-model latency limits.
+
+    Wall-clock time limits in seconds (`latency`) for model calls, player replies and the local
     llama-server process. `p0` means the highest-priority request: a player conversation turn.
     """
 
@@ -576,7 +594,9 @@ class LockedViolenceTuning(TuningModel):
 
 
 class LockedModerationTuning(TuningModel):
-    """Locked moderation decision (D-19): NPCs react to player text in character, and a classifier
+    """Configures the locked moderation behavior.
+
+    Locked moderation decision (D-19): NPCs react to player text in character, and a classifier
     blocks a small set of forbidden content.
     """
 
@@ -664,9 +684,7 @@ class Tuning(TuningModel):
     eval: EvalTuning
 
 
-EntityKind = Literal[
-    "actor", "item", "location", "secret", "incident", "log_record", "claim", "literal"
-]
+EntityKind = Literal["actor", "item", "location", "secret", "incident", "log_record", "claim", "literal"]
 Band = Literal["instant", "protection", "movement", "covert", "aggression", "information", "social"]
 ParamKind = Literal[
     "actor",
@@ -719,7 +737,9 @@ UtilityTag = Literal[
 
 
 class TimeSlot(ContentModel):
-    """A named stretch of the day (such as "02:00-04:00", alias "small hours") that prompts and claims
+    """Defines a named game-time range.
+
+    A named stretch of the day (such as "02:00-04:00", alias "small hours") that prompts and claims
     use instead of raw minutes. `t_from` and `t_to` are game times.
     """
 
@@ -730,7 +750,9 @@ class TimeSlot(ContentModel):
 
 
 class PredicateDef(ContentModel):
-    """One predicate (relation such as "was in" or "holds") from the fixed vocabulary that claims and
+    """Defines one predicate in the fact vocabulary.
+
+    One predicate (relation such as "was in" or "holds") from the fixed vocabulary that claims and
     beliefs are written in, with the kinds of entity allowed as its subject and object.
     """
 
@@ -747,7 +769,9 @@ class PredicatesFile(ContentModel):
 
 
 class ItemPropertyDef(ContentModel):
-    """A property key an item may carry (such as `glove_fibres`), what kind of value it holds, and whether
+    """Defines one kind of item property.
+
+    A property key an item may carry (such as `glove_fibres`), what kind of value it holds, and whether
     it implicates someone, needs lab analysis to read, or is visible to everyone.
     """
 
@@ -760,7 +784,9 @@ class ItemPropertyDef(ContentModel):
 
 
 class InferenceWhen(ContentModel):
-    """One premise of an inference rule: a pattern matched against what the actor observed, read in a
+    """Defines an inference-rule premise.
+
+    One premise of an inference rule: a pattern matched against what the actor observed, read in a
     log or believes. Strings starting with `?` are variables bound across premises.
     """
 
@@ -769,7 +795,9 @@ class InferenceWhen(ContentModel):
 
 
 class FilterSpec(ContentModel):
-    """An extra condition on an inference rule's matched variables, run by the named function in the
+    """Defines an inference-rule filter.
+
+    An extra condition on an inference rule's matched variables, run by the named function in the
     inference filter registry.
     """
 
@@ -801,7 +829,9 @@ class InferenceRule(ContentModel):
 
 
 class RelationshipRule(ContentModel):
-    """How perceiving one event type changes the perceiver's trust, affinity and fear toward the actor
+    """Defines a relationship change rule.
+
+    How perceiving one event type changes the perceiver's trust, affinity and fear toward the actor
     who caused it.
     """
 
@@ -821,7 +851,9 @@ class ReactiveProposal(ContentModel):
 
 
 class ReactiveRule(ContentModel):
-    """An immediate NPC response chosen by rules instead of a model call, such as fleeing an attack
+    """Defines an immediate NPC reaction.
+
+    An immediate NPC response chosen by rules instead of a model call, such as fleeing an attack
     (docs/03 §2). The highest `priority` matching rule wins.
     """
 
@@ -855,7 +887,9 @@ class ParamDef(ContentModel):
 
 
 class CheckSpec(ContentModel):
-    """One precondition of an action definition, named by `check`. Values like `$item` refer to the
+    """Defines an action precondition.
+
+    One precondition of an action definition, named by `check`. Values like `$item` refer to the
     action's bound parameters.
     """
 
@@ -885,7 +919,9 @@ class CheckGroup(ContentModel):
 
 
 class EffectSpec(ContentModel):
-    """One effect of an action definition or deck card, named by `effect`, such as moving an item. Only
+    """Defines an action or card effect.
+
+    One effect of an action definition or deck card, named by `effect`, such as moving an item. Only
     the fields that effect uses are set.
     """
 
@@ -928,7 +964,9 @@ class UsesSpec(ContentModel):
 
 
 class UtilitySpec(ContentModel):
-    """Hints for the rule-based utility score that ranks NPC options: which objective predicates the
+    """Defines option-utility hints.
+
+    Hints for the rule-based utility score that ranks NPC options: which objective predicates the
     action advances, how risky it is, and tags matched against personality traits (docs/03 §4.1).
     """
 
@@ -939,7 +977,9 @@ class UtilitySpec(ContentModel):
 
 
 class Fulfils(ContentModel):
-    """The kind of accepted demand (from blackmail or a favour) this action carries out, and how its
+    """Defines how an action fulfils a demand.
+
+    The kind of accepted demand (from blackmail or a favour) this action carries out, and how its
     parameters are filled from that demand (docs/04 §6).
 
     `bind` maps a parameter name to a `Demand` field, or to `$creditor` for whoever made the demand.
@@ -999,7 +1039,9 @@ class ActionDef(ContentModel):
 
 
 class AbilityDef(ContentModel):
-    """A character-card ability: its text, the action definition it unlocks, and how many uses it has
+    """Defines a character ability card.
+
+    A character-card ability: its text, the action definition it unlocks, and how many uses it has
     (None means unlimited).
     """
 
@@ -1037,7 +1079,9 @@ class MeetingLines(ContentModel):
 
 
 class ActorTemplate(ContentModel):
-    """A character's fixed persona and starting setup: voice, sample lines, traits, skills, schedule,
+    """Defines a character template.
+
+    A character's fixed persona and starting setup: voice, sample lines, traits, skills, schedule,
     access, abilities and starting items (docs/03 §10).
     """
 
@@ -1099,7 +1143,9 @@ class AnomalyDef(ContentModel):
 
 
 class SignalTransmission(ContentModel):
-    """One scheduled signal transmission: its clock time and the line heard for each possible origin of
+    """Defines one scheduled signal transmission.
+
+    One scheduled signal transmission: its clock time and the line heard for each possible origin of
     the signal.
     """
 
@@ -1108,7 +1154,9 @@ class SignalTransmission(ContentModel):
 
 
 class SignalSchedule(ContentModel):
-    """The signal anomaly's scheduled transmissions, the frequency they arrive on, and the ability
+    """Defines the signal anomaly schedule.
+
+    The signal anomaly's scheduled transmissions, the frequency they arrive on, and the ability
     needed to hear them (docs/05 §6.3).
     """
 
@@ -1118,7 +1166,9 @@ class SignalSchedule(ContentModel):
 
 
 class AnomalySecret(ContentModel):
-    """A secret an anomaly module deals to one actor. Unless the `aware_when` truth details match,
+    """Defines one anomaly secret.
+
+    A secret an anomaly module deals to one actor. Unless the `aware_when` truth details match,
     the holder has the secret without knowing it (docs/02 §1.2).
     """
 
@@ -1128,7 +1178,9 @@ class AnomalySecret(ContentModel):
 
 
 class RoleDef(ContentModel):
-    """A role in the incident (such as culprit or accomplice): the incident slot it fills, the abilities
+    """Defines one incident role.
+
+    A role in the incident (such as culprit or accomplice): the incident slot it fills, the abilities
     it grants, and whether its holder knows where the missing item is hidden.
     """
 
@@ -1140,7 +1192,9 @@ class RoleDef(ContentModel):
 
 
 class SecretDef(ContentModel):
-    """A secret that can be dealt to a character, with its abilities, proof items and the keywords that
+    """Defines one character secret.
+
+    A secret that can be dealt to a character, with its abilities, proof items and the keywords that
     guard it in conversation (docs/05 §4.2).
     """
 
@@ -1162,9 +1216,7 @@ class DebriefTemplate(ContentModel):
     """Template prose for one debrief section, optionally gated by a condition (docs/06 §B)."""
 
     id: str
-    section: Literal[
-        "outcome", "night", "anomaly", "personnel", "threads", "you", "missed", "share"
-    ]
+    section: Literal["outcome", "night", "anomaly", "personnel", "threads", "you", "missed", "share"]
     condition: ConditionNode | None = None
     text: str
 
@@ -1177,7 +1229,9 @@ class ObjectiveParam(ContentModel):
 
 
 class ObjectiveDef(ContentModel):
-    """An objective template: its text, the condition that makes it succeed, and an optional condition
+    """Defines one objective template.
+
+    An objective template: its text, the condition that makes it succeed, and an optional condition
     that makes it fail (docs/04 §15).
     """
 
@@ -1199,7 +1253,9 @@ class ObjectiveConflict(ContentModel):
 
 
 class PromptTemplate(ContentModel):
-    """Fixed prompt text for one kind of language-model call, such as the NPC strategist or talker
+    """Defines one language-model prompt template.
+
+    Fixed prompt text for one kind of language-model call, such as the NPC strategist or talker
     (docs/03 §9.1). `schema` names the JSON output schema the reply must match.
     """
 
@@ -1230,7 +1286,9 @@ class HardwareTier(ContentModel):
 
 
 class ModerationRule(ContentModel):
-    """One pattern of forbidden player text that is always blocked (D-19). Matched case-insensitively
+    """Defines one blocked-text rule.
+
+    One pattern of forbidden player text that is always blocked (D-19). Matched case-insensitively
     as a regular expression.
     """
 
@@ -1239,7 +1297,9 @@ class ModerationRule(ContentModel):
 
 
 class LlmFile(ContentModel):
-    """The contents of `content/llm.yaml`: sampling per call kind, hardware tiers, the message sent to
+    """Defines the language-model content file.
+
+    The contents of `content/llm.yaml`: sampling per call kind, hardware tiers, the message sent to
     ask a model to fix invalid JSON, and the blocked text patterns.
     """
 
@@ -1258,7 +1318,9 @@ class ActTarget(ContentModel):
 
 
 class StorytellerTemplate(ContentModel):
-    """A situational objective the Storyteller may deal when its condition holds, so the player or an
+    """Defines one situational objective.
+
+    A situational objective the Storyteller may deal when its condition holds, so the player or an
     NPC always has a live goal (docs/06 S10).
     """
 
@@ -1285,7 +1347,9 @@ class BindSpec(ContentModel):
 
 
 class DeckCard(ContentModel):
-    """A scripted station event (event deck) or a player clue (opportunity card) the Storyteller can
+    """Defines one Storyteller card.
+
+    A scripted station event (event deck) or a player clue (opportunity card) the Storyteller can
     play, with its timing, conditions and effects (docs/06 §A3).
     """
 
@@ -1362,7 +1426,9 @@ class LocationsFile(ContentModel):
 
 
 class ItemDef(ContentModel):
-    """An item present at the start of the run and who or what holds it. `remnant` names what is left
+    """Defines one starting item.
+
+    An item present at the start of the run and who or what holds it. `remnant` names what is left
     when it is destroyed; `carried_look` is how it looks when someone carries it.
     """
 
@@ -1379,7 +1445,9 @@ class ItemDef(ContentModel):
 
 
 class IncidentStep(ContentModel):
-    """One step of the incident's night script, run with the real action rules before the game
+    """Defines one overnight incident step.
+
+    One step of the incident's night script, run with the real action rules before the game
     starts (docs/05 §5). A step marked `remembered: false` is forgotten by its actor afterwards.
     """
 
@@ -1401,7 +1469,9 @@ class IncidentStep(ContentModel):
 
 
 class StepPick(ContentModel):
-    """Refers to the action another step picked from its `do_one_of` list, to make this step
+    """References a prior step choice.
+
+    Refers to the action another step picked from its `do_one_of` list, to make this step
     conditional on that pick.
     """
 
@@ -1454,7 +1524,9 @@ class RedHerring(ContentModel):
 
 
 class IncidentTemplate(ContentModel):
-    """An incident template: the plan for the night's crime, with its roles, night script and the
+    """Defines an incident template.
+
+    An incident template: the plan for the night's crime, with its roles, night script and the
     evidence it leaves (docs/05 §5).
     """
 
@@ -1469,7 +1541,9 @@ class IncidentTemplate(ContentModel):
 
 
 class RadioScript(ContentModel):
-    """A scripted radio reply from HQ or the relief aircraft. These are content, not model-driven
+    """Defines one scripted radio reply.
+
+    A scripted radio reply from HQ or the relief aircraft. These are content, not model-driven
     characters (P-16).
     """
 
@@ -1487,7 +1561,9 @@ class LogTextTemplate(ContentModel):
 
 
 class RelationshipPrior(ContentModel):
-    """How actor `a` starts out feeling about actor `b`, before the generator adds random noise
+    """Defines one starting relationship.
+
+    How actor `a` starts out feeling about actor `b`, before the generator adds random noise
     (docs/05 §3 step 5). Unset numbers keep the default relationship values (docs/02 §3).
     """
 

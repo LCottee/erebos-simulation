@@ -40,9 +40,8 @@ def lies_believed(ctx: RunContext, names: dict[str, str]) -> list[str]:
             and belief.confidence >= threshold
         ]  # fmt: skip
         if believers:
-            lines.append(
-                f"{clock_text(assertion.t)} You told {', '.join(believers)} that {prop_line(prop, names)}. They believed it."
-            )
+            heard = ", ".join(believers)
+            lines.append(f"{clock_text(assertion.t)} You told {heard} that {prop_line(prop, names)}. They believed it.")
     return lines
 
 
@@ -51,9 +50,7 @@ def broken_promises(ctx: RunContext, names: dict[str, str]) -> list[str]:
     return [
         f"You broke a {commitment.kind} to {names.get(commitment.creditor, commitment.creditor)} "
         f"(due {clock_text(commitment.deadline_t)})."
-        for commitment in sorted(
-            ctx.state.world.commitments.values(), key=lambda commitment: commitment.id
-        )
+        for commitment in sorted(ctx.state.world.commitments.values(), key=lambda commitment: commitment.id)
         if commitment.debtor == ctx.player_id and commitment.status == "broken"
     ]
 
@@ -64,6 +61,9 @@ def acted_on(ctx: RunContext, prop: Proposition, t: int) -> Event | None:
     Args:
         t: The game minute the claim was told; the action must fall within
             `debrief.manipulation_window_min` minutes after it.
+
+        ctx: The active run or rule context.
+        prop: The proposition to inspect.
 
     Returns:
         The action event, or None if the player did not act on the claim.
@@ -125,9 +125,7 @@ def theory_lines(ctx: RunContext, board: list[BoardEdge], names: dict[str, str])
     ]
 
 
-def you_blocks(
-    ctx: RunContext, notes: str, board: list[BoardEdge], names: dict[str, str]
-) -> list[DebriefBlock]:
+def you_blocks(ctx: RunContext, notes: str, board: list[BoardEdge], names: dict[str, str]) -> list[DebriefBlock]:
     """Renders the You section: one block per non-empty influence list, then the theory block with the notes."""
     parts = [
         ("Lies you told that were believed", lies_believed(ctx, names)),
@@ -135,9 +133,7 @@ def you_blocks(
         ("How you were played", manipulations(ctx, names)),
     ]
     blocks = [
-        DebriefBlock(
-            title=title, prose=" ".join(lines), portrait_ids=[], timeline=[], outcome_marks=[]
-        )
+        DebriefBlock(title=title, prose=" ".join(lines), portrait_ids=[], timeline=[], outcome_marks=[])
         for title, lines in parts
         if lines
     ]

@@ -1,10 +1,17 @@
 # U14 — Affordance invoker and parameter pickers
 
-**Area:** client/UI · **Depends on:** U03, U04 · **Size:** M
+**Area:** client/UI · **Depends on:** U04; fixture store completed · **Size:** M
 
 ## Goal
 
 One component turns an affordance into a `Command`: it renders a picker for each `ParamSpec`, builds `params`, and submits. Hotspots, terminal buttons and conversation input all go through it.
+
+## Current status and remaining work
+
+The builder, picker and invoker exist, with builder tests. Connect the invoker
+to the live session and to hotspots, terminal and conversation controls;
+ensure errors are shown to the player. Verify every required parameter kind
+and complete the live door-movement check below.
 
 ## Read first
 

@@ -60,11 +60,11 @@ Shader "HiddenAgenda/CrtFeed"
                 return output;
             }
 
-            float Hash21(float2 point)
+            float Hash21(float2 value)
             {
-                point = frac(point * float2(123.34, 456.21));
-                point += dot(point, point + 45.32);
-                return frac(point.x * point.y);
+                value = frac(value * float2(123.34, 456.21));
+                value += dot(value, value + 45.32);
+                return frac(value.x * value.y);
             }
 
             half4 Frag(Varyings input) : SV_Target

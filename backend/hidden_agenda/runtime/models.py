@@ -1,10 +1,15 @@
 """Data models owned by the runtime: per-run bookkeeping, NPC scheduling state, scripted steps and tick results."""
 
-from pydantic import BaseModel
+from collections.abc import Callable
 
+from pydantic import BaseModel, ConfigDict
+
+from hidden_agenda.agents.models import Reflection, StrategicDecision
 from hidden_agenda.core.ids import ActorId, EventId
-from hidden_agenda.core.models import ActionParams, EndReason, Proposal
-from hidden_agenda.llm.models import BudgetState
+from hidden_agenda.core.models import ActionOption, ActionParams, EndReason, Memory, Proposal
+from hidden_agenda.epistemics.models import KnowledgeView
+from hidden_agenda.llm.models import BudgetState, CallResult
+from hidden_agenda.sim.models import Event
 
 
 class CognitionState(BaseModel):
@@ -82,6 +87,57 @@ class TickResult(BaseModel):
     t: int
     event_ids: list[EventId]
     ended: bool
+
+
+class Speculation(BaseModel):
+    """A strategist answer computed before its tick."""
+
+    key: str
+    result: CallResult[StrategicDecision]
+
+
+class CognitionWork(BaseModel):
+    """Strategic, reflection and exchange inputs prepared for one tick."""
+
+    views: dict[str, KnowledgeView]
+    budget: BudgetState
+    affordable: list[str]
+    reflecting: dict[str, list[Memory]]
+    shown: dict[str, list[ActionOption]]
+
+
+class CognitionAnswers(BaseModel):
+    """Completed strategic and reflection calls for one tick."""
+
+    strategic: dict[str, CallResult[StrategicDecision]]
+    reflected: dict[str, CallResult[Reflection]]
+
+
+class AdvanceOptions(BaseModel):
+    """Optional inputs and controls for a multi-tick advance."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    extra: list[Proposal] = []
+    stop_when: Callable[[list[Event]], bool] | None = None
+    speculated: dict[str, Speculation] | None = None
+
+
+class ExchangeBatch(BaseModel):
+    """Proposals and actor views to resolve in one exchange phase."""
+
+    proposals: list[Proposal]
+    views: dict[str, KnowledgeView]
+
+
+class NegotiatorTask[T: BaseModel](BaseModel):
+    """One opening or response task for an NPC negotiator call."""
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    partner: str
+    output: type[T]
+    heard: str | None = None
 
 
 class Trigger(BaseModel):

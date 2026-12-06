@@ -56,9 +56,7 @@ class SpeechAct(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    act: Literal[
-        "assert", "ask", "request", "offer", "promise", "threaten", "accuse", "reveal", "small_talk"
-    ]
+    act: Literal["assert", "ask", "request", "offer", "promise", "threaten", "accuse", "reveal", "small_talk"]
     prop: PropositionRef | None = None
     demand: DemandRef | None = None
     sentiment: float = Field(ge=-1, le=1)
@@ -136,6 +134,13 @@ class ExchangeAnswer(BaseModel):
     mode: Literal["answer", "reveal", "cover", "evade"]
     prop: Proposition | None = None
     touchy: bool = False
+
+
+class TalkReplyRules(BaseModel):
+    """Tuning values used to validate a talker reply."""
+
+    leave_below: float
+    accept_words: list[str]
 
 
 class SceneLine(BaseModel):

@@ -14,7 +14,7 @@ from hidden_agenda.tools.evals import evaluate, p95, prompt_leaks
 from tests.builders import content
 
 
-def strategist(request: LlmRequest) -> str:
+def strategist(_request: LlmRequest) -> str:
     """Answers every mock strategic decision by holding with option A."""
     return json.dumps({"thought": "Hold.", "choice": "A"})
 

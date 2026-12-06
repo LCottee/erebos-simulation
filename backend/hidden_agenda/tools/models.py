@@ -4,7 +4,9 @@ from pydantic import BaseModel
 
 
 class RunMetrics(BaseModel):
-    """Measurements from one evaluated run: final game time `t`, event and model-call counts, how
+    """Describes the measurements for one run.
+
+    Measurements from one evaluated run: final game time `t`, event and model-call counts, how
     often the rule-based fallback replaced a model reply, 95th-percentile call latency, any secret
     leaks found, and the number of debrief story threads.
     """
@@ -30,7 +32,9 @@ class RunMetrics(BaseModel):
 
 
 class EvalReport(BaseModel):
-    """Summary over every evaluated run: whether all runs were leak-free, the share of model calls
+    """Summarizes all evaluated runs.
+
+    Summary over every evaluated run: whether all runs were leak-free, the share of model calls
     that fell back to rules, and the worst per-run 95th-percentile latency.
     """
 

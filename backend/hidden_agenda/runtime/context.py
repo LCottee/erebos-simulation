@@ -11,7 +11,9 @@ from hidden_agenda.sim.rolls import Rolls
 
 
 class RunContext(BaseModel):
-    """One live run: loaded content and tuning, the world and minds state, the seeded dice, the
+    """Holds the state and services for one live run.
+
+    One live run: loaded content and tuning, the world and minds state, the seeded dice, the
     event log, and runtime bookkeeping.
 
     Attributes:

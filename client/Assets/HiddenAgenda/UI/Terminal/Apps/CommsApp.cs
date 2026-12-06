@@ -20,11 +20,13 @@ namespace HiddenAgenda.UI
             }
 
             var rows = Store.View.Messages.Select(message =>
-                $"{TimeFormat.Hhmm((int)message.T)}  {message.FromId}: {message.Text}"
+                $"{TimeFormat.Hhmm((int)message.T)}  " +
+                $"{HumanizeActorIds(message.FromId)}: {HumanizeActorIds(message.Text)}"
             );
             ReplaceRows(rows.Concat(Store.View.RadioLog.Select(line =>
-                $"{TimeFormat.Hhmm((int)line.T)}  {line.Party}: {line.Text}"
+                $"{TimeFormat.Hhmm((int)line.T)}  {line.Party}: {HumanizeActorIds(line.Text)}"
             )).ToArray());
+            ReplaceActions("converse", "public_statement");
         }
     }
 }

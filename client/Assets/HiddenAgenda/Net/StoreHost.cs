@@ -4,6 +4,11 @@ namespace HiddenAgenda.Net
 {
     public sealed class StoreHost : MonoBehaviour
     {
-        public PlayerViewStore Store { get; } = new();
+        private readonly PlayerViewStore localStore = new();
+
+        public PlayerViewStore Store =>
+            GameSession.Current != null && GameSession.Current.IsLive
+                ? GameSession.Current.Store
+                : localStore;
     }
 }

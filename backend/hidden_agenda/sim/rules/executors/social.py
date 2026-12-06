@@ -84,9 +84,7 @@ def blackmail(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Ev
     )
     accepted = target.controller == HUMAN or score >= social.accept_threshold
     changes: list[StateChange] = (
-        [CommitmentChanged(commitment=demand_commitment(ctx, proposal, "threat", pending))]
-        if accepted
-        else []
+        [CommitmentChanged(commitment=demand_commitment(ctx, proposal, "threat", pending))] if accepted else []
     )
     event = make_event(ctx, proposal, changes, targets=[target.id], text=proposal.params.text)
     return [answered(event, accepted, score)]
@@ -102,11 +100,7 @@ def call_in_favour(ctx: RuleContext, proposal: Proposal, pending: Pending) -> li
     world, social = ctx.world, ctx.tuning.social
     target = world.actors[proposal.params.target or ""]
     trust = feeling(ctx, target.id, proposal.actor).trust
-    score = (
-        social.favour_base
-        + social.favour_loyalty * target.traits.loyalty
-        + social.favour_trust * trust
-    )
+    score = social.favour_base + social.favour_loyalty * target.traits.loyalty + social.favour_trust * trust
     accepted = target.controller == HUMAN or score >= social.accept_threshold
     favour_id = owed_favour(world, proposal.actor, target.id)
     changes: list[StateChange] = []

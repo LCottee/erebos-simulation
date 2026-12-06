@@ -19,6 +19,7 @@ namespace HiddenAgenda.UI
 
         private UIDocument document;
         private VisualElement appArea;
+        private Button sigintButton;
         private readonly List<TerminalApp> apps = new();
 
         public void Configure(
@@ -68,11 +69,21 @@ namespace HiddenAgenda.UI
                 document.rootVisualElement.Q<Label>("clock").text =
                     TimeFormat.Hhmm((int)storeHost.Store.View.Clock.T);
             }
+
+            if (slice == ViewSlice.SignalLog && sigintButton != null)
+            {
+                sigintButton.style.display =
+                    storeHost.Store.View?.SignalLog?.Count > 0
+                        ? DisplayStyle.Flex
+                        : DisplayStyle.None;
+            }
         }
 
         private Vector2 ToPanelSpace(Vector2 screenPosition)
         {
-            var ray = pointerCamera.ScreenPointToRay(screenPosition);
+            var ray = pointerCamera.ScreenPointToRay(
+                new Vector2(screenPosition.x, Screen.height - screenPosition.y)
+            );
             if (!screenCollider.Raycast(ray, out var hit, float.MaxValue))
             {
                 return new Vector2(-1, -1);
@@ -97,7 +108,18 @@ namespace HiddenAgenda.UI
             apps.Add(new JournalApp(storeHost.Store, appTree));
             foreach (var app in apps)
             {
+                app.SetInvoker(
+                    UnityEngine.Object.FindAnyObjectByType<AffordanceInvoker>()
+                );
                 var button = new Button(() => Open(app)) { text = app.Name };
+                if (app is SigintApp)
+                {
+                    sigintButton = button;
+                    sigintButton.style.display =
+                        storeHost.Store.View?.SignalLog?.Count > 0
+                            ? DisplayStyle.Flex
+                            : DisplayStyle.None;
+                }
                 launcher.Add(button);
             }
 

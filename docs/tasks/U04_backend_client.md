@@ -1,10 +1,17 @@
 # U04 — BackendClient (HTTP), EventStream (WebSocket), MainThreadDispatcher
 
-**Area:** client/Net · **Depends on:** U03 · **Size:** M
+**Area:** client/Net · **Depends on:** fixture store (completed) · **Size:** M
 
 ## Goal
 
 Talk to a running backend: HTTP commands and queries with the bearer token and protocol header, a WebSocket stream with reconnect and `since=seq` resync, and a dispatcher that moves results onto Unity's main thread.
+
+## Current status and remaining work
+
+The client, stream, dispatcher and EditMode tests exist. Connect them to a
+usable scene and run the live-backend check below, including reconnect and
+resync; the existing fake-handler tests do not prove the full Unity-to-backend
+flow.
 
 ## Read first
 

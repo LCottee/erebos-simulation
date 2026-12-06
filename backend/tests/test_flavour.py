@@ -59,9 +59,7 @@ def test_a_clean_answer_becomes_the_briefing_and_the_bios() -> None:
     live = session.run_context()
 
     assert len(mock.calls) == 1
-    assert (
-        live.flavour is not None and live.flavour.briefing == "Morning report. Keep your eyes open."
-    )
+    assert live.flavour is not None and live.flavour.briefing == "Morning report. Keep your eyes open."
     assert all(dossier.public_bio.endswith("says little.") for dossier in dossiers(live))
     assert session.view().me.briefing == live.flavour.briefing
 
@@ -113,9 +111,7 @@ def test_the_prompt_holds_no_secret_or_role() -> None:
     ctx = start_run(content(), SEED, "Ash")
     prompt = flavour_messages(ctx)[-1].content
 
-    assert all(
-        ctx.content.secrets[secret_id].text not in prompt for secret_id in ctx.state.world.secrets
-    )
+    assert all(ctx.content.secrets[secret_id].text not in prompt for secret_id in ctx.state.world.secrets)
     assert ctx.truth is not None and not any(slot in prompt for slot in ctx.truth.roles)
 
 

@@ -14,7 +14,7 @@ from typing import Literal, get_args
 from hidden_agenda.agents.decisions import known_proposition
 from hidden_agenda.agents.exchange import answer_ask, demand_text
 from hidden_agenda.agents.models import ConversationIntent, ExchangeProse, ExchangeResponse
-from hidden_agenda.agents.prompts import SECTIONS, PromptKit, render_messages
+from hidden_agenda.agents.prompts import PromptKit, render_messages
 from hidden_agenda.core.models import (
     ConversationRecord,
     Demand,
@@ -31,10 +31,10 @@ from hidden_agenda.core.models import (
 from hidden_agenda.epistemics.models import KnowledgeView
 from hidden_agenda.llm.budget import can_spend, charge_call
 from hidden_agenda.llm.gateway import Gateway, build_request
-from hidden_agenda.llm.models import P1_BLOCKING, BudgetState, CallResult, ChatMessage
+from hidden_agenda.llm.models import P1_BLOCKING, BudgetState, CallResult, ChatMessage, RequestSpec
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.knowledge import build_knowledge_view
-from hidden_agenda.runtime.models import CognitionState
+from hidden_agenda.runtime.models import CognitionState, ExchangeBatch, NegotiatorTask
 from hidden_agenda.sim.demands import demand_menu
 from hidden_agenda.sim.models import ConversationRecorded, Event
 
@@ -51,15 +51,16 @@ HEARD_VIA: dict[str, Literal["live_audio", "bug", "recording"]] = {
 DEMAND_LINES = ("request", "offer", "threaten")
 
 
-def task_fields(
-    ctx: RunContext, partner: KnowledgeView | str, view: KnowledgeView
-) -> dict[str, str]:
-    """Returns the prompt placeholders both negotiator tasks share: the partner's name and id, and the
+def task_fields(ctx: RunContext, partner: KnowledgeView | str, view: KnowledgeView) -> dict[str, str]:
+    """Builds fields shared by negotiator tasks.
+
+    Returns the prompt placeholders both negotiator tasks share: the partner's name and id, and the
     allowed demand kinds and predicates.
 
     Args:
         partner: The other NPC, as its view or its actor id.
         view: The view of the NPC the prompt is for.
+        ctx: The active run or rule context.
     """
     partner_id = partner if isinstance(partner, str) else partner.actor
     return {
@@ -74,24 +75,30 @@ async def ask_negotiator[T: ConversationIntent | ExchangeResponse](
     ctx: RunContext,
     gateway: Gateway,
     view: KnowledgeView,
-    partner: str,
-    output: type[T],
-    heard: str | None = None,
+    task: NegotiatorTask[T],
 ) -> CallResult[T]:
     """Makes one negotiator call for one participant, which the coming tick waits for.
 
-    Without `heard` it asks for the NPC's opening intent; with `heard` (what the partner asked of
-    it) it asks for the NPC's response.
+    The task asks for an opening intent when it has no `heard` text, or a response when it does.
     """
     template = ctx.content.prompts[NEGOTIATOR]
     kit = PromptKit(ctx.content.characters[view.actor], ctx.tuning.prompt, ctx.tuning.odds, [])
-    fields = task_fields(ctx, partner, view) | {"heard": heard or ""}
-    task = template.alt_tasks[RESPOND] if heard is not None else None
-    messages = render_messages(template, view, kit, SECTIONS, task, fields)
+    fields = task_fields(ctx, task.partner, view) | {"heard": task.heard or ""}
+    task_text = template.alt_tasks[RESPOND] if task.heard is not None else None
+    messages = render_messages(template, view, kit, task_text, fields)
     request = build_request(
-        NEGOTIATOR, ctx.content.llm.profiles[NEGOTIATOR], P1_BLOCKING, view.actor, view.known.t, messages, output, "exchanges"
-    )  # fmt: skip
-    return await gateway.call(request, output, timeout_s=ctx.tuning.latency.commit_cap_s)
+        RequestSpec(
+            profile=NEGOTIATOR,
+            sampling=ctx.content.llm.profiles[NEGOTIATOR],
+            priority=P1_BLOCKING,
+            actor=view.actor,
+            t=view.known.t,
+            budget_kind="exchanges",
+        ),
+        messages,
+        task.output,
+    )
+    return await gateway.call(request, task.output, timeout_s=ctx.tuning.latency.commit_cap_s)
 
 
 def bound_demand(ref: DemandRef | None, menu: list[Demand]) -> Demand | None:
@@ -99,22 +106,16 @@ def bound_demand(ref: DemandRef | None, menu: list[Demand]) -> Demand | None:
     if ref is None:
         return None
     wanted = ref.model_dump()
-    return next(
-        (d for d in menu if all(getattr(d, key) == value for key, value in wanted.items())), None
-    )
+    return next((d for d in menu if all(getattr(d, key) == value for key, value in wanted.items())), None)
 
 
-def claim_props(
-    refs: list[PropositionRef], view: KnowledgeView, predicates: set[str]
-) -> list[Proposition]:
-    """Converts the model's claim references to propositions, dropping any that name an entity the speaker
+def claim_props(refs: list[PropositionRef], view: KnowledgeView, predicates: set[str]) -> list[Proposition]:
+    """Converts model claim references to known propositions.
+
+    Converts the model's claim references to propositions, dropping any that name an entity the speaker
     does not know or an unlisted predicate.
     """
-    return [
-        prop
-        for ref in refs
-        if (prop := known_proposition(ref, set(view.names), predicates)) is not None
-    ]
+    return [prop for ref in refs if (prop := known_proposition(ref, set(view.names), predicates)) is not None]
 
 
 async def resolve_exchange(
@@ -127,9 +128,19 @@ async def resolve_exchange(
     """
     world = ctx.state.world
     predicates = set(ctx.content.predicates)
-    opening = await asyncio.gather(
-        ask_negotiator(ctx, gateway, me, them.actor, ConversationIntent),
-        ask_negotiator(ctx, gateway, them, me.actor, ConversationIntent),
+    opening: tuple[CallResult[ConversationIntent], CallResult[ConversationIntent]] = await asyncio.gather(
+        ask_negotiator(
+            ctx,
+            gateway,
+            me,
+            NegotiatorTask(partner=them.actor, output=ConversationIntent),
+        ),
+        ask_negotiator(
+            ctx,
+            gateway,
+            them,
+            NegotiatorTask(partner=me.actor, output=ConversationIntent),
+        ),
     )
     intents = [result.value or ConversationIntent(goal="") for result in opening]
     lines: list[PublicLine] = []
@@ -154,9 +165,7 @@ async def resolve_exchange(
         "offer": bound_demand(intents[0].offer, demand_menu(world, them.actor, me.known)),
         "threaten": bound_demand(intents[0].threat, demand_menu(world, me.actor, me.known)),
     }
-    made = [
-        PublicLine(speaker=me.actor, act=act, demand=d) for act, d in asked.items() if d is not None
-    ]
+    made = [PublicLine(speaker=me.actor, act=act, demand=d) for act, d in asked.items() if d is not None]
     lines += made
     if made or touchy:
         heard = (
@@ -164,24 +173,21 @@ async def resolve_exchange(
             or "a question you would rather avoid"
         )
         response = (
-            await ask_negotiator(ctx, gateway, them, me.actor, ExchangeResponse, heard)
+            await ask_negotiator(
+                ctx,
+                gateway,
+                them,
+                NegotiatorTask(partner=me.actor, output=ExchangeResponse, heard=heard),
+            )
         ).value
         decision = response.decision if response is not None else "refuse"
         if made:
-            lines.append(
-                PublicLine(speaker=them.actor, act="accept" if decision == "accept" else "refuse")
-            )
-        answer = (
-            known_proposition(response.answer, set(them.names), predicates)
-            if response is not None
-            else None
-        )
+            lines.append(PublicLine(speaker=them.actor, act="accept" if decision == "accept" else "refuse"))
+        answer = known_proposition(response.answer, set(them.names), predicates) if response is not None else None
         if decision == "answer" and answer is not None and touchy:
             lines[touchy[0]] = PublicLine(speaker=them.actor, act="answer", prop=answer)
     plan = ExchangePlan(goals={me.actor: intents[0].goal, them.actor: intents[1].goal}, lines=lines)
-    return proposal.model_copy(
-        update={"params": proposal.params.model_copy(update={"exchange": plan})}
-    )
+    return proposal.model_copy(update={"params": proposal.params.model_copy(update={"exchange": plan})})
 
 
 def raise_salience(ctx: RunContext, actor_id: str) -> None:
@@ -189,30 +195,30 @@ def raise_salience(ctx: RunContext, actor_id: str) -> None:
     state = ctx.runtime.cognition.get(actor_id)
     if state is not None:
         bump = ctx.tuning.salience.base[EVASION]
-        ctx.runtime.cognition[actor_id] = state.model_copy(
-            update={"salience": state.salience + bump}
-        )
+        ctx.runtime.cognition[actor_id] = state.model_copy(update={"salience": state.salience + bump})
 
 
 async def resolve_exchanges(
     ctx: RunContext,
     gateway: Gateway,
-    proposals: list[Proposal],
-    views: dict[str, KnowledgeView],
+    batch: ExchangeBatch,
     budget: BudgetState,
     caps_tier: str,
 ) -> tuple[list[Proposal], BudgetState]:
     """Resolves every NPC-to-NPC `converse` proposal this tick that the exchange budget allows.
 
     Args:
-        proposals: This tick's proposals; `converse` proposals between two NPCs get their plan attached.
-        views: Knowledge views already built this tick, by actor id; missing partners are added.
+        batch: This tick's proposals and the knowledge views already built for its actors.
         budget: The LLM budget for the current time bucket.
         caps_tier: The budget tier name from `tuning.budget`, e.g. `min`.
+
+        ctx: The active run or rule context.
+        gateway: The language-model gateway.
 
     Returns:
         The proposals with resolved exchanges substituted in place, and the updated budget.
     """
+    proposals, views = batch.proposals, batch.views
     actors = ctx.state.world.actors
     caps = getattr(ctx.tuning.budget, caps_tier)
     chosen: list[int] = []
@@ -228,9 +234,7 @@ async def resolve_exchanges(
             budget = charge_call(budget, "exchanges", 0)
     t = ctx.state.world.t
     for target in sorted({proposals[i].params.target or "" for i in chosen} - set(views)):
-        views[target] = build_knowledge_view(
-            ctx, target, ctx.runtime.cognition.get(target, CognitionState()), t
-        )
+        views[target] = build_knowledge_view(ctx, target, ctx.runtime.cognition.get(target, CognitionState()), t)
     resolved = await asyncio.gather(
         *(
             resolve_exchange(
@@ -280,8 +284,9 @@ def line_words(line: PublicLine, names: dict[str, str]) -> str:
         ]
         said = ("not " if prop.negated else "") + " ".join(word for word in parts if word)
     demand = line.demand
+    targets = (demand.target, demand.item, demand.secret, demand.access_tag) if demand else ()
     wanted = (
-        f"{demand.kind.replace('_', ' ')} {' '.join(names.get(e, e) for e in (demand.target, demand.item, demand.secret, demand.access_tag) if e)}"
+        f"{demand.kind.replace('_', ' ')} {' '.join(names.get(entity, entity) for entity in targets if entity)}"
         if demand
         else ""
     )
@@ -298,9 +303,7 @@ def public_names(ctx: RunContext) -> dict[str, str]:
     )
 
 
-def scene_messages(
-    ctx: RunContext, record: PublicConversationRecord, goals: dict[str, str]
-) -> list[ChatMessage]:
+def scene_messages(ctx: RunContext, record: PublicConversationRecord, goals: dict[str, str]) -> list[ChatMessage]:
     """Builds the scriptwriter prompt from the public record, both NPCs' goals and their public personas only."""
     template = ctx.content.prompts[SCRIPTWRITER]
     names = public_names(ctx)
@@ -310,13 +313,8 @@ def scene_messages(
             f"{a} ({p.name}, {p.public_role}). Voice: {p.voice.strip()}"
             for a, p in zip(record.participants, personas, strict=True)
         ),
-        "goals": "\n".join(
-            f"{names[a]}: {goals.get(a, '') or 'nothing in particular'}"
-            for a in record.participants
-        ),
-        "exchange": "\n".join(
-            f"{names[line.speaker]}: {line_words(line, names)}" for line in record.lines
-        )
+        "goals": "\n".join(f"{names[a]}: {goals.get(a, '') or 'nothing in particular'}" for a in record.participants),
+        "exchange": "\n".join(f"{names[line.speaker]}: {line_words(line, names)}" for line in record.lines)
         or "Small talk.",
     }
     parts = [f"{template.headers[name]}\n{bodies[name]}" for name in template.sections]
@@ -333,11 +331,7 @@ def template_prose(ctx: RunContext, record: PublicConversationRecord) -> list[Pr
     prose: list[ProseLine] = []
     for line in record.lines:
         words = line_words(line, names).partition(": ")[2]
-        prose.append(
-            ProseLine(
-                speaker=line.speaker, text=line_templates[line.act].format(prop=words, demand=words)
-            )
-        )
+        prose.append(ProseLine(speaker=line.speaker, text=line_templates[line.act].format(prop=words, demand=words)))
     return prose
 
 
@@ -349,22 +343,27 @@ async def render_exchange_prose(
     Args:
         record: The recorded exchange.
         priority: The LLM queue priority; defaults to the level for calls the tick loop waits on.
+        ctx: The active run or rule context.
+        gateway: The language-model gateway.
     """
     public = public_record(record)
     participants = set(record.participants)
     request = build_request(
-        SCRIPTWRITER, ctx.content.llm.profiles[SCRIPTWRITER], priority, None, ctx.state.world.t,
-        scene_messages(ctx, public, record.goals), ExchangeProse,
-    )  # fmt: skip
+        RequestSpec(
+            profile=SCRIPTWRITER,
+            sampling=ctx.content.llm.profiles[SCRIPTWRITER],
+            priority=priority,
+            actor=None,
+            t=ctx.state.world.t,
+        ),
+        scene_messages(ctx, public, record.goals),
+        ExchangeProse,
+    )
     result = await gateway.call(
         request,
         ExchangeProse,
         check=lambda p: next(
-            (
-                f"unknown speaker {line.speaker}"
-                for line in p.lines
-                if line.speaker not in participants
-            ),
+            (f"unknown speaker {line.speaker}" for line in p.lines if line.speaker not in participants),
             None,
         ),
         timeout_s=ctx.tuning.latency.commit_cap_s,

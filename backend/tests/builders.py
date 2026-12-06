@@ -67,9 +67,7 @@ class WorldBuilder(BaseModel):
     def only_keycard(self, item: str) -> "WorldBuilder":
         """Remove every keycard from the world except the specified one."""
         self.world.items = {
-            item_id: state
-            for item_id, state in self.world.items.items()
-            if state.kind != "keycard" or item_id == item
+            item_id: state for item_id, state in self.world.items.items() if state.kind != "keycard" or item_id == item
         }
         return self
 

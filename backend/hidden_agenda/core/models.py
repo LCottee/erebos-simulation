@@ -27,9 +27,7 @@ from hidden_agenda.core.ids import (
     SecretId,
 )
 
-ActorStatus = Literal[
-    "free", "restrained", "incapacitated", "critical", "detained", "dead", "departed"
-]
+ActorStatus = Literal["free", "restrained", "incapacitated", "critical", "detained", "dead", "departed"]
 SuspicionLevel = Literal["clear", "suspect", "guilty"]
 Channel = Literal["sight", "audio", "feed", "log", "trace", "told", "station_audio"]
 Charge = Literal["suspect", "guilty", "clear", "no_confidence", "strike_seat"]
@@ -213,9 +211,7 @@ class PublicLine(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     speaker: ActorId
-    act: Literal[
-        "share", "ask", "answer", "evade", "request", "offer", "threaten", "accept", "refuse"
-    ]
+    act: Literal["share", "ask", "answer", "evade", "request", "offer", "threaten", "accept", "refuse"]
     prop: Proposition | None = None
     demand: Demand | None = None
 
@@ -752,9 +748,7 @@ class HeldAction(BaseModel):
 
 
 ReactionAction = Literal["kill", "incapacitate", "restrain", "detain"]
-EndReason = Literal[
-    "deadline", "stranded", "you_died", "player_departed", "decisive_objective", "station_collapse"
-]
+EndReason = Literal["deadline", "stranded", "you_died", "player_departed", "decisive_objective", "station_collapse"]
 
 
 class PendingReaction(BaseModel):

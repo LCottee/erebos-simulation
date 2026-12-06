@@ -14,6 +14,7 @@ from hidden_agenda.llm.models import LlmRequest
 from hidden_agenda.llm.providers.mock import MockProvider
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.conversation import exchange_proposals, npc_reply
+from hidden_agenda.runtime.models import AdvanceOptions
 from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.runtime.turn import advance, run_instant, run_proposal
 from tests.builders import WorldBuilder, content, proposal
@@ -32,7 +33,7 @@ def reply(
 ) -> Callable[[LlmRequest], str]:
     """Builds a mock talker that always answers with this line, interpreted speech acts and decisions."""
 
-    def respond(request: LlmRequest) -> str:
+    def respond(_request: LlmRequest) -> str:
         return json.dumps(
             {
                 "emotion": "neutral",
@@ -50,9 +51,7 @@ def talking_to_hale(talker: Callable[[LlmRequest], str]) -> tuple[RunContext, Ga
     ctx = new_run(content(), WorldBuilder.start().build(), 1)
     mock = MockProvider(responders={"ConversationTurn": talker})
     gateway = Gateway(mock, Cassette(), "mock", ctx.content.llm.repair_message, parallel=2)
-    asyncio.run(
-        advance(ctx, 5, command=proposal(PLAYER, "converse", target=HALE, choice="in_person"))
-    )
+    asyncio.run(advance(ctx, 5, command=proposal(PLAYER, "converse", target=HALE, choice="in_person")))
     assert ctx.state.world.conversation is not None
     return ctx, gateway
 
@@ -68,7 +67,7 @@ def say(ctx: RunContext, gateway: Gateway, text: str) -> str:
             ctx.tuning.rules.conversation_exchange_min,
             command=said,
             gateway=gateway,
-            extra=replies,
+            options=AdvanceOptions(extra=replies),
         )
         if outcome.end and ctx.state.world.conversation is not None:
             run_instant(ctx, proposal(HALE, "end_conversation"))
@@ -103,16 +102,10 @@ def test_an_accepted_request_that_can_be_done_now_happens_next_tick() -> None:
     holder_after_reply = ctx.state.world.items[KEYCARD].holder
     asyncio.run(advance(ctx, 5, gateway=gateway))
 
-    commitments = [
-        commitment
-        for commitment in ctx.state.world.commitments.values()
-        if commitment.debtor == HALE
-    ]
+    commitments = [commitment for commitment in ctx.state.world.commitments.values() if commitment.debtor == HALE]
     assert holder_after_reply == HALE
     assert ctx.state.world.items[KEYCARD].holder == PLAYER
-    assert [(commitment.creditor, commitment.kind) for commitment in commitments] == [
-        (PLAYER, "demand")
-    ]
+    assert [(commitment.creditor, commitment.kind) for commitment in commitments] == [(PLAYER, "demand")]
 
 
 def test_a_line_that_accepts_wins_over_decisions_that_refuse() -> None:
@@ -129,9 +122,7 @@ def test_a_line_that_accepts_wins_over_decisions_that_refuse() -> None:
 
 def test_clarify_drops_the_players_reading_but_what_the_npc_heard_stands() -> None:
     """Clarifying removes a claim from what the player is recorded as having said, but Hale still believes it."""
-    ctx, gateway = talking_to_hale(
-        reply("Is that so.", [{"act": "assert", "prop": RUMOUR, "sentiment": 0.0}])
-    )
+    ctx, gateway = talking_to_hale(reply("Is that so.", [{"act": "assert", "prop": RUMOUR, "sentiment": 0.0}]))
 
     say(ctx, gateway, "Reyes was in Lab B.")
     minds = ctx.state.minds

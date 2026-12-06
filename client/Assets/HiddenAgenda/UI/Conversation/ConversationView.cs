@@ -24,6 +24,19 @@ namespace HiddenAgenda.UI
         public event Action<Affordance> EndRequested;
         public event Action<Affordance> ClarifyRequested;
 
+        public void Configure(
+            StoreHost host,
+            VisualTreeAsset view,
+            StyleSheet style,
+            PortraitSet portraitSet
+        )
+        {
+            storeHost = host;
+            tree = view;
+            styles = style;
+            portraits = portraitSet;
+        }
+
         private void Start()
         {
             var document = GetComponent<UIDocument>();
@@ -35,6 +48,8 @@ namespace HiddenAgenda.UI
             root.Q<Button>("end").clicked += End;
             storeHost.Store.Changed += OnViewChanged;
             root.style.display = DisplayStyle.None;
+            OnViewChanged(ViewSlice.Conversation);
+            OnViewChanged(ViewSlice.Clock);
         }
 
         public void Observe(object payload)
@@ -65,6 +80,11 @@ namespace HiddenAgenda.UI
 
         private void OnViewChanged(ViewSlice slice)
         {
+            if (storeHost.Store.View == null)
+            {
+                return;
+            }
+
             if (slice == ViewSlice.Conversation)
             {
                 open = storeHost.Store.View.Conversation;
