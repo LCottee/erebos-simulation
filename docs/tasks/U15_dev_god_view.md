@@ -13,7 +13,8 @@ the live session; the overlay builds its UI without scene coupling. A Windows
 release build succeeded with no `HA.Dev.dll`, and the normal backend returns
 404 for truth. DevClient tests cover Truth, Actors and LLM routes plus auth and
 protocol headers. Manually verify F12, refresh and all three tabs visually
-against a running dev backend.
+against a running dev backend. A packaged `--dev` backend was exercised
+end-to-end and returned valid Truth, Actors and LLM responses.
 
 ## Read first
 

@@ -67,7 +67,6 @@ are not listed as outstanding dependencies below.
 | [L03](L03_prompt_cache.md) | Measure representative prompt caching | — | GPU, GGUF |
 | [L04](L04_live_evals.md) | Tune model performance and certify five seeds | — | GPU, GGUF |
 | **Unity client** | | | |
-| [U05](U05_backend_process.md) | Integrity failure and platform checks | — | Unity 6 |
 | [U06](U06_crt_shader.md) | CRT timestamp, effects and GPU validation | — | Unity 6 |
 | [U10](U10_conversation_view.md) | Finish conversation presentation | — | Unity 6 |
 | [U12](U12_lab_b_scene.md) | Lab B art and live hotspots | U14 (hotspots) | Unity 6, art |
@@ -83,7 +82,9 @@ are not listed as outstanding dependencies below.
 - M3: executor-driven night with all six incident templates, the full validator, anomaly modules with player-visible tells, the flavour pass, the S-erased interlock; debrief with thread prose (P3 pass), the You section and the dev trace page.
 - M5 backend side: live sessions with conversation holdback and server-driven time, provider settings (key file, probe, apply), run list and resume after restart, protocol header and 503 while starting, feed cues, alerts, reels, radio and overheard slices; PyInstaller build scripts in `tools/packaging/`.
 - M6: `tools/evals.py` with prompt and view leak checks.
-- Windows packaged-backend build and smoke checks (B05); repeat for other target operating systems.
+- Windows packaged-backend build, healthy boot, corrupt-payload rejection and
+  clean shutdown checks (B05/U05); repeat the package build on other target
+  operating systems.
 - Real-model cassette recording and offline replay (L02).
 - Real-model server streaming/restart and a live 4B text-client conversation
   (L01), plus Unity live HTTP/WebSocket run creation, catch-up and command
@@ -100,7 +101,11 @@ are not listed as outstanding dependencies below.
 - Time-lapse, interrupt, waiting, skip and incapacitation presentation are
   implemented with fixture/play-mode coverage (U11).
 - Live dev-client route/header coverage exists for Truth, Actors and LLM;
-  the release build excludes `HA.Dev.dll` (U15 code path).
+  a packaged `--dev` backend served all three routes successfully, and the
+  release build excludes `HA.Dev.dll` (U15 code path).
+- The Windows packaged backend rejects a deliberately missing/corrupt GGUF
+  with `llama.status=error`, refuses new runs and exits cleanly on shutdown
+  (U05/B05).
 - Decisions and open questions, including the live-eval gap, are in `docs/00_decisions.md`; see also its "Known gaps" list.
 - Client fixtures in `fixtures/client/` come from `tools/export_fixture.py` (MockProvider, seed 3).
 

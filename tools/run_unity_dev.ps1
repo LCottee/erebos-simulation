@@ -29,6 +29,7 @@ try {
     $env:HA_HARDWARE_TIER = "min"
     $backendProcess = Start-Process $backend -ArgumentList @(
         "--port", $port,
+        "--dev",
         "--data-dir", $data,
         "--models-dir", $models
     ) -PassThru

@@ -17,7 +17,9 @@ namespace HiddenAgenda.Dev
         private static void Connect()
         {
             var session = GameSession.Current;
-            if (session == null || !session.IsLive)
+            if (session == null ||
+                !session.IsLive ||
+                string.IsNullOrEmpty(session.RunId))
             {
                 return;
             }
