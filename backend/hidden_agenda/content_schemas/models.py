@@ -507,6 +507,7 @@ class LatencyTuning(TuningModel):
     advance_wall_cap_s: int
     remote_concurrency: int
     llama_restart_backoff_s: list[int]
+    llama_stop_timeout_s: float
     llama_ready_timeout_s: float
     flavour_timeout_s: float
 
@@ -650,6 +651,15 @@ class EvalTuning(TuningModel):
     surprise_proxy_min: int
 
 
+class TelemetryTuning(TuningModel):
+    """Bounded, opt-in trace export settings."""
+
+    export_queue_size: int
+    flush_timeout_s: float
+    max_prompt_section_chars: int
+    full_detail_kinds: list[str]
+
+
 class Tuning(TuningModel):
     """Every balance number in the game, loaded from content/tuning.yaml."""
 
@@ -682,6 +692,7 @@ class Tuning(TuningModel):
     debrief: DebriefTuning
     locked: LockedTuning
     eval: EvalTuning
+    telemetry: TelemetryTuning
 
 
 EntityKind = Literal["actor", "item", "location", "secret", "incident", "log_record", "claim", "literal"]
@@ -955,6 +966,7 @@ class TextParam(ContentModel):
     """Declares that an action takes a free-text field (such as spoken words) and its maximum length."""
 
     max_length: int
+    guard_secrets: bool = True
 
 
 class UsesSpec(ContentModel):
@@ -1208,6 +1220,7 @@ class SecretDef(ContentModel):
     keywords: list[str] = []
     cover_extra: list[Proposition] = []
     module: Literal["synthetic", "sample", "signal"] | None = None
+    incident_only: bool = False
     requires: "CheckGroup | None" = None
     partner: Literal["mutual", "one_way"] | None = None
 
@@ -1267,6 +1280,7 @@ class PromptTemplate(ContentModel):
     task: str
     alt_tasks: dict[str, str] = {}
     accept_words: list[str] = []
+    refuse_words: list[str] = []
 
 
 class SamplingProfile(ContentModel):
@@ -1535,6 +1549,8 @@ class IncidentTemplate(ContentModel):
     slots: list[str]
     slot_requires: dict[str, CheckGroup] = {}
     requires_secret: dict[str, list[SecretId]] = {}
+    culprit_objective: ObjectiveId
+    culprit_secret: SecretId | None = None
     steps: list[IncidentStep]
     evidence: list[EvidenceNode]
     red_herrings: list[RedHerring] = []

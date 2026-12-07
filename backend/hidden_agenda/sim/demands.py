@@ -48,8 +48,11 @@ def demand_menu(world: World, actor_id: str, known: KnownWorld | None) -> list[D
         known: What the actor knows of the world; None reads item holders from truth instead.
     """
     actor = world.actors[actor_id]
+    statuses = (
+        known.actor_statuses if known is not None else {other.id: other.status for other in world.actors.values()}
+    )
     others = sorted(
-        other for other in world.actors if other != actor_id and world.actors[other].status not in {"dead", "departed"}
+        other for other in world.actors if other != actor_id and statuses.get(other) not in {"dead", "departed"}
     )
     item_holders = known.item_holders if known is not None else {i.id: i.holder for i in world.items.values()}
     menu = [
@@ -70,7 +73,7 @@ def demand_menu(world: World, actor_id: str, known: KnownWorld | None) -> list[D
     menu += [
         Demand(kind="open_door", door=door.id)
         for door in sorted(world.doors.values(), key=lambda door: door.id)
-        if door.locked
+        if (known.door_locked.get(door.id) if known is not None else door.locked)
     ]
     if actor_id not in world.manifest:
         menu.append(Demand(kind="assign_seat", target=actor_id))

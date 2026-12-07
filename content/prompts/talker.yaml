@@ -31,3 +31,4 @@ task: |
   Reply as {name} would. Voice: {voice_tags}. Example line: "{example}"
 # A reply opening with one of these words accepts, whatever `decisions` says (docs/03 §6.3).
 accept_words: ["yes", "yeah", "okay", "ok", "fine", "sure", "alright", "deal", "here"]
+refuse_words: ["no", "nope", "never", "refuse", "cannot", "won't"]

@@ -94,6 +94,7 @@ class Speculation(BaseModel):
 
     key: str
     result: CallResult[StrategicDecision]
+    trace_id: str | None = None
 
 
 class CognitionWork(BaseModel):

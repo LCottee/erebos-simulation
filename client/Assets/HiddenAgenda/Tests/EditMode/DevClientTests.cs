@@ -1,3 +1,4 @@
+#if HA_DEV
 using System;
 using System.Collections.Generic;
 using System.Net;
@@ -64,6 +65,7 @@ namespace HiddenAgenda.Tests.EditMode
                     Is.EqualTo(new[] { "1" })
                 );
             }
+            #endif
         }
 
         private sealed class RecordingHandler : HttpMessageHandler

@@ -50,6 +50,14 @@ async def trace() -> HTMLResponse:
     return HTMLResponse(TRACE_PAGE.read_text(encoding="utf-8"))
 
 
+@router.get("/runs/{run_id}/trace")
+async def trace_url(run_id: str, request: Request) -> dict[str, str | None]:
+    """Returns the Langfuse URL for a run, when developer tracing is active."""
+    manager_of(request).get(run_id)
+    tracer = request.app.state.tracer
+    return {"url": tracer.trace_url(run_id)}
+
+
 @router.get("/runs/{run_id}/truth")
 async def truth(run_id: str, request: Request) -> TruthDump:
     """Returns the scenario generator's hidden plan and the live world state."""

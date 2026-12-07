@@ -16,6 +16,7 @@ namespace HiddenAgenda.Net
         private MainThreadDispatcher dispatcher;
         private EventStream stream;
         private CancellationTokenSource streamLifetime;
+        private Task streamTask;
 
         public BackendClient Client => backend?.Client;
         public Uri BaseUrl => backend?.BaseUrl;
@@ -75,7 +76,7 @@ namespace HiddenAgenda.Net
                 },
                 cancellationToken
             );
-            await Connect(created.RunId, cancellationToken);
+            Connect(created.RunId);
         }
 
         public async Task ContinueRun(
@@ -86,7 +87,7 @@ namespace HiddenAgenda.Net
             var view = await Client.Resume(runId, cancellationToken);
             RunId = runId;
             Store.Reset(view);
-            await ConnectStream(cancellationToken);
+            ConnectStream();
         }
 
         public async Task Shutdown()
@@ -98,24 +99,33 @@ namespace HiddenAgenda.Net
             {
                 await backend.ShutdownAsync();
             }
+            if (streamTask != null)
+            {
+                try
+                {
+                    await streamTask;
+                }
+                catch (OperationCanceledException)
+                {
+                }
+            }
         }
 
-        private async Task Connect(
-            string runId,
-            CancellationToken cancellationToken
-        )
+        private void Connect(string runId)
         {
             RunId = runId;
-            await ConnectStream(cancellationToken);
+            ConnectStream();
         }
 
-        private Task ConnectStream(CancellationToken cancellationToken)
+        private void ConnectStream()
         {
             streamLifetime?.Cancel();
             streamLifetime?.Dispose();
-            streamLifetime = CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken
-            );
+            if (stream != null)
+            {
+                stream.EnvelopeReceived -= Observe;
+            }
+            streamLifetime = new CancellationTokenSource();
             stream = new EventStream(
                 backend.BaseUrl,
                 backend.Token,
@@ -124,16 +134,22 @@ namespace HiddenAgenda.Net
                 dispatcher
             );
             stream.EnvelopeReceived += Observe;
-            return Task.Run(() => stream.ConnectAsync(
-                RunId,
-                streamLifetime.Token
-            ).ContinueWith(task =>
+            streamTask = RunStream(streamLifetime.Token);
+        }
+
+        private async Task RunStream(CancellationToken cancellationToken)
+        {
+            try
             {
-                if (task.Exception != null)
-                {
-                    Debug.LogException(task.Exception.InnerException);
-                }
-            }));
+                await stream.ConnectAsync(RunId, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
         }
 
         private void Observe(object payload)

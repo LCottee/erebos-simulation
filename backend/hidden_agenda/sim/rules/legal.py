@@ -118,7 +118,7 @@ def param_values(ctx: RuleContext, actor_id: str, param: ParamDef, known: KnownW
         case None if param.kind == "bool":
             values = list(BOOL_VALUES)
         case _:
-            values = social_values(ctx, actor_id, param)
+            values = social_values(ctx, actor_id, param, known)
     return values
 
 
@@ -151,15 +151,25 @@ def spatial_values(ctx: RuleContext, actor_id: str, param: ParamDef, known: Know
     return values
 
 
-def social_values(ctx: RuleContext, actor_id: str, param: ParamDef) -> list[str]:
+def social_values(
+    ctx: RuleContext,
+    actor_id: str,
+    param: ParamDef,
+    known: KnownWorld | None,
+) -> list[str]:
     """Returns candidate parameter values for sources about people, secrets and evidence rather than the station map."""
     world, minds = ctx.world, ctx.minds
     match param.source:
         case "actors_reachable":
+            statuses = (
+                known.actor_statuses
+                if known is not None
+                else {actor.id: actor.status for actor in world.actors.values()}
+            )
             values = sorted(
                 other.id
                 for other in world.actors.values()
-                if other.id != actor_id and other.status not in GONE_STATUSES
+                if other.id != actor_id and statuses.get(other.id) not in GONE_STATUSES
             )
         case "locations_all":
             values = sorted(world.locations)

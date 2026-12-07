@@ -42,7 +42,7 @@ def walk_into_lab(watching: list[str], carrying: bool = False) -> tuple[RunConte
             params=ActionParams(location="loc:lab_b"),
         )
     ]
-    asyncio.run(advance(ctx, 2 * tick))
+    asyncio.run(advance(ctx, tick))
     assert world.actors[HALE].location == "loc:lab_b"
     return ctx, start
 
@@ -64,14 +64,14 @@ def test_an_unwatched_camera_gives_no_cue() -> None:
     assert [cue for cue in feed_cues(ctx, ctx.events[start:]) if cue.actor_id == HALE] == []
 
 
-def test_a_carried_item_shows_its_look_never_its_name() -> None:
-    """A cue for Hale carrying the sample describes "a metal case" and never names the sample."""
+def test_a_concealed_carried_item_is_not_visible_on_feed() -> None:
+    """A camera does not reveal an item the actor carries concealed."""
     ctx, start = walk_into_lab(["cam:04"], carrying=True)
 
     cue = next(cue for cue in feed_cues(ctx, ctx.events[start:]) if cue.actor_id == HALE)
 
-    assert cue.anim == "carry"
-    assert cue.carry_desc == "a metal case"
+    assert cue.anim == "walk"
+    assert cue.carry_desc is None
     assert SAMPLE not in cue.model_dump_json()
     assert "ERB-7" not in cue.model_dump_json()
 

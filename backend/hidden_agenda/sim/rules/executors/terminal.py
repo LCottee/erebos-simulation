@@ -27,8 +27,8 @@ from hidden_agenda.sim.rules.executors.base import register_executor
 from hidden_agenda.sim.truth_source import TruthSource
 
 FORGED_PREDICATE = "forged"
-FORGED_TEXT_KEY = "door_badge"
-FORGED_PREDICATE_LINE = "was_at"
+FORGED_TEXT_KEY = "door_open"
+FORGED_PREDICATE_LINE = "door_open"
 AUDIT_TEXT_KEY = "log_edited"
 AUDIT_PREDICATE = "log_edited"
 FORGE_TRACE = "forge_log"
@@ -50,8 +50,17 @@ def forge_log(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Ev
     world = ctx.world
     t_from, t_to = window(ctx, proposal)
     forged_t = (t_from + t_to) // 2
+    target = proposal.params.target or ""
+    keycard = next(
+        (
+            item.id
+            for item in sorted(world.items.values(), key=lambda value: value.id)
+            if any(prop.key == "keycard_of" and prop.value == target for prop in item.properties)
+        ),
+        target,
+    )
     prop = Proposition(
-        subject=proposal.params.target or "",
+        subject=keycard,
         predicate=FORGED_PREDICATE_LINE,
         object=proposal.params.location,
         t_from=forged_t,

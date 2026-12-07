@@ -21,6 +21,7 @@ import argparse
 import asyncio
 import math
 import secrets
+import sys
 from pathlib import Path
 
 import httpx
@@ -37,6 +38,7 @@ from hidden_agenda.llm.models import CallRecord
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.start import start_run
 from hidden_agenda.runtime.turn import advance
+from hidden_agenda.telemetry.factory import build_tracer
 from hidden_agenda.tools.models import EvalReport, RunMetrics
 
 P95 = 0.95
@@ -105,7 +107,18 @@ async def evaluate(content: ContentBundle, seed: int, gateway: Gateway | None) -
         seed: The run seed.
         gateway: The language-model gateway, or None for rules-only NPCs.
     """
-    run_context = start_run(content, seed, "Eval")
+    tracer = gateway.tracer if gateway is not None else None
+    run_id = f"run:eval:{seed}"
+    run_context = start_run(content, seed, "Eval", run_id=run_id, tracer=tracer)
+    trace = (
+        tracer.start_trace(
+            run_id,
+            f"eval:{seed}",
+            {"ha.seed": seed, "ha.suite": "eval"},
+        )
+        if tracer is not None
+        else None
+    )
     held = secret_texts(run_context)
     first_call_index = len(gateway.cassette.records) if gateway else 0
     leaks: list[str] = []
@@ -152,7 +165,7 @@ async def evaluate(content: ContentBundle, seed: int, gateway: Gateway | None) -
     schema_fallbacks = sum("schema" in reasons for reasons in fallbacks_by_call.values())
     timeout_fallbacks = sum("timeout" in reasons for reasons in fallbacks_by_call.values())
     provider_fallbacks = sum("provider_error" in reasons for reasons in fallbacks_by_call.values())
-    return RunMetrics(
+    metrics = RunMetrics(
         seed=seed,
         ended=run_context.runtime.ended,
         t=run_context.state.world.t,
@@ -191,6 +204,32 @@ async def evaluate(content: ContentBundle, seed: int, gateway: Gateway | None) -
             if record.priority == 0 and record.first_token_ms is not None and not record.repair
         ],
     )
+    if tracer is not None and trace is not None:
+        tracer.score(trace, "prompt_leaks", len(metrics.prompt_leaks))
+        tracer.score(trace, "view_leaks", len(metrics.view_leaks))
+        tracer.score(
+            trace,
+            "schema_repair_rate",
+            (float(metrics.schema_repairs) / float(metrics.logical_llm_calls) if metrics.logical_llm_calls else 0.0),
+        )
+        tracer.score(
+            trace,
+            "fallback_rate",
+            (float(metrics.fallbacks) / float(metrics.logical_llm_calls) if metrics.logical_llm_calls else 0.0),
+        )
+        tracer.score(trace, "surprise_proxy", float(metrics.surprise_proxy))
+        tracer.end_trace(
+            trace,
+            output={
+                "ha.seed": seed,
+                "ha.llm_calls": metrics.logical_llm_calls,
+                "ha.fallbacks": metrics.fallbacks,
+                "ha.prompt_leaks": len(metrics.prompt_leaks),
+                "ha.view_leaks": len(metrics.view_leaks),
+                "ha.surprise_proxy": metrics.surprise_proxy,
+            },
+        )
+    return metrics
 
 
 def seed_range(text: str) -> list[int]:
@@ -210,14 +249,27 @@ async def run_evals(content: ContentBundle, seeds: list[int], use_provider: bool
         suite: The evaluation seed suite.
     """
     settings = Settings(token=secrets.token_hex(16)) if use_provider else None
+    tracer = build_tracer(content.tuning.telemetry)
     async with httpx.AsyncClient(timeout=None) as client:
-        llm_setup = build_llm(settings, content, client, lambda _status, _detail: None) if settings else None
+        llm_setup = (
+            await asyncio.to_thread(
+                build_llm,
+                settings,
+                content,
+                client,
+                lambda _status, _detail: None,
+                tracer,
+            )
+            if settings
+            else None
+        )
         gateway = llm_setup.gateway if llm_setup else None
         if llm_setup is not None and llm_setup.server is not None:
             await llm_setup.server.start(content.tuning.latency.llama_ready_timeout_s)
         runs = [await evaluate(content, seed, gateway) for seed in seeds]
         if llm_setup is not None and llm_setup.server is not None:
             await llm_setup.server.stop()
+    tracer.shutdown(content.tuning.telemetry.flush_timeout_s)
     total_calls = sum(run.logical_llm_calls for run in runs)
     player_actions = sum(run.player_actions for run in runs)
     return EvalReport(
@@ -260,6 +312,7 @@ def main() -> None:
         )
     )
     text = report.model_dump_json(indent=2)
+    sys.stdout.write(text + "\n")
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text, encoding="utf-8")

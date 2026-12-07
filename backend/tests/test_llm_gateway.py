@@ -14,7 +14,12 @@ import httpx
 import pytest
 from pydantic import BaseModel, Field
 
-from hidden_agenda.content_schemas.models import BudgetTierTuning, ModerationRule, SamplingProfile
+from hidden_agenda.content_schemas.models import (
+    BudgetTierTuning,
+    HardwareTier,
+    ModerationRule,
+    SamplingProfile,
+)
 from hidden_agenda.llm.budget import bucket_for, can_spend, charge_call
 from hidden_agenda.llm.cassette import Cassette, CassetteMiss
 from hidden_agenda.llm.gateway import Gateway, build_request
@@ -31,12 +36,34 @@ from hidden_agenda.llm.models import (
     RequestSpec,
 )
 from hidden_agenda.llm.moderation import hard_blocked
+from hidden_agenda.llm.providers.llama_cpp import server_args, server_environment
 from hidden_agenda.llm.providers.mock import MockProvider
 from hidden_agenda.llm.providers.openai_compatible import OpenAICompatibleProvider
 from hidden_agenda.llm.streaming import FieldStreamer
 
 SAMPLING = SamplingProfile(temperature=0.7, max_tokens=100)
 REPAIR = "Invalid: {error}"
+
+
+def test_llama_server_process_gets_no_application_secrets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The managed server receives a per-launch key but not backend or Langfuse credentials."""
+    monkeypatch.setenv("HA_TOKEN", "canary-token")
+    monkeypatch.setenv("HA_REMOTE_KEY", "canary-key")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "canary-secret")
+    args = server_args(
+        Path("llama-server.exe"),
+        Path("model.gguf"),
+        1234,
+        HardwareTier(ctx=1024, parallel=1),
+        "local-key",
+    )
+
+    assert args[args.index("--api-key") + 1] == "local-key"
+    assert "HA_TOKEN" not in server_environment()
+    assert "HA_REMOTE_KEY" not in server_environment()
+    assert "LANGFUSE_SECRET_KEY" not in server_environment()
 
 
 class Answer(BaseModel):
@@ -278,6 +305,15 @@ def test_field_streamer_decodes_say_across_chunks() -> None:
 
     assert decoded == 'I wasn"t th\u00e9re.\nSorry'
     assert streamer.done
+
+
+def test_field_streamer_waits_for_the_colon_before_finding_a_quote() -> None:
+    """A chunk ending after the key name must not read the key quote as the value quote."""
+    streamer = FieldStreamer("say")
+
+    assert streamer.feed('{"say"') == ""
+    assert streamer.feed(': "') == ""
+    assert streamer.feed('hello"}') == "hello"
 
 
 def test_budget_bucket_refills_and_caps() -> None:

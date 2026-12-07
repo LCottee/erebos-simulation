@@ -5,6 +5,8 @@ hidden, and which evidence points at them. The validator checks the result is so
 evidence paths against the culprit that share no evidence.
 """
 
+import pytest
+
 from hidden_agenda.runtime.start import start_run
 from hidden_agenda.scenario.generator import draft_scenario, generate
 from hidden_agenda.scenario.models import EvidenceInstance
@@ -39,6 +41,30 @@ def test_same_seed_same_truth() -> None:
 
     assert first.truth == second.truth
     assert first.world == second.world
+
+
+@pytest.mark.parametrize(
+    ("incident_id", "module_id", "objective_id"),
+    [
+        ("incident:compulsion", "sample", "obj:get_on_aircraft"),
+        ("incident:directive", "synthetic", "obj:deliver_sample_to_hq"),
+        ("incident:mercy", "sample", "obj:ensure_sample_destroyed"),
+        ("incident:sale", "sample", "obj:escape_with_sample"),
+        ("incident:self", "synthetic", "obj:ensure_sample_destroyed"),
+        ("incident:pair", "sample", "obj:escape_with_sample"),
+    ],
+)
+def test_culprit_objectives_follow_the_incident(
+    incident_id: str,
+    module_id: str,
+    objective_id: str,
+) -> None:
+    """Every incident gives its culprit the objective matching that motive."""
+    scenario = generate(content(), 3, incident_id, module_id)
+    culprit = scenario.truth.roles["culprit"]
+
+    assert [state.objective_id for state in scenario.world.objectives[culprit]] == [objective_id]
+    assert scenario.world.secrets["secret:stole_sample"].holder == culprit
 
 
 def test_player_is_never_in_a_slot() -> None:

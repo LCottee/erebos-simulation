@@ -109,7 +109,7 @@ class Synthetic:
         )
         if not world.t - rules.tick_min <= brownout_start_t < world.t or actor.status in GONE_STATUSES or not cameras:
             return []
-        return [Event(id=PENDING_EVENT, t=world.t, type=GLITCH_EVENT, actor=synthetic_id, targets=cameras)]
+        return [Event(id=PENDING_EVENT, t=world.t, type=GLITCH_EVENT, targets=cameras)]
 
 
 @register_anomaly("sample")

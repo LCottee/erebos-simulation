@@ -15,6 +15,7 @@ from hidden_agenda.epistemics.conditions import EvalContext, condition_leaves, e
 from hidden_agenda.epistemics.models import CulpritCap, KnowledgeAdded, RecordSeenAdded
 from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.views import build_known_world
+from hidden_agenda.sim.derived import watched_cameras
 from hidden_agenda.sim.models import Event
 from hidden_agenda.sim.rules.legal import legal_actions
 from hidden_agenda.sim.truth_source import TruthSource
@@ -222,8 +223,10 @@ def channel_rooms(ctx: RunContext) -> set[str]:
     """
     world = ctx.state.world
     cameras = {loc.camera: loc.id for loc in world.locations.values() if loc.camera is not None}
-    rooms = {world.actors[ctx.player_id].location, *world.player_channels.audio}
-    return rooms | {cameras[camera] for camera in world.player_channels.cameras if camera in cameras}
+    rooms = {world.actors[ctx.player_id].location}
+    if world.conversation is None:
+        rooms |= set(world.player_channels.audio)
+    return rooms | {cameras[camera] for camera in watched_cameras(world) if camera in cameras}
 
 
 def build_director_inputs(ctx: RunContext, pending: list[PendingInfo] | None = None) -> DirectorInputs:

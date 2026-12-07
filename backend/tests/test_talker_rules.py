@@ -6,17 +6,21 @@ spoken line winning when it contradicts the structured decisions, and the player
 
 import asyncio
 import json
+import re
 from collections.abc import Callable
 
+from hidden_agenda.agents.decisions import known_proposition
+from hidden_agenda.core.models import Intention, PropositionRef
 from hidden_agenda.llm.cassette import Cassette
 from hidden_agenda.llm.gateway import Gateway
 from hidden_agenda.llm.models import LlmRequest
 from hidden_agenda.llm.providers.mock import MockProvider
 from hidden_agenda.runtime.context import RunContext
-from hidden_agenda.runtime.conversation import exchange_proposals, npc_reply
+from hidden_agenda.runtime.conversation import exchange_proposals, npc_reply, talk_input
 from hidden_agenda.runtime.models import AdvanceOptions
 from hidden_agenda.runtime.setup import new_run
 from hidden_agenda.runtime.turn import advance, run_instant, run_proposal
+from hidden_agenda.sim.models import SecretState
 from tests.builders import WorldBuilder, content, proposal
 
 PLAYER = "char:player"
@@ -133,3 +137,68 @@ def test_clarify_drops_the_players_reading_but_what_the_npc_heard_stands() -> No
     assert claim in told_before
     assert claim not in [told.claim_id for told in ctx.state.minds.told.get(PLAYER, [])]
     assert claim in ctx.state.minds.beliefs[HALE]
+
+
+def test_claim_time_slot_is_converted_to_minutes() -> None:
+    """A model time-slot name is preserved as its real window."""
+    bundle = content()
+    ref = PropositionRef(
+        subject="char:hale",
+        predicate="was_at",
+        object="loc:lab_b",
+        when="morning",
+    )
+
+    claim = known_proposition(ref, {HALE, "loc:lab_b"}, bundle)
+
+    assert claim is not None
+    assert (claim.t_from, claim.t_to) == (360, 480)
+
+
+def test_spoken_refusal_overrides_accept_request_output() -> None:
+    """An NPC line beginning with no cannot create a commitment."""
+    ctx, gateway = talking_to_hale(
+        reply(
+            "No. I need it.",
+            [ASK_CARD],
+            [{"kind": "accept_request", "request_index": 0}],
+        )
+    )
+
+    say(ctx, gateway, "Can I have your keycard?")
+
+    assert not ctx.state.world.commitments
+    assert not ctx.runtime.queued
+
+
+def test_illness_guard_does_not_match_common_words() -> None:
+    """The illness secret pattern does not cut phrases containing `will` or `still`."""
+    patterns = content().secrets["secret:ill"].keywords
+
+    assert all(
+        re.search(pattern, sentence, flags=re.IGNORECASE) is None
+        for pattern in patterns
+        for sentence in ("I will check.", "We are still waiting.")
+    )
+
+
+def test_talker_does_not_receive_a_protected_theft_intention() -> None:
+    """A concealed incident secret removes the culprit's private plan from the talk prompt."""
+    ctx, _ = talking_to_hale(reply("I do not know."))
+    ctx.state.world.secrets["secret:stole_sample"] = SecretState(
+        id="secret:stole_sample",
+        holder=HALE,
+        self_aware=True,
+    )
+    ctx.state.world.intentions[HALE] = Intention(
+        id="intent:test",
+        actor=HALE,
+        text="Keep ERB-7 hidden.",
+        targets=["item:sample_erb7"],
+        t=ctx.state.world.t,
+        expires_t=ctx.state.world.t + 60,
+    )
+
+    talk = talk_input(ctx, "Where is the sample?")
+
+    assert talk.view.intention is None

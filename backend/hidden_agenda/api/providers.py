@@ -18,6 +18,7 @@ from hidden_agenda.llm.manifest import check_models, load_manifest
 from hidden_agenda.llm.models import P1_BLOCKING, ChatMessage, LlamaServerConfig, ProbeReply, RequestSpec
 from hidden_agenda.llm.providers.llama_cpp import LlamaCppProvider, LlamaServer, StatusSink
 from hidden_agenda.llm.providers.openai_compatible import OpenAICompatibleProvider
+from hidden_agenda.telemetry.tracer import Tracer
 
 LLAMA_LOG = "llama-server.log"
 PROBE = "probe"
@@ -38,7 +39,13 @@ class LlmSetup(BaseModel):
     error: str | None
 
 
-def build_llm(settings: Settings, content: ContentBundle, client: httpx.AsyncClient, on_status: StatusSink) -> LlmSetup:
+def build_llm(
+    settings: Settings,
+    content: ContentBundle,
+    client: httpx.AsyncClient,
+    on_status: StatusSink,
+    tracer: Tracer | None = None,
+) -> LlmSetup:
     """Sets up the gateway for the configured provider without starting anything.
 
     `none` gives rule-based NPCs. `remote` needs a base URL and a model name. `local` needs the
@@ -50,6 +57,7 @@ def build_llm(settings: Settings, content: ContentBundle, client: httpx.AsyncCli
         client: The HTTP client used by the provider.
         content: The loaded content bundle.
         settings: The process settings.
+        tracer: Optional tracer passed to the gateway.
     """
     tier = content.llm.hardware[settings.hardware_tier]
     repair_message = content.llm.repair_message
@@ -57,7 +65,7 @@ def build_llm(settings: Settings, content: ContentBundle, client: httpx.AsyncCli
         key = settings.remote_key
         remote = OpenAICompatibleProvider(settings.remote_base_url, settings.remote_model, lambda: key, client)
         max_parallel = content.tuning.latency.remote_concurrency
-        gateway = Gateway(remote, Cassette(), settings.remote_model, repair_message, max_parallel)
+        gateway = Gateway(remote, Cassette(), settings.remote_model, repair_message, max_parallel, tracer=tracer)
         return LlmSetup(
             gateway=gateway,
             server=None,
@@ -86,11 +94,12 @@ def build_llm(settings: Settings, content: ContentBundle, client: httpx.AsyncCli
             tier=tier,
             log_path=log_path,
             backoff_s=content.tuning.latency.llama_restart_backoff_s,
+            stop_timeout_s=content.tuning.latency.llama_stop_timeout_s,
             on_status=on_status,
         )
     )
     provider = LlamaCppProvider(server, client, settings.local_model_id)
-    gateway = Gateway(provider, Cassette(), settings.local_model_id, repair_message, tier.parallel)
+    gateway = Gateway(provider, Cassette(), settings.local_model_id, repair_message, tier.parallel, tracer=tracer)
     return LlmSetup(
         gateway=gateway,
         server=server,

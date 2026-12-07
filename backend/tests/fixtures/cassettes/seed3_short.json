@@ -48,7 +48,7 @@
         "minutes": null,
         "t_from": null,
         "t_to": null,
-        "text": "Where were you last night-",
+        "text": "Where were you last night?",
         "choice": null
       }
     },
@@ -126,7 +126,7 @@
     },
     {
       "client_cmd_id": "cassette-5",
-      "affordance_id": "aff:8899d3da7d74d417",
+      "affordance_id": "aff:9ae67ca358fdab94",
       "params": {
         "target": null,
         "item": null,
@@ -221,5 +221,5 @@
       }
     }
   ],
-  "event_hash": "f82599a93c7d5caefa0716a8ba176b9136ac0e837a3b8e1d292571b43c0ee745"
+  "event_hash": "486004fede60a1b698939e9d85079d2a239eff82f7cac1bdfdcc6b97b95a5078"
 }

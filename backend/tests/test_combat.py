@@ -100,6 +100,21 @@ def test_security_restrains_alone_and_releases() -> None:
     assert ctx.state.world.actors[HALE].status == "free"
 
 
+def test_sedated_detainee_wakes_detained_and_still_held() -> None:
+    """A sedative temporarily incapacitates a held actor without erasing the detention."""
+    ctx = in_room(BRANDT, HALE)
+    world = ctx.state.world
+    world.actors[HALE].status = "detained"
+    world.actors[HALE].held_by = QUINLAN
+    world.items["item:sedative_1"].holder = BRANDT
+
+    run_proposal(ctx, proposal(BRANDT, "sedate", target=HALE, item="item:sedative_1"))
+    asyncio.run(advance(ctx, ctx.tuning.rules.incapacitate_min["sedative"]))
+
+    assert world.actors[HALE].status == "detained"
+    assert world.actors[HALE].held_by == QUINLAN
+
+
 def test_a_won_blow_incapacitates_or_wounds() -> None:
     """A won blow with a blunt weapon, without the lethal rolls, incapacitates for the blunt duration."""
     ctx = in_room(REYES, HALE)

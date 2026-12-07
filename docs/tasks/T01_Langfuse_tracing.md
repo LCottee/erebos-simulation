@@ -1,5 +1,8 @@
 # T01 — Agent tracing with Langfuse
 
+**Status:** implementation complete; live Langfuse verification remains a manual
+check that requires a Langfuse instance and credentials.
+
 **Area:** llm, runtime, api, tools · **Depends on:** nothing (see the note on attributing calls to runs below) · **Size:** L · **Needs:** the MockProvider for all automated work; a Langfuse instance (self-hosted or cloud) for the manual check only. No GPU.
 
 ## Goal

@@ -4,6 +4,22 @@ Behaviour lives in docs/01–06; the wire lives in docs/08. This
 document is the map a coding agent implements against.
 Cross-references: the LLM gateway and prompt cache are §3 (cache key
 in §3.4); the eval harness is §6; the invariant tests are §7.
+## 14. Optional Langfuse tracing
+Tracing is an opt-in developer feature behind `HA_TRACING=langfuse`.
+It uses `hidden_agenda.telemetry/` with a no-op default, a bounded
+background export queue, and a Langfuse implementation loaded only
+after the environment gate passes. Packaged builds ignore tracing.
+Run identity is passed explicitly from `RunSession` through
+`RunContext` and `Gateway.call`; it does not come from the cassette or
+from game RNG.
+Gateway generations record the exact rendered messages, schema name,
+sampling, routing, queue and first-token timing, cassette replay state,
+request hash and repair outcome. Runtime ticks, NPC turns, rule actions,
+events, perception, conversation and debrief work are observation spans.
+No provider key or player bearer token is accepted by the tracer.
+The Langfuse SDK and all SDK imports live only in
+`telemetry/langfuse_tracer.py` and are not installed for normal builds
+unless the `tracing` extra is selected.
 ## 1. Stack and layout
 | Piece | Choice |
 |---|---|
@@ -683,9 +699,10 @@ accept a path outside the list.
 The player picks one packaged file, or a remote OpenAI-compatible
 endpoint (D-27), before a run. Changing the allowlist is a release.
 A remote run sends the same prompts off the machine; the settings
-copy says so. The choice and the key are saved in `{data_dir}/
-provider.json` (owner-only, mode 0600) by `api/credentials.py`. The
-key never enters the run database, `llm_calls`, logs or a response
+copy says so. Public choice fields are saved in `{data_dir}/
+provider.json` (owner-only, mode 0600) by `api/credentials.py`, while
+the key is kept by the operating-system credential store. The key
+never enters the run database, `llm_calls`, logs or a response
 body. A new remote endpoint must pass one `probe` profile call
 (`ProbeReply`) before it replaces the active provider.
 Build: `backend/.venv/bin/python tools/packaging/build_backend.py

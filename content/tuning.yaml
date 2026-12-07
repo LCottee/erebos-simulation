@@ -246,6 +246,7 @@ latency:
   advance_wall_cap_s: 25                  # per 60 game-minutes of one advance (docs/03 §8.5)
   remote_concurrency: 4
   llama_restart_backoff_s: [1, 2, 4]
+  llama_stop_timeout_s: 2.0
   llama_ready_timeout_s: 120              # GGUF load on min spec can take a while
   flavour_timeout_s: 30                   # one flavour-pass call at run start
 generator: { max_rerolls: 20, relationship_noise: 0.1, objective_redraws: 10, flavour_retries: 3,
@@ -290,4 +291,9 @@ eval:
   non_top_action_rate_min: 0.0
   distinct_intentions_per_npc_min: 1.0
   surprise_proxy_min: 1
+telemetry:
+  export_queue_size: 1024
+  flush_timeout_s: 2.0
+  max_prompt_section_chars: 0
+  full_detail_kinds: [generation, agent, tool, guardrail, evaluator, chain, retriever, span]
 # Packaged model ids live in models/manifest.json (D-26). The selected provider is per run (D-27).

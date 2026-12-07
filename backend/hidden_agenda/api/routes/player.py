@@ -84,6 +84,7 @@ async def put_notes(run_id: str, body: PlayerNotes, request: Request) -> PlayerN
     """Replaces the player's notes and evidence board. NPCs can never learn what is in them."""
     session = manager_of(request).get(run_id)
     session.notes = body
+    session.save()
     return body
 
 

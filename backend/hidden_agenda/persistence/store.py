@@ -125,6 +125,62 @@ class RunStore(BaseModel):
             rows = connection.execute(select(LLM_CALLS.c.body).order_by(LLM_CALLS.c.seq))
             return [CallRecord.model_validate_json(row.body) for row in rows]
 
+    def save_checkpoint(
+        self,
+        snapshot: Snapshot,
+        events: list[Event],
+        calls: list[CallRecord],
+        meta: dict[str, str],
+    ) -> None:
+        """Writes events, calls, metadata and a snapshot in one transaction."""
+        upsert_statement = upsert(META)
+        upsert_meta = upsert_statement.on_conflict_do_update(
+            index_elements=[META.c.key],
+            set_={"value": upsert_statement.excluded.value},
+        )
+        with self.engine.begin() as connection:
+            if meta:
+                connection.execute(
+                    upsert_meta,
+                    [{"key": key, "value": value} for key, value in sorted(meta.items())],
+                )
+            if events:
+                connection.execute(
+                    insert(EVENTS),
+                    [
+                        {
+                            "id": event.id,
+                            "t": event.t,
+                            "type": event.type,
+                            "body": event.model_dump_json(),
+                        }
+                        for event in events
+                    ],
+                )
+            if calls:
+                connection.execute(
+                    insert(LLM_CALLS),
+                    [
+                        {
+                            "request_hash": record.request_hash,
+                            "t": record.t,
+                            "body": record.model_dump_json(),
+                        }
+                        for record in calls
+                    ],
+                )
+            connection.execute(
+                insert(SNAPSHOTS),
+                [
+                    {
+                        "t": snapshot.t,
+                        "event_count": snapshot.event_count,
+                        "state": snapshot.state.model_dump_json(),
+                        "runtime": snapshot.runtime.model_dump_json(),
+                    }
+                ],
+            )
+
 
 def open_store(path: Path | None) -> RunStore:
     """Opens a run database, creating the file and its tables if they do not exist yet.
@@ -133,5 +189,8 @@ def open_store(path: Path | None) -> RunStore:
     """
     url = f"sqlite:///{path}" if path is not None else "sqlite://"
     engine = create_engine(url)
+    if path is not None:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("PRAGMA journal_mode=WAL")
     METADATA.create_all(engine)
     return RunStore(engine=engine)

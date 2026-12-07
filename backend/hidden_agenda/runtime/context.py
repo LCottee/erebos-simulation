@@ -1,6 +1,6 @@
 """Defines `RunContext`, the object that holds everything one live run needs (docs/09 §1)."""
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from hidden_agenda.content_schemas.models import ContentBundle, Tuning
 from hidden_agenda.core.models import PublicIncident
@@ -8,6 +8,8 @@ from hidden_agenda.runtime.models import RuntimeState, ScriptStep
 from hidden_agenda.scenario.models import Flavour, ScenarioTruth
 from hidden_agenda.sim.models import Event, RuleContext, RunState
 from hidden_agenda.sim.rolls import Rolls
+from hidden_agenda.telemetry.models import SpanHandle, TraceHandle
+from hidden_agenda.telemetry.tracer import NullTracer, Tracer
 
 
 class RunContext(BaseModel):
@@ -43,6 +45,11 @@ class RunContext(BaseModel):
     flavour: Flavour | None = None
     scripts: list[ScriptStep] = []
     events: list[Event] = []
+    run_id: str = ""
+    tracer: Tracer = Field(default_factory=NullTracer, exclude=True)
+    active_trace: TraceHandle | None = None
+    active_tick_span: SpanHandle | None = None
+    active_actor_spans: dict[str, SpanHandle] = {}
 
     def rules(self) -> RuleContext:
         """Returns a read-only rule context over the current state, for validating and executing actions."""

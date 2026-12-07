@@ -15,12 +15,20 @@ from pydantic import BaseModel
 from hidden_agenda.content_schemas.models import ActionDef
 from hidden_agenda.core.models import Channel
 from hidden_agenda.epistemics.models import FactAdded, KnowledgeAdded, KnowledgeEntry
-from hidden_agenda.sim.derived import bugs_in, camera_effectively_online, has_ability, human_id
+from hidden_agenda.sim.derived import (
+    bugs_in,
+    camera_effectively_online,
+    has_ability,
+    human_id,
+    watched_cameras,
+)
 from hidden_agenda.sim.models import (
     Actor,
+    ActorStatusChanged,
     Event,
     Perception,
     PlayerWarning,
+    RecordedFeedCue,
     RecordingAdded,
     RecordingEntry,
     RuleContext,
@@ -127,6 +135,7 @@ def feed_changes(ctx: RuleContext, event: Event, perceivers: list[Perception], f
     """
     world = ctx.world
     changes: list[StateChange] = []
+    cues = recording_cues(ctx, event)
     places = {target for target in event.targets if target in world.locations}
     if event.location is not None:
         places.add(event.location)
@@ -134,12 +143,61 @@ def feed_changes(ctx: RuleContext, event: Event, perceivers: list[Perception], f
         camera = world.locations[place].camera
         if camera is None or not camera_effectively_online(world, camera):
             continue
-        changes.append(RecordingAdded(entry=RecordingEntry(camera=camera, t=event.t, event_id=event.id, facts=facts)))
+        changes.append(
+            RecordingAdded(
+                entry=RecordingEntry(
+                    camera=camera,
+                    t=event.t,
+                    event_id=event.id,
+                    facts=facts,
+                    cues=cues,
+                )
+            )
+        )
         player = next((a for a in world.actors.values() if a.controller == "human"), None)
-        watching = player is not None and player.status in AWAKE and camera in world.player_channels.cameras
+        watching = player is not None and camera in watched_cameras(world)
         if watching and player is not None and all(perception.actor != player.id for perception in perceivers):
             perceivers.append(Perception(actor=player.id, channel="feed"))
     return changes
+
+
+def recording_cues(ctx: RuleContext, event: Event) -> list[RecordedFeedCue]:
+    """Captures the visible actors, spots and carried look for one recorded event."""
+    if event.actor is None:
+        return []
+    definition = ctx.content.actions.get(event.type.removesuffix(STARTED_SUFFIX))
+    if definition is None:
+        return []
+    world = ctx.world
+    looks = [
+        item_def.carried_look
+        for item in sorted(world.items.values(), key=lambda entry: entry.id)
+        if item.holder == event.actor
+        and not item.destroyed
+        and item.concealment == 0
+        and (item_def := ctx.content.items.get(item.id)) is not None
+    ]
+    look = next((value for value in looks if value), None)
+    anim = "carry" if look and definition.anim == "walk" else definition.anim
+    cues = [
+        RecordedFeedCue(
+            actor_id=event.actor,
+            spot=world.actors[event.actor].spot,
+            anim=anim,
+            carry_desc=look,
+        )
+    ]
+    if definition.target_anim is not None:
+        cues += [
+            RecordedFeedCue(
+                actor_id=target,
+                spot=world.actors[target].spot,
+                anim=definition.target_anim,
+            )
+            for target in event.targets
+            if target in world.actors
+        ]
+    return cues
 
 
 def warning_changes(
@@ -184,6 +242,14 @@ def perceive(ctx: RuleContext, event: Event) -> PerceptionResult:
         return PerceptionResult(perceptions=[], event=None)
     world = ctx.world
     perceptions = [Perception(actor=event.actor, channel="sight")]
+    attacked_awake = {
+        change.actor
+        for change in event.changes
+        if isinstance(change, ActorStatusChanged)
+        and change.status in {"incapacitated", "critical", "dead"}
+        and change.actor != event.actor
+    }
+    perceptions += [Perception(actor=actor_id, channel="sight") for actor_id in sorted(attacked_awake)]
     changes: list[StateChange] = []
     private = {change.entry.fact_id for change in event.changes if isinstance(change, KnowledgeAdded)}
     public = [
@@ -193,6 +259,13 @@ def perceive(ctx: RuleContext, event: Event) -> PerceptionResult:
         case "local":
             stealthy = definition.stealthy and event.outcome == "success"
             perceptions += local_perceivers(ctx, event, stealthy)
+            if world.meeting is not None and event.location == world.meeting.location:
+                heard = {perception.actor for perception in perceptions}
+                perceptions += [
+                    Perception(actor=actor_id, channel="audio")
+                    for actor_id in sorted(world.meeting.intercom)
+                    if actor_id not in heard and world.actors[actor_id].status not in GONE_STATUSES
+                ]
             if definition.band == AUDIBLE_BAND:
                 perceptions += bug_listeners(ctx, event, perceptions)
             changes += feed_changes(ctx, event, perceptions, public)

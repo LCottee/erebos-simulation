@@ -47,6 +47,7 @@ def test_real_llama_conversation_and_restart() -> None:
                 tier=tier,
                 log_path=Path("live-llama.log"),
                 backoff_s=[0, 1],
+                stop_timeout_s=2.0,
                 on_status=lambda status, _: statuses.append(status),
             )
         )

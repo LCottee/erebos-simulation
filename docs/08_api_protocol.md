@@ -922,9 +922,10 @@ returns `409 run_still_active`. A remote `base_url` must be `https`,
 unless its host is loopback (a local server the player runs). A
 local id must be in the manifest. A remote config is probed with one
 tiny JSON-schema call; failure returns `422 provider_rejected` and
-does not replace the saved provider. The choice and the key are
-saved in `{data_dir}/provider.json`, readable by the owner only
-(mode 0600), and loaded at boot ahead of the environment settings.
+does not replace the saved provider. Public choice fields are saved
+in `{data_dir}/provider.json`, readable by the owner only (mode
+0600); the key is saved in the operating-system credential store and
+loaded at boot ahead of the environment settings.
 Without a data dir the choice lasts for the process only. A local
 choice starts llama-server in the background; its progress shows in
 `/v1/health`. The key is stored outside the run database, is not

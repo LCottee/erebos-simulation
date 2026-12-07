@@ -35,6 +35,7 @@ from hidden_agenda.api.settings import PROTOCOL, VERSION, Settings
 from hidden_agenda.content_schemas.loader import load_content
 from hidden_agenda.content_schemas.models import ContentBundle
 from hidden_agenda.llm.providers.base import ProviderError
+from hidden_agenda.telemetry.factory import build_tracer
 
 UNAUTHORIZED = 401
 NOT_FOUND = 404
@@ -115,7 +116,16 @@ def app_lifespan(
             saved = load_saved(settings.data_dir)
             active_settings = with_saved_provider(settings, saved) if saved is not None else settings
             on_status = partial(update_llama_status, app)
-            setup = build_llm(active_settings, content, client, on_status)
+            tracer = build_tracer(content.tuning.telemetry)
+            app.state.tracer = tracer
+            setup = await asyncio.to_thread(
+                build_llm,
+                active_settings,
+                content,
+                client,
+                on_status,
+                tracer,
+            )
             app.state.http, app.state.active, app.state.llm = client, active_settings, setup
             app.state.provider = public_provider(active_settings)
             app.state.llama = LlamaStatus(
@@ -123,21 +133,27 @@ def app_lifespan(
                 model_id=setup.model_id,
                 error=setup.error,
             )
-            app.state.manager = RunManager(content, settings.data_dir, settings.protocol, setup.gateway)
+            app.state.manager = RunManager(
+                content,
+                settings.data_dir,
+                settings.protocol,
+                setup.gateway,
+                tracer,
+            )
             app.state.manager.provider = run_provider(active_settings)
             if setup.server is not None:
                 model_task = asyncio.create_task(start_model())
             app.state.ready = True
             yield
             app.state.ready = False
-            for session in app.state.manager.sessions.values():
-                session.save()
+            await app.state.manager.close()
             if model_task is not None and not model_task.done():
                 model_task.cancel()
                 with suppress(asyncio.CancelledError):
                     await model_task
             if app.state.llm.server is not None:
                 await app.state.llm.server.stop()
+            app.state.tracer.shutdown(content.tuning.telemetry.flush_timeout_s)
 
     return lifespan
 

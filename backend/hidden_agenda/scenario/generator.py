@@ -214,6 +214,7 @@ def assign_secrets(draft: Draft, module_id: str) -> None:
     actors = sorted(draft.world.actors.values(), key=lambda a: (a.id != draft.roles.get(CULPRIT), a.id))
     for actor in (a for a in actors if a.id not in held):
         eligible = [s for s in pool if s.id not in taken and eligible_for(ctx, actor, s)]
+        eligible = [s for s in eligible if not s.incident_only]
         if actor.id == draft.roles.get(CULPRIT):
             eligible = [s for s in eligible if any(tag.startswith("motive") for tag in s.tags)] or eligible
         if not eligible:
@@ -221,6 +222,16 @@ def assign_secrets(draft: Draft, module_id: str) -> None:
         secret = eligible[int(draft.rng.integers(len(eligible)))]
         taken.add(secret.id)
         deal(draft, secret.id, actor.id)
+
+
+def deal_incident_secret(draft: Draft, incident: IncidentTemplate) -> None:
+    """Protects the culprit's role in the incident when that night event is remembered."""
+    culprit = draft.roles.get(CULPRIT)
+    if culprit is None or incident.culprit_secret is None:
+        return
+    take = next((step for step in incident.steps if step.do == "take"), None)
+    aware = take is None or take.remembered
+    deal(draft, incident.culprit_secret, culprit, self_aware=aware)
 
 
 def grant(draft: Draft, actor_id: str, ability_id: str, unlocked: bool = True) -> None:
@@ -433,7 +444,7 @@ def place_red_herrings(draft: Draft, incident: IncidentTemplate) -> list[Evidenc
     return instances
 
 
-def assign_objectives(draft: Draft) -> None:
+def assign_objectives(draft: Draft, incident: IncidentTemplate) -> None:
     """Gives every actor one core objective (docs/05 §3 step 8).
 
     The culprit gets the first decisive core objective (the incident goal). Everyone else draws
@@ -452,11 +463,15 @@ def assign_objectives(draft: Draft) -> None:
         (o.id for o in content.objectives.values() if [p.kind for p in o.params] == ["secret"]),
         None,
     )
-    decisive = sorted(o.id for o in content.objectives.values() if o.kind == "core" and o.decisive and not o.params)
     for _ in range(content.tuning.generator.objective_redraws):
         for actor in sorted(draft.world.actors):
-            if actor == draft.roles.get(CULPRIT) and decisive:
-                draft.world.objectives[actor] = [ObjectiveState(objective_id=decisive[0], priority=priority)]
+            if actor == draft.roles.get(CULPRIT):
+                draft.world.objectives[actor] = [
+                    ObjectiveState(
+                        objective_id=incident.culprit_objective,
+                        priority=priority,
+                    )
+                ]
                 continue
             options = plain + ([keep_secret] if keep_secret is not None and actor in secret_by_holder else [])
             objective_id = options[int(draft.rng.integers(len(options)))] if options else None
@@ -492,7 +507,14 @@ def cover_stories(draft: Draft, incident: IncidentTemplate, night: NightResult) 
     bed, for at most the first two such steps.
     """
     culprit = draft.roles.get(CULPRIT)
-    secret = next((s for s in draft.world.secrets.values() if s.holder == culprit), None)
+    secret = next(
+        (
+            state
+            for state in draft.world.secrets.values()
+            if state.holder == culprit and state.id == incident.culprit_secret
+        ),
+        next((s for s in draft.world.secrets.values() if s.holder == culprit), None),
+    )
     if culprit is None or secret is None:
         return
     bed = draft.content.locations.night_location or draft.content.locations.start_location
@@ -619,6 +641,7 @@ def draft_scenario(
     incident = incidents[int(draft.rng.integers(len(incidents)))]
     assign_roles(draft, incident, module.id)
     assign_secrets(draft, module.id)
+    deal_incident_secret(draft, incident)
     fill_slots(draft, incident)
     grant_abilities(draft, anomaly)
     seed_relationships(draft)
@@ -627,7 +650,7 @@ def draft_scenario(
     add_public_item_facts(draft, night.counters)
     evidence = place_evidence(draft, incident, night)
     herrings = place_red_herrings(draft, incident)
-    assign_objectives(draft)
+    assign_objectives(draft, incident)
     seat_and_command(draft)
     cover_stories(draft, incident, night)
     draw_deck(draft)

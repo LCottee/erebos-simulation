@@ -98,7 +98,13 @@ async def ask_negotiator[T: ConversationIntent | ExchangeResponse](
         messages,
         task.output,
     )
-    return await gateway.call(request, task.output, timeout_s=ctx.tuning.latency.commit_cap_s)
+    return await gateway.call(
+        request,
+        task.output,
+        timeout_s=ctx.tuning.latency.commit_cap_s,
+        run_id=ctx.run_id,
+        trace=ctx.active_trace,
+    )
 
 
 def bound_demand(ref: DemandRef | None, menu: list[Demand]) -> Demand | None:
@@ -109,13 +115,17 @@ def bound_demand(ref: DemandRef | None, menu: list[Demand]) -> Demand | None:
     return next((d for d in menu if all(getattr(d, key) == value for key, value in wanted.items())), None)
 
 
-def claim_props(refs: list[PropositionRef], view: KnowledgeView, predicates: set[str]) -> list[Proposition]:
+def claim_props(
+    refs: list[PropositionRef],
+    view: KnowledgeView,
+    ctx: RunContext,
+) -> list[Proposition]:
     """Converts model claim references to known propositions.
 
     Converts the model's claim references to propositions, dropping any that name an entity the speaker
     does not know or an unlisted predicate.
     """
-    return [prop for ref in refs if (prop := known_proposition(ref, set(view.names), predicates)) is not None]
+    return [prop for ref in refs if (prop := known_proposition(ref, set(view.names), ctx.content)) is not None]
 
 
 async def resolve_exchange(
@@ -127,7 +137,6 @@ async def resolve_exchange(
     side shares nothing, asks nothing and refuses everything.
     """
     world = ctx.state.world
-    predicates = set(ctx.content.predicates)
     opening: tuple[CallResult[ConversationIntent], CallResult[ConversationIntent]] = await asyncio.gather(
         ask_negotiator(
             ctx,
@@ -148,10 +157,10 @@ async def resolve_exchange(
     for speaker, intent in ((me, intents[0]), (them, intents[1])):
         lines += [
             PublicLine(speaker=speaker.actor, act="share", prop=p)
-            for p in claim_props([s.prop for s in intent.share], speaker, predicates)
+            for p in claim_props([s.prop for s in intent.share], speaker, ctx)
         ]
     for asker, answerer, intent in ((me, them, intents[0]), (them, me, intents[1])):
-        for ask in claim_props(intent.ask, asker, predicates):
+        for ask in claim_props(intent.ask, asker, ctx):
             reply = answer_ask(answerer, ask, asker.actor, ctx.tuning.disclosure)
             lines.append(PublicLine(speaker=asker.actor, act="ask", prop=ask))
             if reply.touchy:
@@ -183,7 +192,7 @@ async def resolve_exchange(
         decision = response.decision if response is not None else "refuse"
         if made:
             lines.append(PublicLine(speaker=them.actor, act="accept" if decision == "accept" else "refuse"))
-        answer = known_proposition(response.answer, set(them.names), predicates) if response is not None else None
+        answer = known_proposition(response.answer, set(them.names), ctx.content) if response is not None else None
         if decision == "answer" and answer is not None and touchy:
             lines[touchy[0]] = PublicLine(speaker=them.actor, act="answer", prop=answer)
     plan = ExchangePlan(goals={me.actor: intents[0].goal, them.actor: intents[1].goal}, lines=lines)
@@ -356,7 +365,7 @@ async def render_exchange_prose(
             actor=None,
             t=ctx.state.world.t,
         ),
-        scene_messages(ctx, public, record.goals),
+        scene_messages(ctx, public, {}),
         ExchangeProse,
     )
     result = await gateway.call(
@@ -367,6 +376,8 @@ async def render_exchange_prose(
             None,
         ),
         timeout_s=ctx.tuning.latency.commit_cap_s,
+        run_id=ctx.run_id,
+        trace=ctx.active_trace,
     )
     if result.value is None:
         return template_prose(ctx, public)

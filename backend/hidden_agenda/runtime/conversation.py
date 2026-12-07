@@ -59,6 +59,8 @@ def talk_input(ctx: RunContext, player_text: str) -> TalkInput:
     times_pressed = conversation.topics_asked.get(topic_key(entity_names(world), player_text), 0)
     if times_pressed >= PRESSED_EVADES:
         modes = {secret_id: "evade" if mode == "cover" else mode for secret_id, mode in modes.items()}
+    if any("incident_theft" in secret.tags and modes.get(secret.id) != "reveal" for secret in view.secrets):
+        view = view.model_copy(update={"intention": None})
     return TalkInput(
         view=view,
         persona=ctx.content.characters[partner],
@@ -91,11 +93,24 @@ async def npc_reply(
         on_say: Called with each new piece of the reply's `say` text as it streams in.
     """
     talk = talk_input(ctx, player_text)
+    talk_trace = ctx.tracer.start_trace(
+        ctx.run_id,
+        f"talk:{talk.view.actor}",
+        {
+            "ha.actor": talk.view.actor,
+            "ha.player_text_length": len(player_text),
+            "ha.game_time": ctx.state.world.t,
+        },
+    )
     afraid = talk.view.relationships.get(ctx.player_id, Relationship()).fear >= ctx.tuning.disclosure.reveal_fear
     if talk.patience <= 0 and not afraid:
-        return canned_reply(talk, talk.persona.exit_lines, end=True, emotion="frown")
+        outcome = canned_reply(talk, talk.persona.exit_lines, end=True, emotion="frown")
+        ctx.tracer.end_trace(talk_trace, output={"ha.outcome": "exit"})
+        return outcome
     if gateway is None:
-        return canned_reply(talk, talk.persona.stall_lines, end=False, emotion="neutral")
+        outcome = canned_reply(talk, talk.persona.stall_lines, end=False, emotion="neutral")
+        ctx.tracer.end_trace(talk_trace, output={"ha.outcome": "rules_only"})
+        return outcome
     examples = talk.persona.example_lines
     example = examples[len(talk.transcript) % len(examples)] if examples else ""
     content = ctx.content
@@ -123,22 +138,36 @@ async def npc_reply(
         if text and on_say is not None:
             on_say(text)
 
-    result = await gateway.call(request, ConversationTurn, timeout_s=ctx.tuning.latency.p0_timeout_s, on_token=forward)
+    result = await gateway.call(
+        request,
+        ConversationTurn,
+        timeout_s=ctx.tuning.latency.p0_timeout_s,
+        on_token=forward,
+        run_id=ctx.run_id,
+        trace=talk_trace,
+    )
     if result.value is None:
-        return canned_reply(talk, talk.persona.stall_lines, end=False, emotion="neutral")
+        outcome = canned_reply(talk, talk.persona.stall_lines, end=False, emotion="neutral")
+        ctx.tracer.end_trace(talk_trace, output={"ha.outcome": "fallback"})
+        return outcome
     outcome = check_talker_reply(
         result.value,
         talk,
         keywords,
-        set(content.predicates),
+        content,
         TalkReplyRules(
             leave_below=ctx.tuning.talker.leave_below,
             accept_words=content.prompts["talker"].accept_words,
+            refuse_words=content.prompts["talker"].refuse_words,
         ),
     )
     tail = "" if outcome.slipped else holdback.flush()
     if tail and on_say is not None:
         on_say(tail)
+    ctx.tracer.end_trace(
+        talk_trace,
+        output={"ha.outcome": "reply", "ha.end": outcome.end},
+    )
     return outcome
 
 

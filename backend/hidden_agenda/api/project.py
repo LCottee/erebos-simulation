@@ -66,7 +66,7 @@ from hidden_agenda.runtime.player import (
     reaction_options,
 )
 from hidden_agenda.runtime.views import build_known_world
-from hidden_agenda.sim.derived import meeting_present, voting_crew
+from hidden_agenda.sim.derived import meeting_present, voting_crew, watched_cameras
 from hidden_agenda.sim.models import Event, PlayerWarning, RadioReceived, WarningRecorded
 from hidden_agenda.sim.models import Nomination as SimNomination
 from hidden_agenda.sim.rules.executors.combat import reaction_odds
@@ -340,7 +340,7 @@ def occupancy(ctx: RunContext) -> list[Presence]:
 def feeds(ctx: RunContext) -> list[FeedSlice]:
     """Lists every camera's public status and whether the player is currently watching it."""
     world = ctx.state.world
-    watching = set(world.player_channels.cameras)
+    watching = set(watched_cameras(world))
     return [
         FeedSlice(
             camera=camera.id,
@@ -621,7 +621,10 @@ def carried_look(ctx: RunContext, actor: str) -> str | None:
     looks = [
         definition.carried_look
         for item in sorted(ctx.state.world.items.values(), key=lambda i: i.id)
-        if item.holder == actor and not item.destroyed and (definition := ctx.content.items.get(item.id)) is not None
+        if item.holder == actor
+        and not item.destroyed
+        and item.concealment == 0
+        and (definition := ctx.content.items.get(item.id)) is not None
     ]
     return next((look for look in looks if look), None)
 
@@ -639,6 +642,22 @@ def event_cues(ctx: RunContext, event: Event, camera: str, t: int) -> list[FeedC
         event: The event being rendered or inspected.
     """
     world = ctx.state.world
+    recorded = next(
+        (entry for entry in world.recordings if entry.event_id == event.id and entry.camera == camera),
+        None,
+    )
+    if recorded is not None and recorded.cues:
+        return [
+            FeedCue(
+                t=t,
+                camera=camera,
+                actor_id=cue.actor_id,
+                spot=cue.spot,
+                anim=cue.anim,
+                carry_desc=cue.carry_desc,
+            )
+            for cue in recorded.cues
+        ]
     definition = ctx.content.actions.get(event.type.removesuffix(STARTED_SUFFIX))
     if definition is None or event.actor is None:
         return []
@@ -667,7 +686,7 @@ def feed_cues(ctx: RunContext, events: list[Event]) -> list[FeedCue]:
     camera that recorded it at the time it was recorded.
     """
     world = ctx.state.world
-    watched = set(world.player_channels.cameras)
+    watched = set(watched_cameras(world))
     events_by_id = {e.id: e for e in ctx.events}
     recorded = {(recording.event_id, recording.camera) for recording in world.recordings}
     cues: list[FeedCue] = []

@@ -1,6 +1,8 @@
 id: incident:pair
 modules: [synthetic, sample, signal]
 slots: [culprit, accomplice, false_suspect, witness_partial]
+culprit_objective: obj:escape_with_sample
+culprit_secret: secret:stole_sample
 slot_requires:
   accomplice: { any: [ { check: has_access, tag: systems }, { check: has_admin }, { check: has_ability, ability: jury_rig_camera } ] }
 steps:

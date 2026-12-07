@@ -10,8 +10,10 @@ import stat
 from pathlib import Path
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
+from hidden_agenda.api import credentials
 from hidden_agenda.api.app import create_app
 from hidden_agenda.api.credentials import PROVIDER_FILE
 from hidden_agenda.api.settings import Settings
@@ -25,6 +27,16 @@ REMOTE = {
     "remote_model": "m",
     "api_key": KEY,
 }
+
+
+@pytest.fixture(autouse=True)
+def credential_store(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keeps provider-key tests off the machine credential store."""
+    stored: dict[tuple[str, str], str] = {}
+    key = (credentials.KEYRING_SERVICE, credentials.KEYRING_ACCOUNT)
+    monkeypatch.setattr(credentials, "read_credential", lambda: stored.get(key))
+    monkeypatch.setattr(credentials, "write_credential", lambda value: stored.__setitem__(key, value))
+    monkeypatch.setattr(credentials, "delete_credential", lambda: stored.pop(key, None))
 
 
 def endpoint(content: str) -> httpx.MockTransport:
@@ -71,7 +83,7 @@ def test_a_good_test_call_saves_the_key_privately_and_never_returns_it(tmp_path:
     assert all(KEY not in body for body in bodies)
     if os.name != "nt":
         assert stat.S_IMODE(saved.stat().st_mode) == 0o600
-    assert json.loads(saved.read_text())["api_key"] == KEY
+    assert json.loads(saved.read_text())["api_key"] is None
     assert gateway is not None
 
 
@@ -106,7 +118,7 @@ def test_the_saved_provider_is_loaded_at_boot_and_an_omitted_key_is_kept(tmp_pat
     assert booted["remote_model"] == "m"
     assert booted["key_saved"] is True
     assert response.json()["key_saved"] is True
-    assert json.loads((tmp_path / PROVIDER_FILE).read_text())["api_key"] == KEY
+    assert json.loads((tmp_path / PROVIDER_FILE).read_text())["api_key"] is None
 
 
 def test_a_local_model_not_in_the_manifest_is_rejected(tmp_path: Path) -> None:

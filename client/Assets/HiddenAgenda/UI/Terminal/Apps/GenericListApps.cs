@@ -39,7 +39,7 @@ namespace HiddenAgenda.UI
         protected override void Refresh()
         {
             base.Refresh();
-            ReplaceActions("move", "pick_lock", "door_lock", "unlock_door");
+            ReplaceActions("move", "pick_lock", "door_lock", "door_unlock");
         }
     }
 

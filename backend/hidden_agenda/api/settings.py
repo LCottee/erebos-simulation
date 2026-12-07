@@ -61,7 +61,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_prefix="HA_", frozen=True)
 
-    token: str = Field(min_length=16)
+    token: str = Field(min_length=16, repr=False)
     dev: bool = False
     port: int = DEFAULT_PORT
     content_dir: Path = REPO_ROOT / "content"
@@ -85,10 +85,7 @@ class RunProvider(BaseModel):
 
 
 class SavedProvider(BaseModel):
-    """The player's provider choice as stored in `{data_dir}/provider.json` (docs/08 §9).
-
-    This file is the only place the remote API key is ever written to disk.
-    """
+    """The provider choice; its key is stored separately in the OS credential store."""
 
     kind: Literal["none", "remote", "local"]
     local_model_id: str | None = None

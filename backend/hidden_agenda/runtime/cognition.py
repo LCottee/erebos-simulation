@@ -18,6 +18,7 @@ from hidden_agenda.agents.follow import follow_through_option
 from hidden_agenda.agents.models import Reflection, StrategicDecision
 from hidden_agenda.agents.options import score_options, shown_options
 from hidden_agenda.agents.runtime import fallback_option, option_proposal, strategist_messages
+from hidden_agenda.agents.talker import guard_say
 from hidden_agenda.core.models import ActionOption, Intention, Memory, Proposal
 from hidden_agenda.director.models import StrategicJobPriority
 from hidden_agenda.director.policy import strategic_job_priority
@@ -49,6 +50,7 @@ from hidden_agenda.runtime.salience import classify, objective_entities_of, trig
 from hidden_agenda.runtime.views import perceived_events
 from hidden_agenda.runtime.vote import VoteOverride, vote_overrides
 from hidden_agenda.sim.derived import meeting_present
+from hidden_agenda.telemetry.models import TraceHandle
 
 AWAKE = {"free", "detained", "restrained"}
 NO_CHOICE = "none"
@@ -213,12 +215,27 @@ async def ask_strategist(
         and ready.key == request_hash(request, gateway.model_id)
         and gateway.cassette.commit(ready.key)
     ):
+        if ready.trace_id and ctx.active_tick_span is not None:
+            ctx.tracer.link(
+                ctx.active_tick_span,
+                ready.trace_id,
+                {"ha.used_speculation": True, "ha.actor": view.actor},
+            )
         return ready.result
+    player_room = ctx.state.world.actors[ctx.player_id].location
+    timeout_s = (
+        ctx.tuning.latency.colocated_commit_cap_s
+        if view.known.me.location == player_room
+        else ctx.tuning.latency.commit_cap_s
+    )
     return await gateway.call(
         request,
         StrategicDecision,
         check=lambda d: invalid_choice_reason(d, shown),
-        timeout_s=ctx.tuning.latency.commit_cap_s,
+        timeout_s=timeout_s,
+        run_id=ctx.run_id,
+        trace=ctx.active_trace,
+        parent_span=ctx.active_actor_spans.get(view.actor),
     )
 
 
@@ -234,7 +251,7 @@ async def speculate(ctx: RunContext, gateway: Gateway) -> dict[str, Speculation]
     """
     t = ctx.state.world.t
     saved = ctx.rolls.states()
-    jobs: list[tuple[str, LlmRequest, list[ActionOption]]] = []
+    jobs: list[tuple[str, LlmRequest, list[ActionOption], TraceHandle]] = []
     for actor_id in thinking_actors(ctx):
         state = update_salience(ctx, actor_id, t)
         if not strategic_due(state, t, ctx):
@@ -244,14 +261,34 @@ async def speculate(ctx: RunContext, gateway: Gateway) -> dict[str, Speculation]
         request = strategist_request(ctx, view, shown).model_copy(
             update={"priority": P2_SPECULATIVE, "speculative": True}
         )
-        jobs.append((actor_id, request, shown))
+        trace = ctx.tracer.start_trace(
+            ctx.run_id,
+            f"speculative:{actor_id}",
+            {"ha.actor": actor_id, "ha.speculative": True, "ha.game_time": t},
+        )
+        jobs.append((actor_id, request, shown, trace))
     ctx.rolls.restore(saved)
     results = await asyncio.gather(
-        *(gateway.call(r, StrategicDecision, check=partial(invalid_choice_reason, shown=shown)) for _, r, shown in jobs)
+        *(
+            gateway.call(
+                r,
+                StrategicDecision,
+                check=partial(invalid_choice_reason, shown=shown),
+                run_id=ctx.run_id,
+                trace=trace,
+            )
+            for _, r, shown, trace in jobs
+        )
     )
+    for _, _, _, trace in jobs:
+        ctx.tracer.end_trace(trace, output={"ha.speculative": "unused_until_used"})
     return {
-        actor_id: Speculation(key=request_hash(request, gateway.model_id), result=result)
-        for (actor_id, request, _), result in zip(jobs, results, strict=True)
+        actor_id: Speculation(
+            key=request_hash(request, gateway.model_id),
+            result=result,
+            trace_id=trace.trace_id,
+        )
+        for (actor_id, request, _, trace), result in zip(jobs, results, strict=True)
     }
 
 
@@ -274,10 +311,8 @@ def decision_outcome(
     """
     decision = result.value
     option = chosen_option(decision, shown) if decision is not None else None
-    if decision is None or option is None:
+    if decision is None:
         return fallback_proposal(ctx, view), None, NO_CHOICE
-    definition = ctx.content.actions[option.def_id]
-    proposal = to_proposal(view, decision, option, definition.text_param is not None, set(ctx.content.predicates))
     update = None
     if decision.intention is not None:
         targets = [target for target in decision.intention_targets if target in view.names]
@@ -287,6 +322,16 @@ def decision_outcome(
             targets=targets,
             drop=not decision.intention,
         )
+    if option is None:
+        return fallback_proposal(ctx, view), update, NO_CHOICE
+    definition = ctx.content.actions[option.def_id]
+    proposal = to_proposal(view, decision, option, definition.text_param is not None, ctx.content)
+    text = proposal.params.text
+    if text is not None and definition.text_param is not None and definition.text_param.guard_secrets:
+        patterns = [pattern for secret in view.secrets for pattern in ctx.content.secrets[secret.id].keywords]
+        deflect = ctx.content.characters[view.actor].deflect_lines
+        guarded, _ = guard_say(text, patterns, deflect[0] if deflect else "")
+        proposal = proposal.model_copy(update={"params": proposal.params.model_copy(update={"text": guarded})})
     return proposal, update, option.label
 
 
@@ -337,6 +382,21 @@ def prepare_cognition(ctx: RunContext, gateway: Gateway | None, tier: str) -> Co
         state = update_salience(ctx, actor_id, t)
         ctx.runtime.cognition[actor_id] = state
         views[actor_id] = build_knowledge_view(ctx, actor_id, state, t)
+        view_span = ctx.tracer.start_span(
+            ctx.active_trace,
+            "view.build",
+            as_type="retriever",
+            parent=ctx.active_tick_span,
+            attributes={
+                "ha.actor": actor_id,
+                "ha.view_id": f"knowledge:{actor_id}:{t}",
+                "ha.perceived_count": len(views[actor_id].perceived),
+                "ha.timeline_count": len(views[actor_id].timeline),
+                "ha.secret_count": len(views[actor_id].secrets),
+                "ha.memory_count": len(views[actor_id].memories),
+            },
+        )
+        ctx.tracer.end_span(view_span)
         if gateway is not None and strategic_due(state, t, ctx):
             jobs.append(actor_id)
     affordable: list[str] = []
@@ -344,6 +404,20 @@ def prepare_cognition(ctx: RunContext, gateway: Gateway | None, tier: str) -> Co
         if can_spend(budget, "strategic", caps):
             affordable.append(actor_id)
             budget = charge_call(budget, "strategic", 0)
+            state = ctx.runtime.cognition[actor_id]
+            view = views[actor_id]
+            ctx.active_actor_spans[actor_id] = ctx.tracer.start_span(
+                ctx.active_trace,
+                f"npc:{actor_id}",
+                as_type="agent",
+                parent=ctx.active_tick_span,
+                attributes={
+                    "ha.actor": actor_id,
+                    "ha.intention": view.intention.model_dump(mode="json") if view.intention is not None else None,
+                    "ha.salience": state.salience,
+                    "ha.cognition_due": strategic_due(state, t, ctx),
+                },
+            )
     reflecting: dict[str, list[Memory]] = {}
     if gateway is not None:
         for actor_id in sorted(views):
@@ -354,12 +428,29 @@ def prepare_cognition(ctx: RunContext, gateway: Gateway | None, tier: str) -> Co
                 ctx.runtime.cognition[actor_id] = ctx.runtime.cognition[actor_id].model_copy(
                     update={"last_reflection_t": t}
                 )
+    shown = {actor: shown_options_for(ctx, views[actor]) for actor in affordable}
+    for actor, options in shown.items():
+        options_span = ctx.tracer.start_span(
+            ctx.active_trace,
+            "options.build",
+            as_type="retriever",
+            parent=ctx.active_actor_spans.get(actor),
+            attributes={
+                "ha.actor": actor,
+                "ha.option_ids": [option.option_id for option in options],
+                "ha.option_count": len(options),
+            },
+        )
+        ctx.tracer.end_span(
+            options_span,
+            output={"ha.options": [option.model_dump(mode="json") for option in options]},
+        )
     return CognitionWork(
         views=views,
         budget=budget,
         affordable=affordable,
         reflecting=reflecting,
-        shown={actor: shown_options_for(ctx, views[actor]) for actor in affordable},
+        shown=shown,
     )
 
 
@@ -418,6 +509,19 @@ def apply_cognition_answers(
                 plan.intentions.append(update)
         if proposal is not None:
             plan.proposals.append(proposal)
+        npc_span = ctx.active_actor_spans.pop(actor_id, None)
+        if npc_span is not None:
+            ctx.tracer.end_span(
+                npc_span,
+                output={
+                    "ha.proposal": proposal.model_dump(mode="json") if proposal is not None else None,
+                    "ha.choice": (
+                        strategic_answer.value.model_dump(mode="json")
+                        if strategic_answer is not None and strategic_answer.value is not None
+                        else None
+                    ),
+                },
+            )
     return budget
 
 

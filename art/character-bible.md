@@ -92,4 +92,5 @@ Choices the turnarounds fixed (change before modelling if you disagree):
 1. Front, side and back turnarounds for each character on a plain background (needed to model them), plus a close head turnaround for each.
 2. Model one mannequin base and the six heads in Blender, with the emotion and mouth blend shapes (about 12 shape keys per head, shared naming across all six).
 3. Build the head render texture in Unity and compare it with the `v3_portrait_*` concepts.
-4. Run the greyscale 320×240 feed test on all six t
+4. Run the greyscale 320×240 feed test on all six together.
+5. Pick the TTS voices and lip-sync package when TTS is scheduled.

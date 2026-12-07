@@ -8,6 +8,7 @@ objectives and the Storyteller. An attack on the player pauses the tick until th
 """
 
 import asyncio
+import math
 from typing import cast
 
 from hidden_agenda.core.models import (
@@ -46,6 +47,7 @@ from hidden_agenda.sim.meeting import meeting_step
 from hidden_agenda.sim.models import (
     ActorActivity,
     AttackCooldown,
+    ChannelsSet,
     CommitmentChanged,
     ConversationProseSet,
     CooldownSet,
@@ -58,6 +60,7 @@ from hidden_agenda.sim.models import (
     ObjectiveChanged,
     PausedTick,
     Perception,
+    PlayerChannels,
     ReactionChanged,
     StateChange,
     TickPaused,
@@ -123,6 +126,18 @@ def run_proposal(ctx: RunContext, proposal: Proposal) -> list[Event]:
     """
     if proposal.id is None:
         proposal = proposal.model_copy(update={"id": next_id(ctx.runtime.counters, "action")})
+    action_span = ctx.tracer.start_span(
+        ctx.active_trace,
+        f"action:{proposal.def_id}",
+        as_type="tool",
+        parent=ctx.active_tick_span,
+        attributes={
+            "ha.actor": proposal.actor,
+            "ha.action_def": proposal.def_id,
+            "ha.params": proposal.params.model_dump(mode="json"),
+            "ha.source": proposal.source,
+        },
+    )
     rules = ctx.rules()
     known = build_known_world(ctx.state, proposal.actor, ctx.incident)
     if finishes_activity(rules, proposal) or is_offered(rules, proposal, known):
@@ -130,7 +145,33 @@ def run_proposal(ctx: RunContext, proposal: Proposal) -> list[Event]:
     else:
         result = ValidationResult(ok=False, reason="not offered")
     events = execute(rules, proposal) if result.ok else [failure_event(rules, proposal, result)]
-    return commit_perceived(ctx, events)
+    committed = commit_perceived(ctx, events)
+    ctx.tracer.end_span(
+        action_span,
+        output={
+            "ha.validation": {"ok": result.ok, "reason": result.reason},
+            "ha.event_ids": [event.id for event in committed],
+        },
+        attributes={
+            "ha.validation_ok": result.ok,
+            "ha.validation_reason": result.reason,
+            "ha.event_ids": [event.id for event in committed],
+        },
+    )
+    if committed:
+        events_span = ctx.tracer.start_span(
+            ctx.active_trace,
+            "events.commit",
+            as_type="event",
+            parent=action_span,
+            attributes={
+                "ha.event_ids": [event.id for event in committed],
+                "ha.causes": sorted({cause for event in committed for cause in event.causes}),
+                "ha.intent_ids": [event.intent_id for event in committed if event.intent_id is not None],
+            },
+        )
+        ctx.tracer.end_span(events_span, output={"ha.event_ids": [event.id for event in committed]})
+    return committed
 
 
 def run_instant(ctx: RunContext, proposal: Proposal) -> list[Event]:
@@ -376,6 +417,15 @@ def step_tick(ctx: RunContext, command: Proposal | None = None, plan: TickPlan |
         ctx: The active run or rule context.
     """
     start = len(ctx.events)
+    ctx.active_tick_span = ctx.tracer.start_span(
+        ctx.active_trace,
+        f"tick:{ctx.state.world.t}",
+        as_type="span",
+        attributes={
+            "ha.tick": ctx.state.world.t,
+            "ha.game_time": ctx.state.world.t,
+        },
+    )
     roots: list[str] = []
     if command is not None:
         logged = Event(
@@ -401,6 +451,14 @@ def step_tick(ctx: RunContext, command: Proposal | None = None, plan: TickPlan |
         commit_perceived(ctx, [e.model_copy(update={"causes": [tick.id]}) for e in anomaly_events])
     intents = commit_intentions(ctx, plan, tick.id) if plan is not None else {}
     fire_queued(ctx, tick.id)
+    hook_span = ctx.tracer.start_span(
+        ctx.active_trace,
+        "hook:fire_queued",
+        as_type="span",
+        parent=ctx.active_tick_span,
+        attributes={"ha.rule_id": "fire_queued"},
+    )
+    ctx.tracer.end_span(hook_span)
     proposals = due_activities(world)
     busy = {p.actor for p in proposals}
     scripted = {s.actor for s in ctx.scripts if s.at_t == world.t}
@@ -454,19 +512,62 @@ def resolve_tick(
         elif opens_reaction(ctx, proposal):
             open_reaction(ctx, proposal, proposals[index + 1 :], tick_id)
             ctx.runtime.rng_states = ctx.rolls.states()
-            return TickResult(t=world.t, event_ids=[e.id for e in ctx.events[start:]], ended=False)
+            result = TickResult(t=world.t, event_ids=[e.id for e in ctx.events[start:]], ended=False)
+            if ctx.active_tick_span is not None:
+                ctx.tracer.end_span(ctx.active_tick_span, output=result.model_dump(mode="json"))
+                ctx.active_tick_span = None
+            return result
         else:
             run_proposal(ctx, proposal)
     steps = meeting_step(ctx.rules(), answered, Pending())
     commit_perceived(ctx, [e.model_copy(update={"causes": [tick_id]}) for e in steps])
     acted = [e for e in ctx.events[start:] if e.actor is not None]
+    minds_span = ctx.tracer.start_span(
+        ctx.active_trace,
+        "minds_step",
+        as_type="span",
+        parent=ctx.active_tick_span,
+    )
     caught_lies = [e for e in minds_step(ctx, acted) if e.actor is not None]
+    ctx.tracer.end_span(
+        minds_span,
+        output={"ha.caught_lies": [event.id for event in caught_lies]},
+    )
+    social_span = ctx.tracer.start_span(
+        ctx.active_trace,
+        "social_step",
+        as_type="span",
+        parent=ctx.active_tick_span,
+    )
     social_step(ctx, [*acted, *caught_lies], tick_id)
+    ctx.tracer.end_span(social_span)
+    objectives_span = ctx.tracer.start_span(
+        ctx.active_trace,
+        "objectives_step",
+        as_type="evaluator",
+        parent=ctx.active_tick_span,
+    )
     ended = objectives_step(ctx, tick_id)
+    ctx.tracer.end_span(
+        objectives_span,
+        output={"ha.ended": ended},
+        attributes={"ha.ended": ended},
+    )
     if not ended:
         post_tick_step(ctx, tick_id)
     ctx.runtime.rng_states = ctx.rolls.states()
-    return TickResult(t=world.t, event_ids=[e.id for e in ctx.events[start:]], ended=ended)
+    result = TickResult(t=world.t, event_ids=[e.id for e in ctx.events[start:]], ended=ended)
+    if ctx.active_tick_span is not None:
+        ctx.tracer.end_span(
+            ctx.active_tick_span,
+            output=result.model_dump(mode="json"),
+            attributes={
+                "ha.event_ids": [event_id for event_id in result.event_ids],
+                "ha.ended": ended,
+            },
+        )
+        ctx.active_tick_span = None
+    return result
 
 
 def opens_reaction(ctx: RunContext, proposal: Proposal) -> bool:
@@ -640,7 +741,10 @@ def interrupt_activity(ctx: RunContext, actor_id: str, cause: str) -> int:
             intent_id=activity.intent_id, rationale=None, causes=[cause], source=activity.source,
         ))  # fmt: skip
     if world.actors[actor_id].activity is not None:
-        system_event(ctx, INTERRUPTED_TYPE, [ActorActivity(actor=actor_id, activity=None)], [cause])
+        changes: list[StateChange] = [ActorActivity(actor=actor_id, activity=None)]
+        if any(effect.effect == "set_channels" for effect in ctx.content.actions[activity.action_def_id].effects):
+            changes.append(ChannelsSet(channels=PlayerChannels()))
+        system_event(ctx, INTERRUPTED_TYPE, changes, [cause])
     return refunded
 
 
@@ -671,33 +775,53 @@ async def advance(
     tick_min = ctx.tuning.rules.tick_min
     results: list[TickResult] = []
     controls = options or AdvanceOptions()
-    for tick_index in range(max(1, -(-minutes // tick_min))):
-        if ctx.runtime.ended:
-            break
-        paused = ctx.state.world.paused_tick
-        if paused is not None and paused.reason == "reaction":
-            if tick_index == 0 and command is not None and command.def_id == REACT_DEF:
-                results.append(resume_tick(ctx, await pleaded(ctx, gateway, command)))
-                continue
-            break
-        first = tick_index == 0
-        plan = await plan_tick(
-            ctx,
-            gateway,
-            busy={p.actor for p in controls.extra} if first else set(),
-            speculated=controls.speculated if first else None,
+    hour_blocks = max(1, math.ceil(minutes / 60))
+    model_deadline = asyncio.get_running_loop().time() + (ctx.tuning.latency.advance_wall_cap_s * hour_blocks)
+    action_name = command.def_id if command is not None else "tick"
+    ctx.active_trace = ctx.tracer.start_trace(
+        ctx.run_id,
+        f"advance:{action_name}",
+        {
+            "ha.action_def": action_name,
+            "ha.actor": command.actor if command is not None else ctx.player_id,
+            "ha.minutes": minutes,
+        },
+    )
+    try:
+        for tick_index in range(max(1, -(-minutes // tick_min))):
+            if ctx.runtime.ended:
+                break
+            paused = ctx.state.world.paused_tick
+            if paused is not None and paused.reason == "reaction":
+                if tick_index == 0 and command is not None and command.def_id == REACT_DEF:
+                    results.append(resume_tick(ctx, await pleaded(ctx, gateway, command)))
+                    continue
+                break
+            first = tick_index == 0
+            plan_gateway = gateway if asyncio.get_running_loop().time() < model_deadline else None
+            plan = await plan_tick(
+                ctx,
+                plan_gateway,
+                busy={p.actor for p in controls.extra} if first else set(),
+                speculated=controls.speculated if first else None,
+            )
+            if tick_index == 0 and controls.extra:
+                speakers = {p.actor for p in controls.extra}
+                kept = [p for p in plan.proposals if p.actor not in speakers]
+                plan = plan.model_copy(update={"proposals": [*kept, *controls.extra]})
+            before = len(ctx.events)
+            results.append(step_tick(ctx, command if tick_index == 0 else None, plan))
+            if gateway is not None and asyncio.get_running_loop().time() < model_deadline:
+                await overheard_prose(ctx, gateway, ctx.events[before:])
+            await asyncio.sleep(0)
+            if controls.stop_when is not None and controls.stop_when(ctx.events[before:]):
+                return results
+    finally:
+        ctx.tracer.end_trace(
+            ctx.active_trace,
+            output={"ha.tick_results": [result.model_dump(mode="json") for result in results]},
         )
-        if tick_index == 0 and controls.extra:
-            speakers = {p.actor for p in controls.extra}
-            kept = [p for p in plan.proposals if p.actor not in speakers]
-            plan = plan.model_copy(update={"proposals": [*kept, *controls.extra]})
-        before = len(ctx.events)
-        results.append(step_tick(ctx, command if tick_index == 0 else None, plan))
-        if gateway is not None:
-            await overheard_prose(ctx, gateway, ctx.events[before:])
-        await asyncio.sleep(0)
-        if controls.stop_when is not None and controls.stop_when(ctx.events[before:]):
-            return results
+        ctx.active_trace = None
     limit = ctx.tuning.meeting.max_floor_min // tick_min + MEETING_EXTRA_TICKS
     for _ in range(limit):
         if ctx.runtime.ended or not (meeting_running(ctx) or has_held_attack(ctx)):

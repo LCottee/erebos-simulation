@@ -42,7 +42,7 @@ def test_security_escorts_a_suspect_to_isolation_and_locks_the_cell() -> None:
     assert world.actors[HALE].status == "detained"
     assert world.actors[HALE].held_by == QUINLAN
     assert world.actors[HALE].location == CELL
-    assert world.actors[QUINLAN].location == CELL
+    assert world.actors[QUINLAN].location != CELL
     assert world.doors[CELL_DOOR].locked
     assert world.actors[QUINLAN].activity is None
 

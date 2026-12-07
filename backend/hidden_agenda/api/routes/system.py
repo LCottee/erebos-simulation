@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Request
 
 from hidden_agenda.api.credentials import (
+    ProviderCredentialError,
     public_provider,
     run_provider,
     save_provider,
@@ -25,6 +26,7 @@ from hidden_agenda.llm.manifest import check_models, load_manifest
 from hidden_agenda.llm.providers.base import ProviderError
 
 ACCEPTED = 202
+UNAVAILABLE = 503
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 router = APIRouter(prefix="/v1/system")
@@ -34,7 +36,11 @@ router = APIRouter(prefix="/v1/system")
 async def models(request: Request) -> ModelInventory:
     """Lists every packaged model and whether its file on disk matches the checksum in the manifest."""
     settings: Settings = request.app.state.settings
-    checks = check_models(settings.models_dir, load_manifest(settings.models_dir))
+    checks = await asyncio.to_thread(
+        check_models,
+        settings.models_dir,
+        load_manifest(settings.models_dir),
+    )
     specs = [
         ModelSpec(
             model_id=check.entry.model_id,
@@ -77,12 +83,15 @@ def checked_choice(body: ProviderUpdate, settings: Settings, active: Settings) -
             raise ApiError(INVALID, "provider_rejected", "The endpoint must use https.")
         if not body.remote_model:
             raise ApiError(INVALID, "provider_rejected", "Name the remote model.")
+    key = body.api_key
+    if key is None and body.remote_base_url == active.remote_base_url:
+        key = active.remote_key
     packaged = {entry.model_id for entry in load_manifest(settings.models_dir).models}
     if body.kind == "local" and body.local_model_id not in packaged:
         raise ApiError(INVALID, "provider_rejected", "That model is not packaged with the game.")
     return SavedProvider(
         kind=body.kind, local_model_id=body.local_model_id, remote_base_url=body.remote_base_url,
-        remote_model=body.remote_model, api_key=body.api_key if body.api_key is not None else active.remote_key,
+        remote_model=body.remote_model, api_key=key,
     )  # fmt: skip
 
 
@@ -114,12 +123,26 @@ async def put_provider(body: ProviderUpdate, request: Request) -> ProviderPublic
     settings: Settings = state.settings
     choice = checked_choice(body, settings, state.active)
     candidate_settings = with_saved_provider(settings, choice)
-    setup = build_llm(candidate_settings, state.content, state.http, state.on_status)
+    setup = await asyncio.to_thread(
+        build_llm,
+        candidate_settings,
+        state.content,
+        state.http,
+        state.on_status,
+        state.tracer,
+    )
     if choice.kind == "remote" and (setup.gateway is None or not await probe(setup.gateway, state.content)):
         raise ApiError(INVALID, "provider_rejected", "The endpoint did not answer the test call.")
     if state.llm.server is not None:
         await state.llm.server.stop()
-    save_provider(settings.data_dir, choice)
+    try:
+        save_provider(settings.data_dir, choice)
+    except ProviderCredentialError as error:
+        raise ApiError(
+            UNAVAILABLE,
+            "credential_store_failed",
+            "The operating system could not save the provider key.",
+        ) from error
     state.active, state.llm, state.provider = (
         candidate_settings,
         setup,
@@ -138,6 +161,7 @@ async def put_provider(body: ProviderUpdate, request: Request) -> ProviderPublic
 async def shutdown(request: Request) -> None:
     """Saves every loaded run to disk, then asks Uvicorn to exit cleanly."""
     manager: RunManager = request.app.state.manager
-    for session in manager.sessions.values():
-        session.save()
+    await manager.close()
+    tracer = request.app.state.tracer
+    tracer.shutdown(request.app.state.content.tuning.telemetry.flush_timeout_s)
     request.app.state.server.should_exit = True

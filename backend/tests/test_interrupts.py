@@ -125,3 +125,4 @@ def test_an_activity_without_partial_results_keeps_nothing_when_interrupted() ->
     assert ctx.events[-1].type == "action_interrupted"
     assert not any(e.type == "monitor_feeds" for e in ctx.events)
     assert ctx.state.world.actors[PLAYER].activity is None
+    assert ctx.state.world.player_channels.cameras == []

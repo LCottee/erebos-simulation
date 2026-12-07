@@ -74,7 +74,9 @@ class Cassette:
             CassetteMissError: If there is no such record.
         """
         index = self.served.get(key, 0)
-        matches = [r for r in self.records if r.request_hash == key and r.committed and not r.repair]
+        matches = [
+            record for record in self.records if record.request_hash == key and record.committed and not record.repair
+        ]
         if index >= len(matches):
             raise CassetteMissError(f"no recorded answer for {key[:12]} occurrence {index}")
         self.served[key] = index + 1

@@ -146,7 +146,7 @@ def test_a_brownout_glitches_the_synthetics_camera_once() -> None:
         step_tick(ctx)
     glitches = [event for event in ctx.events if event.type == GLITCH_EVENT]
 
-    assert [glitch.actor for glitch in glitches] == [synthetic]
+    assert [glitch.actor for glitch in glitches] == [None]
 
 
 def test_a_medical_scan_reads_the_synthetic_as_anomalous() -> None:

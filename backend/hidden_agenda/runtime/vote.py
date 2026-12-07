@@ -111,6 +111,8 @@ async def ask_vote(ctx: RunContext, gateway: Gateway, voter: str, nomination: No
         StrategicDecision,
         check=partial(invalid_choice_reason, shown=shown),
         timeout_s=ctx.tuning.latency.commit_cap_s,
+        run_id=ctx.run_id,
+        trace=ctx.active_trace,
     )
     option = chosen_option(result.value, shown) if result.value is not None else None
     return VoteOverride(

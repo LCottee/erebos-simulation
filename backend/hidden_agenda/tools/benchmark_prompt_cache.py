@@ -34,6 +34,7 @@ async def timed_calls(server: LlamaServer, model_id: str, count: int, pinned: bo
                 tier=HardwareTier(ctx=server.tier.ctx, parallel=1),
                 log_path=server.log_path,
                 backoff_s=server.backoff_s,
+                stop_timeout_s=server.stop_timeout_s,
                 on_status=server.on_status,
             )
         )
@@ -101,6 +102,7 @@ async def benchmark(count: int) -> dict[str, dict[str, float]]:
             tier=HardwareTier(ctx=8192, parallel=2),
             log_path=Path("eval/prompt-cache-llama.log"),
             backoff_s=[0, 1],
+            stop_timeout_s=2.0,
             on_status=lambda _status, _detail: None,
         )
     )

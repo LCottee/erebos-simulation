@@ -54,7 +54,19 @@ def clock_step(world: World, rules: RulesTuning) -> Event:
     for actor in sorted(world.actors.values(), key=lambda a: a.id):
         status_ends_t = actor.status_until_t
         if actor.status in TIMED_STATUSES and status_ends_t is not None and status_ends_t <= new_t:
-            changes.append(ActorStatusChanged(actor=actor.id, status="free"))
+            status = actor.status_before_incapacitated if actor.status == "incapacitated" else "free"
+            until_t = actor.status_before_incapacitated_until_t if actor.status == "incapacitated" else None
+            held_by = actor.held_by_before_incapacitated if actor.status == "incapacitated" else None
+            if until_t is not None and until_t <= new_t:
+                status, until_t, held_by = "free", None, None
+            changes.append(
+                ActorStatusChanged(
+                    actor=actor.id,
+                    status=status or "free",
+                    until_t=until_t,
+                    by=held_by,
+                )
+            )
         critical_since_t = actor.critical_since_t
         if (
             actor.status == "critical"

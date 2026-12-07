@@ -7,8 +7,10 @@ command id), refusing the debrief while a run is live, and the developer-only tr
 import time
 from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from hidden_agenda.api.app import create_app
@@ -312,6 +314,39 @@ def test_abandoning_a_stored_run_removes_it_from_the_list(tmp_path: Path) -> Non
 
     assert [listed_run["run_id"] for listed_run in listed] == [created.json()["run_id"]]
     assert old not in [listed_run["run_id"] for listed_run in listed]
+
+
+def test_player_notes_survive_resume(tmp_path: Path) -> None:
+    """Free-text notes and board edges persist with the run database."""
+    settings = Settings(token=TOKEN, data_dir=tmp_path)
+    notes = {
+        "text": "Hale knew about the sample.",
+        "board": [{"a": "char:hale", "b": "item:sample_erb7"}],
+    }
+    with TestClient(create_app(settings)) as first:
+        run_id = create_active_run(first)
+        assert first.put(f"/v1/runs/{run_id}/notes", json=notes, headers=AUTH).status_code == 200
+    with TestClient(create_app(settings)) as second:
+        resumed = second.post(f"/v1/runs/{run_id}/resume", headers=AUTH)
+
+    assert resumed.status_code == 200
+    assert resumed.json()["notes"] == notes
+
+
+def test_active_player_wire_view_omits_foreign_secret_text() -> None:
+    """Live player HTTP responses never contain another actor's secret text."""
+    with TestClient(create_app(Settings(token=TOKEN))) as client:
+        run_id = create_active_run(client)
+        session = cast(FastAPI, client.app).state.manager.get(run_id)
+        ctx = session.run_context()
+        foreign = next(
+            ctx.content.secrets[secret.id].text
+            for secret in ctx.state.world.secrets.values()
+            if secret.holder != ctx.player_id
+        )
+        view = client.get(f"/v1/runs/{run_id}/view", headers=AUTH).text
+
+    assert foreign not in view
 
 
 def test_run_meta_names_the_provider(api: TestClient) -> None:

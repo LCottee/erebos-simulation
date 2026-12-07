@@ -132,8 +132,8 @@ def test_with_no_player_channel_no_prose_is_written() -> None:
     assert ctx.state.world.conversation_records[0].prose == []
 
 
-def test_a_bugged_room_gets_prose_and_the_player_hears_the_lines() -> None:
-    """In a bugged room the exchange gets prose, the player overhears it, and the prose prompt holds no secret."""
+def test_a_bugged_room_gets_prose_without_private_goals_and_the_player_hears_it() -> None:
+    """In a bugged room the prose prompt holds no private goal and the player overhears public lines."""
     ctx, mock, gateway = station("loc:quarters", bugged=True)
 
     asyncio.run(advance(ctx, 5, gateway=gateway))
@@ -144,7 +144,7 @@ def test_a_bugged_room_gets_prose_and_the_player_hears_the_lines() -> None:
         (OKAFOR, "Hale was down in Lab B.", "bug"),
         (VAHL, "Was he.", "bug"),
     ]
-    assert "Keep Vahl quiet" in prompt
+    assert "Keep Vahl quiet" not in prompt
     assert "debts" not in prompt
 
 

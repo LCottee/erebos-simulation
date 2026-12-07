@@ -165,7 +165,7 @@ def thread_block(
 def outcome_block(ctx: RunContext, names: dict[str, str]) -> DebriefBlock:
     """Renders the outcome headline (who boarded the aircraft) and where the incident's item ended up."""
     world = ctx.state.world
-    boarded = [names[a] for a in world.manifest if world.actors[a].status not in {"dead", "departed"}]
+    boarded = [names[a] for a in world.manifest if world.actors[a].status == "departed"]
     template = next(
         (d.text for d in ctx.content.debrief_templates if d.section == "outcome"),
         "{boarded} boarded.",

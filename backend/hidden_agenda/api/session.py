@@ -12,6 +12,8 @@ resends each changed part of the view whole rather than a finer-grained patch.
 import asyncio
 import contextlib
 import hashlib
+import logging
+import re
 import secrets
 import time
 from collections import deque
@@ -67,6 +69,7 @@ from hidden_agenda.api.settings import ProtocolSettings, RunProvider
 from hidden_agenda.content_schemas.models import ContentBundle
 from hidden_agenda.core.models import ActionParams, EndReason, Proposal
 from hidden_agenda.llm.gateway import Gateway
+from hidden_agenda.llm.models import CallRecord
 from hidden_agenda.llm.moderation import hard_blocked
 from hidden_agenda.persistence.store import RunStore, open_store
 from hidden_agenda.runtime.checkpoint import SEED_KEY, checkpoint, resume_run
@@ -82,6 +85,7 @@ from hidden_agenda.runtime.thread_prose import write_all_prose
 from hidden_agenda.runtime.turn import advance, find_interruption, interrupt_activity, run_instant
 from hidden_agenda.scenario.models import GenerationFailed
 from hidden_agenda.sim.models import Event
+from hidden_agenda.telemetry.tracer import NullTracer, Tracer
 
 CONFLICT = 409
 INVALID = 422
@@ -104,6 +108,10 @@ T_KEY = "t"
 UPDATED_KEY = "updated_at"
 PROVIDER_KEY = "provider_kind"
 MODEL_KEY = "model_label"
+NOTES_KEY = "notes"
+COMMANDS_KEY = "commands"
+RUN_ID_PATTERN = re.compile(r"^run:[0-9a-f]+$")
+LOG = logging.getLogger(__name__)
 
 
 class ApiError(Exception):
@@ -130,6 +138,12 @@ class StoredCommand(BaseModel):
 
     body_hash: str
     accepted: CommandAccepted
+
+
+class StoredCommands(BaseModel):
+    """Player command replies keyed by client command id."""
+
+    entries: dict[str, StoredCommand] = {}
 
 
 def end_reason(ctx: RunContext) -> EndReason:
@@ -163,7 +177,13 @@ class RunSession:
     """
 
     def __init__(
-        self, run_id: str, seed: int, player_name: str, protocol: ProtocolSettings, gateway: Gateway | None
+        self,
+        run_id: str,
+        seed: int,
+        player_name: str,
+        protocol: ProtocolSettings,
+        gateway: Gateway | None,
+        tracer: Tracer | None = None,
     ) -> None:
         """Creates a session in the `generating` state; the run context arrives when generation finishes."""
         self.run_id = run_id
@@ -171,7 +191,8 @@ class RunSession:
         self.seed = seed
         self.player_name = player_name
         self.protocol = protocol
-        self.gateway = gateway
+        self.gateway = gateway.for_run() if gateway is not None else None
+        self.tracer = tracer or NullTracer()
         self.status: RunStatus = "generating"
         self.ctx: RunContext | None = None
         self.store: RunStore | None = None
@@ -279,22 +300,54 @@ class RunSession:
         """
         if self.ctx is None or self.store is None:
             return
-        checkpoint(self.ctx, self.store)
-        if self.gateway is not None:
-            stored_calls = self.store.call_count()
-            self.store.append_calls(self.gateway.cassette.records[stored_calls:])
         self.updated_at = datetime.now(UTC)
         meta = self.meta()
-        self.store.write_meta(
-            {
-                STATUS_KEY: meta.status,
-                NAME_KEY: meta.player_name,
-                T_KEY: str(meta.t),
-                UPDATED_KEY: meta.updated_at.isoformat(),
-                PROVIDER_KEY: meta.provider_kind,
-                MODEL_KEY: meta.model_label or "",
-            }
+        values = {
+            STATUS_KEY: meta.status,
+            NAME_KEY: meta.player_name,
+            T_KEY: str(meta.t),
+            UPDATED_KEY: meta.updated_at.isoformat(),
+            PROVIDER_KEY: meta.provider_kind,
+            MODEL_KEY: meta.model_label or "",
+            NOTES_KEY: self.notes.model_dump_json(),
+            COMMANDS_KEY: StoredCommands(entries=self.commands).model_dump_json(),
+        }
+        calls: list[CallRecord] = []
+        if self.gateway is not None:
+            calls = self.gateway.cassette.records[self.store.call_count() :]
+        checkpoint(
+            self.ctx,
+            self.store,
+            calls,
+            values,
         )
+
+    def background_done(self, task: asyncio.Task[None]) -> None:
+        """Records an unexpected background failure in the run stream."""
+        if task.cancelled():
+            return
+        error = task.exception()
+        if error is None:
+            return
+        LOG.error(
+            "Run background task failed",
+            exc_info=(type(error), error, error.__traceback__),
+            extra={"run_id": self.run_id},
+        )
+        self.status = "failed"
+        self.emit("run.failed", MessagePayload(message=FAILED_TEXT))
+
+    async def close(self) -> None:
+        """Cancels outstanding work and saves a consistent state at the next safe boundary."""
+        tasks = [
+            task for task in (self.task, self.speculation, self.debrief_task) if task is not None and not task.done()
+        ]
+        for task in tasks:
+            task.cancel()
+        for task in tasks:
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
+        self.save()
 
     async def generate(self, content: ContentBundle, path: Path | None) -> None:
         """Generates the scenario in a worker thread, then emits `run.ready`, or `run.failed` if generation gave up.
@@ -304,10 +357,23 @@ class RunSession:
             path: The run's SQLite file; None keeps the database in memory.
         """
         self.emit("run.progress", RunProgressPayload(phase="generating", detail="Assigning quarters"))
+        trace = self.tracer.start_trace(
+            self.run_id,
+            "generate",
+            {"ha.seed": self.seed, "ha.player_name": self.player_name},
+        )
         try:
-            ctx = await asyncio.to_thread(start_run, content, self.seed, self.player_name)
+            ctx = await asyncio.to_thread(
+                start_run,
+                content,
+                self.seed,
+                self.player_name,
+                self.run_id,
+                self.tracer,
+            )
         except GenerationFailed:
             self.status = "failed"
+            self.tracer.end_trace(trace, error="generation_failed")
             self.emit("run.failed", MessagePayload(message=FAILED_TEXT))
             return
         ctx.flavour = await write_flavour(ctx, self.gateway) if self.gateway is not None else fallback_flavour(ctx)
@@ -317,6 +383,7 @@ class RunSession:
         self.save()
         view = self.view()
         self.last_view = view
+        self.tracer.end_trace(trace, output={"ha.status": "active"})
         self.emit("run.ready", RunReadyPayload(view=view))
 
     def find_option(self, command: Command) -> PlayerOption:
@@ -359,7 +426,18 @@ class RunSession:
         if option.text_max is not None:
             if not text or len(text) > option.text_max:
                 raise ApiError(INVALID, "invalid_params", "The message is empty or too long.")
-            if hard_blocked(text, self.run_context().content.llm.hard_block) is not None:
+            category = hard_blocked(text, self.run_context().content.llm.hard_block)
+            if category is not None:
+                guard = self.tracer.start_span(
+                    None,
+                    "guard:moderation",
+                    as_type="guardrail",
+                    attributes={"ha.decision": "block", "ha.category": category},
+                )
+                self.tracer.end_span(
+                    guard,
+                    attributes={"ha.decision": "block", "ha.category": category},
+                )
                 raise ApiError(INVALID, "content_refused", REFUSED_TEXT)
             params = params.model_copy(update={"text": text})
         return Proposal(
@@ -404,11 +482,19 @@ class RunSession:
                 cost_min=option.cost_min,
             )
             self.task = asyncio.create_task(self.resolve(action_id, proposal, option.cost_min))
+            self.task.add_done_callback(self.background_done)
             self.emit(
                 "action.accepted",
                 ActionAcceptedPayload(action_id=action_id, cost_min=option.cost_min),
             )
         self.commands[command.client_cmd_id] = StoredCommand(body_hash=body_hash, accepted=accepted)
+        if self.store is not None:
+            self.store.log_command(self.run_context().state.world.t, proposal)
+            self.store.write_meta(
+                {
+                    COMMANDS_KEY: StoredCommands(entries=self.commands).model_dump_json(),
+                }
+            )
         return accepted
 
     async def resolve(self, action_id: str, proposal: Proposal, cost_min: int) -> None:
@@ -457,9 +543,18 @@ class RunSession:
         if interruptions:
             self.emit("action.interrupted", self.interruption(action_id, interruptions[0], refunded_min))
         else:
+            committed = next(
+                (
+                    event
+                    for event in reversed(ctx.events[first_new_event:])
+                    if event.actor == proposal.actor and event.type in {proposal.def_id, proposal.def_id + ".started"}
+                ),
+                None,
+            )
+            outcome = committed.outcome if committed is not None else "partial"
             self.emit(
                 "action.completed",
-                ActionCompletedPayload(action_id=action_id, t=ctx.state.world.t, outcome="success"),
+                ActionCompletedPayload(action_id=action_id, t=ctx.state.world.t, outcome=outcome),
             )
         self.push_delta()
         await self.drive()
@@ -488,7 +583,18 @@ class RunSession:
         """
         if self.gateway is None:
             return
-        self.prose = await write_all_prose(self.run_context(), self.gateway)
+        trace = self.tracer.start_trace(
+            self.run_id,
+            "debrief",
+            {"ha.run_id": self.run_id},
+        )
+        ctx = self.run_context()
+        ctx.active_trace = trace
+        try:
+            self.prose = await write_all_prose(ctx, self.gateway)
+            self.tracer.end_trace(trace, output={"ha.thread_count": len(self.prose)})
+        finally:
+            ctx.active_trace = None
         self.save()
         self.emit("debrief.section_ready", DebriefSectionReadyPayload(section_id=THREADS_SECTION))
 
@@ -691,6 +797,7 @@ class RunManager:
         data_dir: Path | None,
         protocol: ProtocolSettings,
         gateway: Gateway | None,
+        tracer: Tracer | None = None,
     ) -> None:
         """Creates the manager.
 
@@ -704,12 +811,18 @@ class RunManager:
         self.data_dir = data_dir
         self.protocol = protocol
         self.gateway = gateway
+        self.tracer = tracer or NullTracer()
         self.provider = RunProvider()
         self.sessions: dict[str, RunSession] = {}
 
     def active(self) -> RunSession | None:
         """Returns the loaded run that is generating or in progress, if any."""
         return next((s for s in self.sessions.values() if s.status in {"generating", "active"}), None)
+
+    async def close(self) -> None:
+        """Stops every loaded run and saves its last committed state."""
+        for session in self.sessions.values():
+            await session.close()
 
     def stored_active(self) -> RunMeta | None:
         """Returns a run saved as in progress in `data_dir` but not loaded, such as one left behind by a restart."""
@@ -739,6 +852,8 @@ class RunManager:
         """
         if self.data_dir is None:
             return None
+        if RUN_ID_PATTERN.fullmatch(run_id) is None:
+            raise ApiError(404, "not_found", "Not found.")
         self.data_dir.mkdir(parents=True, exist_ok=True)
         return self.data_dir / f"{run_id.split(':', 1)[1]}.sqlite"
 
@@ -778,10 +893,18 @@ class RunManager:
             open_store(saved_path).write_meta({STATUS_KEY: "abandoned"})
         run_id = f"run:{int(time.time() * 1000):x}{secrets.token_hex(5)}"
         run_seed = seed if seed is not None else secrets.randbits(SEED_BITS)
-        session = RunSession(run_id, run_seed, player_name, self.protocol, self.gateway)
+        session = RunSession(
+            run_id,
+            run_seed,
+            player_name,
+            self.protocol,
+            self.gateway,
+            self.tracer,
+        )
         session.provider = self.provider
         self.sessions[run_id] = session
         session.task = asyncio.create_task(session.generate(self.content, self.path_for(run_id)))
+        session.task.add_done_callback(session.background_done)
         return session
 
     def resume(self, run_id: str) -> RunSession:
@@ -793,21 +916,42 @@ class RunManager:
         """
         if run_id in self.sessions:
             return self.sessions[run_id]
+        active = self.active()
+        if active is not None and active.run_id != run_id:
+            raise ApiError(CONFLICT, "run_active", "A run is already in progress.")
         path = self.path_for(run_id)
         if path is None or not path.exists():
             raise ApiError(404, "not_found", "Not found.")
         store = open_store(path)
+        meta = store.read_meta()
+        if meta.get(STATUS_KEY) not in {"active", "ended"}:
+            raise ApiError(404, "not_found", "Not found.")
         try:
             ctx = resume_run(self.content, store)
         except ValueError as error:
             raise ApiError(CONFLICT, "run_incompatible", "This run was saved by a different version.") from error
         player_name = ctx.state.world.actors[ctx.player_id].name
-        meta = store.read_meta()
         played_with = RunProvider.model_validate(
             {"kind": meta.get(PROVIDER_KEY, "none"), "model_label": meta.get(MODEL_KEY) or None}
         )
-        session = RunSession(run_id, ctx.seed, player_name, self.protocol, self.gateway)
+        session = RunSession(
+            run_id,
+            ctx.seed,
+            player_name,
+            self.protocol,
+            self.gateway,
+            self.tracer,
+        )
+        ctx.run_id = run_id
+        ctx.tracer = self.tracer
         session.provider = played_with
+        if self.gateway is not None:
+            session.gateway = self.gateway.for_run(store.load_calls())
+        if NOTES_KEY in meta:
+            session.notes = PlayerNotes.model_validate_json(meta[NOTES_KEY])
+        if COMMANDS_KEY in meta:
+            session.commands = StoredCommands.model_validate_json(meta[COMMANDS_KEY]).entries
+            session.actions = len(session.commands)
         session.ctx, session.store, session.status = (
             ctx,
             store,

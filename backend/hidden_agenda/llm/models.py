@@ -75,6 +75,12 @@ class CallState[T: BaseModel](BaseModel):
     output: type[T]
     check: Callable[[T], str | None] | None
     on_token: Callable[[str], None] | None
+    run_id: str | None = None
+    trace: object | None = None
+    root_span: object | None = None
+    queue_wait_ms: int | None = None
+    raw_text: str | None = None
+    tokens_in: int = 0
 
 
 class LlamaServerConfig(BaseModel):
@@ -87,6 +93,7 @@ class LlamaServerConfig(BaseModel):
     tier: HardwareTier
     log_path: Path
     backoff_s: list[int]
+    stop_timeout_s: float
     on_status: Callable[[str, str | None], None]
 
 

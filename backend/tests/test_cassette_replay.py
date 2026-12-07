@@ -18,6 +18,18 @@ FIXTURE = Path(__file__).resolve().parent / "fixtures" / "cassettes" / "seed3_sh
 SIDECAR = FIXTURE.with_suffix(".json")
 
 
+def test_live_sessions_do_not_share_a_cassette() -> None:
+    """Calls from separate runs are recorded into separate cassettes."""
+    shared = Gateway(None, Cassette(), "mock", content().llm.repair_message, parallel=2)
+    first = RunSession("run:first", 1, "Ash", ProtocolSettings(), shared)
+    second = RunSession("run:second", 2, "Ash", ProtocolSettings(), shared)
+
+    assert first.gateway is not None and second.gateway is not None
+    assert first.gateway is not second.gateway
+    assert first.gateway.cassette is not second.gateway.cassette
+    assert shared.cassette.records == []
+
+
 @pytest.mark.skipif(not FIXTURE.exists(), reason="live cassette has not been recorded")
 def test_short_live_run_replays_exactly() -> None:
     """The replay follows the committed commands and reproduces the live event hash."""

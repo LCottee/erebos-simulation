@@ -40,7 +40,7 @@ def trait_score(tags: list[str], traits: Traits) -> float:
 
 def completes(option: ActionOption, objective: ObjectiveView, actor: str) -> bool:
     """Checks whether the NPC believes taking the option would make an unmet objective true (docs/03 §4.1)."""
-    overlap = bool({*option.entities, actor} & set(objective.entities))
+    overlap = bool((set(option.entities) - {actor}) & set(objective.entities))
     unmet = set(objective.unmet_predicates)
     return overlap and not objective.believed_met and bool(unmet) and unmet <= set(option.advances)
 
@@ -52,7 +52,7 @@ def relevance(option: ActionOption, view: KnowledgeView, tuning: UtilityTuning) 
     it, involves its entities and advances one of its conditions, only involves its entities, or
     none of these. The best product over all objectives is returned.
     """
-    entities = {*option.entities, view.actor}
+    entities = set(option.entities) - {view.actor}
     best = 0.0
     for objective in view.objectives:
         overlap = bool(entities & set(objective.entities))

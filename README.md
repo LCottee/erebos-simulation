@@ -139,9 +139,24 @@ backend/.venv/bin/python tools/packaging/build_backend.py --llama-binary /path/t
 
 The output goes to `dist/hidden-agenda-backend/`. Build on the operating system you are targeting; a Windows build must be made on Windows.
 
+### Optional Langfuse tracing
+
+Tracing is off by default and is for developer inspection only. It is not bundled in the packaged player build.
+
+```bash
+export HA_TRACING=langfuse
+export LANGFUSE_PUBLIC_KEY=...
+export LANGFUSE_SECRET_KEY=...
+export LANGFUSE_HOST=http://127.0.0.1:3000
+```
+
+Start the backend with `--dev`, create a run, and open
+`http://127.0.0.1:47613/v1/dev/runs/<run-id>/trace` for the Langfuse URL.
+No API key, bearer token, blocked text or provider credentials are sent as trace data.
+
 ## Choosing a language model
 
-The terminal client, the evaluation harness and the server all read the same `HA_*` environment variables. In the running game, the Unity client sets the provider through `PUT /v1/system/provider` instead. That route tests the model with a short call before saving it to `provider.json` in the data folder; the file is readable only by the current user, and the API key is never returned or logged.
+The terminal client, the evaluation harness and the server all read the same `HA_*` environment variables. In the running game, the Unity client sets the provider through `PUT /v1/system/provider` instead. That route tests the model with a short call before saving public provider settings to `provider.json`; the API key is kept in the operating-system credential store and is never returned or logged.
 
 | Mode | Variables | Notes |
 |---|---|---|

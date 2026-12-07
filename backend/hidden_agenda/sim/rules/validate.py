@@ -13,7 +13,9 @@ from hidden_agenda.sim.models import (
     AbilityUsed,
     Activity,
     ActorActivity,
+    ChannelsSet,
     Event,
+    PlayerChannels,
     RuleContext,
     StateChange,
     ValidationResult,
@@ -107,6 +109,7 @@ def execute(ctx: RuleContext, proposal: Proposal) -> list[Event]:
     tick_min = ctx.tuning.rules.tick_min
     ticks = ticks_for(action_cost(definition, proposal, ctx.world, ctx.tuning), tick_min)
     finishing = finishes_activity(ctx, proposal)
+    controls_channels = any(effect.effect == "set_channels" for effect in definition.effects)
     if ticks > 1 and not finishing:
         activity = Activity(
             action_id=proposal.id or "",
@@ -117,7 +120,10 @@ def execute(ctx: RuleContext, proposal: Proposal) -> list[Event]:
             intent_id=proposal.intent_id,
             source=proposal.source,
         )
-        started = make_event(ctx, proposal, [ActorActivity(actor=proposal.actor, activity=activity)], targets=[])
+        changes: list[StateChange] = [ActorActivity(actor=proposal.actor, activity=activity)]
+        if controls_channels:
+            changes.append(ChannelsSet(channels=PlayerChannels(cameras=proposal.params.cameras)))
+        started = make_event(ctx, proposal, changes, targets=[])
         return [started.model_copy(update={"type": definition.id + STARTED_SUFFIX})]
     pending = Pending()
     if definition.executor is not None:
@@ -128,6 +134,10 @@ def execute(ctx: RuleContext, proposal: Proposal) -> list[Event]:
     if finishing and events:
         cleared: list[StateChange] = [ActorActivity(actor=proposal.actor, activity=None)]
         events[0] = events[0].model_copy(update={"changes": [*cleared, *events[0].changes]})
+    if finishing and controls_channels and events:
+        events[0] = events[0].model_copy(
+            update={"changes": [*events[0].changes, ChannelsSet(channels=PlayerChannels())]}
+        )
     if definition.uses and events and events[0].outcome != "failure":
         spent = AbilityUsed(actor=proposal.actor, ability_id=definition.uses.ability_id)
         events[0] = events[0].model_copy(update={"changes": [*events[0].changes, spent]})

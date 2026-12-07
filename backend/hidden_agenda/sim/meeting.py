@@ -410,6 +410,8 @@ def verdict(ctx: RuleContext, meeting: Meeting, nomination: Nomination, present_
         heard[leading] = heard[leading].model_copy(update={"passed": False})
         return [*heard, nomination]
     passed = has_majority and not blocked and yes_count > leading_yes_count
+    if passed:
+        heard = [earlier.model_copy(update={"passed": False}) if earlier.passed else earlier for earlier in heard]
     return [*heard, nomination.model_copy(update={"passed": passed})]
 
 

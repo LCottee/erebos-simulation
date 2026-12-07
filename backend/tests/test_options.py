@@ -84,6 +84,27 @@ def test_a_met_objective_gives_full_relevance_not_completes() -> None:
     assert round(ranked[0].utility, 6) == round(ctx.tuning.utility.full, 6)
 
 
+def test_an_actor_does_not_make_every_self_action_complete_an_objective() -> None:
+    """Including the actor itself is not enough to advance that actor's objective."""
+    ctx = station()
+    objective = ObjectiveView(
+        id="obj:x",
+        text="Escape",
+        kind="core",
+        priority=1.0,
+        entities=[OKAFOR],
+        predicates=["departed"],
+        believed_met=False,
+        unmet_predicates=["departed"],
+    )
+    wait = option("self", ["departed"]).model_copy(update={"entities": [OKAFOR]})
+    view = view_of(ctx).model_copy(update={"objectives": [objective], "options": [wait]})
+
+    ranked = scored(ctx, view)
+
+    assert not ranked[0].pinned
+
+
 def give_to_brandt(ranked: list[ScoredOption]) -> ScoredOption:
     """Returns the scored option to give something to Brandt."""
     return next(

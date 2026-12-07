@@ -137,6 +137,8 @@ async def write_flavour(ctx: RunContext, gateway: Gateway) -> Flavour:
             Flavour,
             check=lambda f: flavour_problem(ctx, f, prompt),
             timeout_s=ctx.tuning.latency.flavour_timeout_s,
+            run_id=ctx.run_id,
+            trace=ctx.active_trace,
         )
         if result.value is not None:
             return result.value

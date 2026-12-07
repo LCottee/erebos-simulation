@@ -27,6 +27,9 @@ namespace HiddenAgenda.Net
         private readonly BackendClient client;
         private readonly PlayerViewStore store;
         private readonly MainThreadDispatcher dispatcher;
+        private string currentRunId;
+        private CancellationToken lifetimeToken;
+        private int resyncing;
 
         public event Action<object> EnvelopeReceived;
 
@@ -50,6 +53,8 @@ namespace HiddenAgenda.Net
             CancellationToken cancellationToken
         )
         {
+            currentRunId = runId;
+            lifetimeToken = cancellationToken;
             var attempt = 0;
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -77,6 +82,10 @@ namespace HiddenAgenda.Net
                 {
                     Debug.LogWarning($"WebSocket connection failed: {exception.Message}");
                 }
+                catch (BackendError exception)
+                {
+                    Debug.LogWarning($"WebSocket catch-up failed: {exception.Message}");
+                }
 
                 if (cancellationToken.IsCancellationRequested)
                 {
@@ -86,7 +95,6 @@ namespace HiddenAgenda.Net
                 var delay = Backoff[Math.Min(attempt, Backoff.Length - 1)];
                 attempt++;
                 await Task.Delay(delay, cancellationToken);
-                await Resync(runId, cancellationToken);
             }
         }
 
@@ -162,6 +170,10 @@ namespace HiddenAgenda.Net
             {
                 if (!store.Accept(header.Seq))
                 {
+                    if (store.HasGap(header.Seq))
+                    {
+                        RequestResync();
+                    }
                     return;
                 }
 
@@ -179,6 +191,41 @@ namespace HiddenAgenda.Net
                     EnvelopeReceived?.Invoke(payload);
                 }
             });
+        }
+
+        private void RequestResync()
+        {
+            if (string.IsNullOrEmpty(currentRunId) ||
+                lifetimeToken.IsCancellationRequested ||
+                Interlocked.Exchange(ref resyncing, 1) != 0)
+            {
+                return;
+            }
+
+            _ = ResyncAfterGap();
+        }
+
+        private async Task ResyncAfterGap()
+        {
+            try
+            {
+                await Resync(currentRunId, lifetimeToken);
+            }
+            catch (OperationCanceledException) when (lifetimeToken.IsCancellationRequested)
+            {
+            }
+            catch (BackendError exception)
+            {
+                Debug.LogWarning($"WebSocket catch-up failed: {exception.Message}");
+            }
+            catch (HttpRequestException exception)
+            {
+                Debug.LogWarning($"WebSocket catch-up failed: {exception.Message}");
+            }
+            finally
+            {
+                Interlocked.Exchange(ref resyncing, 0);
+            }
         }
     }
 }

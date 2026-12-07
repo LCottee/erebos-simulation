@@ -22,8 +22,11 @@ def main() -> None:
     fixture = Fixture(world=golden_world(), minds=Minds(), incident=INCIDENT)
     dumped = fixture.model_dump(mode="json", exclude_defaults=True)
     dumped.setdefault("minds", {})
-    FIXTURE.write_text(HEADER + yaml.safe_dump(dumped, sort_keys=True, allow_unicode=True))
-    HASH_FILE.write_text(log_hash(run_to_end()) + "\n")
+    FIXTURE.write_text(
+        HEADER + yaml.safe_dump(dumped, sort_keys=True, allow_unicode=True),
+        encoding="utf-8",
+    )
+    HASH_FILE.write_text(log_hash(run_to_end()) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

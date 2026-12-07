@@ -38,8 +38,13 @@ namespace HiddenAgenda
 
         public void Reset(PlayerView view, long? sequence = null)
         {
+            var next = sequence ?? view.Seq;
+            if (View != null && View.RunId == view.RunId && next < LastSeq)
+            {
+                return;
+            }
             View = view;
-            LastSeq = sequence ?? view.Seq;
+            LastSeq = next;
             foreach (var slice in AllSlices)
             {
                 Changed?.Invoke(slice);
@@ -57,9 +62,18 @@ namespace HiddenAgenda
             {
                 return false;
             }
+            if (View != null && seq.Value > LastSeq + 1)
+            {
+                return false;
+            }
 
             LastSeq = seq.Value;
             return true;
+        }
+
+        public bool HasGap(long? seq)
+        {
+            return View != null && seq.HasValue && seq.Value > LastSeq + 1;
         }
 
         public void Apply(ViewDelta delta)

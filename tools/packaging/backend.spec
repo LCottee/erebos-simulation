@@ -13,6 +13,7 @@ NAME = "hidden-agenda-backend"
 hidden = [m for m in collect_submodules("hidden_agenda") if not m.startswith("hidden_agenda.tools")]
 hidden += collect_submodules("uvicorn")
 hidden += collect_submodules("websockets")
+hidden += collect_submodules("keyring")
 datas = [(str(BACKEND / "hidden_agenda" / "api" / "static"), "hidden_agenda/api/static")]
 
 analysis = Analysis(

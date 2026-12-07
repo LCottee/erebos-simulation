@@ -64,7 +64,7 @@ def force_rolls(ctx: RunContext, probability: float) -> None:
 
 
 def dramatic(actor: str) -> Proposal:
-    """Builds a strategic proposal by the actor to destroy Hale's glove, which counts as a dramatic action."""
+    """Builds a strategic proposal by the actor to destroy Hale's glove, a dramatic action."""
     return proposal(actor, "destroy_item", item="item:glove_hale").model_copy(update={"source": "strategic"})
 
 

@@ -11,7 +11,7 @@ preconditions:
 executor: confess
 perception_scope: station_audio
 dramatic: true
-text_param: { max_length: 400 }
+text_param: { max_length: 400, guard_secrets: false }
 utility: { advances: [secret_exposed], risk: 0.4 }
 anim: talk
 label: "Confess: {secret}"

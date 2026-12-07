@@ -248,6 +248,21 @@ staff (Okafor, Hale, Vahl). The door stays `restricted`, so the
 `systems` tag still cannot open it remotely. docs/05 §5's no-NPC
 path {e3, e5} is reachable again (closes Q-14) | Owner: "give
 player cold store access". |
+| D-50 | **Culprit intent is incident-specific and protected.**
+Each incident declares its culprit's core objective. Taking ERB-7 is
+also an incident-only secret, so it never enters a talker prompt as
+unrestricted information. The option scorer never counts the actor
+itself as evidence that an objective entity is involved | Owner
+review decision, 2026-12-07. |
+| D-51 | **Camera toggle accepts station systems access or the admin
+password.** This closes Q-15 and matches footage erasure | Owner
+review decision, 2026-12-07. |
+| D-52 | **The local minimum remains 8 GB VRAM, with 16 GB
+recommended.** Model qualification remains a separate live-eval
+decision | Owner review decision, 2026-12-07. |
+| D-53 | **Remote provider keys belong to the OS credential store.**
+`provider.json` contains public provider settings only; the key never
+enters a run DB or JSON file | Owner review decision, 2026-12-07. |
 ## Proposed designer defaults (build to these unless overturned)
 | ID | Proposal | Why |
 |---|---|---|
@@ -702,10 +717,11 @@ once it closes. A station-audio event (`converse.interruptible_by`)
 ends the conversation with an `action.interrupted` alert and no
 refund. An incapacitated or critical player's run is driven tick by
 tick | `api/session.py` |
-| I-57 | **Provider settings.** The choice and the key live in
-`{data_dir}/provider.json` (mode 0600), never in a run DB,
-`llm_calls` or a response. A remote endpoint is probed with the
-`probe` profile before it replaces the active one. `POST /v1/runs`
+| I-57 | **Provider settings.** Public choice fields live in
+`{data_dir}/provider.json` (mode 0600); the remote key lives in the
+operating-system credential store, never in a run DB, `llm_calls` or
+a response. A remote endpoint is probed with the `probe` profile
+before it replaces the active one. `POST /v1/runs`
 returns 503 `model_unavailable` for a missing or failed local model
 | `api/credentials.py`, `api/routes/system.py` |
 | I-58 | **Run slot and protocol.** Each save upserts public meta
@@ -733,10 +749,6 @@ Q-12 to Q-14 by D-47 to D-49. These need an owner decision; the
 placeholder is what the code does now.
 | ID | Question | Placeholder in code |
 |---|---|---|
-| Q-15 | Should `camera_toggle` accept the admin password
-(`access_or_admin`) like `erase_footage`? `slot_requires` lists
-`has_admin`, but only `systems` can toggle, so an admin accomplice
-re-rolls and the helper is nearly always Reyes | `systems` only |
 | Q-16 | How do NPCs pick `no_confidence` and `strike_seat`
 nominations, and what is a vote's objective term? Both need
 objective tags that do not exist | NPCs never nominate these;
@@ -791,6 +803,9 @@ Can timeout-heavy 4B play be accepted as an accessibility tier, or
 must cognition cadence/slot allocation change before packaging it as
 the automatic local default? | Model behaviour needs a human tuning
 decision; do not claim L04/M6 certification |
+| Q-34 | Should the tracing import stay lazy as implemented, with
+Langfuse loaded only after `HA_TRACING=langfuse` and credentials pass?
+| Use the lazy implementation now; packaged builds ignore tracing |
 ## Known gaps
 Not decisions, just work not done yet. Each needs no owner input,
 only time.

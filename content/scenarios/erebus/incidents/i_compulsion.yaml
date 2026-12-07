@@ -5,6 +5,8 @@ slots: [culprit, unwitting_helper, false_suspect, witness_partial]
 slot_requires:
   unwitting_helper: { any: [ { check: has_access, tag: systems }, { check: has_admin }, { check: has_ability, ability: jury_rig_camera } ] }
 requires_secret: { culprit: [secret:exposed] }
+culprit_objective: obj:get_on_aircraft
+culprit_secret: secret:stole_sample
 steps:
   # The helper takes CAM-05 down: from the control room with systems access, or by hand.
   - { id: s1, actor: unwitting_helper, do: move, to: loc:control, window: ["01:00", "01:30"],

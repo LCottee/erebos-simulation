@@ -52,10 +52,13 @@ def guard_of(world: World, actor_id: str) -> ActorId | None:
         activity = other.activity
         if (
             other.status == "free"
-            and other.location == target.location
             and activity is not None
             and activity.action_def_id == "guard"
             and activity.params.target == actor_id
+            and (
+                other.location == target.location
+                or ((door := cell_door(world)) is not None and {other.location, target.location} == {door.a, door.b})
+            )
         ):
             return other.id
     return None
@@ -64,6 +67,21 @@ def guard_of(world: World, actor_id: str) -> ActorId | None:
 def human_id(world: World) -> ActorId | None:
     """Returns the player's actor id, or None if no actor is controlled by a human."""
     return next((a.id for a in world.actors.values() if a.controller == "human"), None)
+
+
+def watched_cameras(world: World) -> list[str]:
+    """Returns camera ids the player is actively watching from a terminal."""
+    player_id = human_id(world)
+    if player_id is None:
+        return []
+    player = world.actors[player_id]
+    if (
+        player.status not in {"free", "restrained", "detained"}
+        or not world.locations[player.location].has_terminal
+        or world.conversation is not None
+    ):
+        return []
+    return list(world.player_channels.cameras)
 
 
 def meeting_present(world: World) -> list[ActorId]:

@@ -243,6 +243,14 @@ def _apply_actor(world: World, change: ActorChange) -> None:
                 actor.outside_since_t = None
         case ActorStatusChanged():
             actor.critical_since_t = world.t if change.status == "critical" else None
+            if change.status == "incapacitated" and actor.status != "incapacitated":
+                actor.status_before_incapacitated = actor.status
+                actor.status_before_incapacitated_until_t = actor.status_until_t
+                actor.held_by_before_incapacitated = actor.held_by
+            if actor.status == "incapacitated" and change.status != "incapacitated":
+                actor.status_before_incapacitated = None
+                actor.status_before_incapacitated_until_t = None
+                actor.held_by_before_incapacitated = None
             actor.status = change.status
             actor.status_until_t = change.until_t
             actor.held_by = change.by

@@ -175,6 +175,8 @@ async def ask_reflector(
         Reflection,
         check=lambda r: reflection_problem(r, given),
         timeout_s=ctx.tuning.latency.commit_cap_s,
+        run_id=ctx.run_id,
+        trace=ctx.active_trace,
     )
 
 

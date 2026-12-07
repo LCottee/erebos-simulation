@@ -17,6 +17,7 @@ from hidden_agenda.agents.models import ConversationTurn, TalkReplyRules
 from hidden_agenda.agents.prompts import belief_word, clock, name_of, prop_text
 from hidden_agenda.content_schemas.models import (
     ActorTemplate,
+    ContentBundle,
     DisclosureTuning,
     PromptTemplate,
     PromptTuning,
@@ -230,14 +231,21 @@ def guard_say(say: str, guarded: list[str], deflect: str) -> tuple[str, bool]:
     return f"{say[: min(hits)].rstrip()} {deflect}".strip(), True
 
 
-def accepted_requests(turn: ConversationTurn, accept_words: list[str]) -> list[DemandRef]:
+def accepted_requests(
+    turn: ConversationTurn,
+    accept_words: list[str],
+    refuse_words: list[str],
+) -> list[DemandRef]:
     """Returns the player requests the NPC's reply agrees to.
 
     A reply that plainly agrees (its first word is in `accept_words`, such as "yes") counts as
     accepting even when the model's structured `decisions` say it refused.
     """
-    first = re.match(r"\W*(\w+)", turn.say.lower())
+    first = re.match(r"\W*([a-z']+)", turn.say.lower())
     says_yes = first is not None and first.group(1) in accept_words
+    says_no = first is not None and first.group(1) in refuse_words
+    if says_no:
+        return []
     kinds = {"accept_request"} | ({"refuse_request"} if says_yes else set())
     acts = turn.interpreted_acts
     accepted: list[DemandRef] = []
@@ -257,7 +265,7 @@ def check_talker_reply(
     turn: ConversationTurn,
     talk: TalkInput,
     keywords: dict[str, list[str]],
-    predicates: set[str],
+    content: ContentBundle,
     rules: TalkReplyRules,
 ) -> TalkOutcome:
     """Applies the deterministic checks of docs/03 §6.3 to the talker's answer.
@@ -270,7 +278,7 @@ def check_talker_reply(
         turn: The talker's parsed answer.
         talk: The inputs the prompt was built from.
         keywords: Regular expressions per secret id that would give the secret away.
-        predicates: Every predicate name in the content.
+        content: The predicate vocabulary and named time slots.
         rules: Patience and agreement words used for the reply checks.
     """
     known = set(talk.view.names)
@@ -282,15 +290,14 @@ def check_talker_reply(
     player_claims: list[Proposition] = []
     taken_as: list[str] = []
     for act in turn.interpreted_acts:
-        prop = known_proposition(act.prop, known, predicates)
+        prop = known_proposition(act.prop, known, content)
         taken_as.append(f"{act.act}: {prop_text(talk.view, prop)}" if prop else act.act)
         if prop is not None and act.act in CLAIM_ACTS:
             player_claims.append(prop)
     npc_claims = [
         prop
         for decision in turn.decisions
-        if decision.kind in CLAIM_DECISIONS
-        and (prop := known_proposition(decision.prop, known, predicates)) is not None
+        if decision.kind in CLAIM_DECISIONS and (prop := known_proposition(decision.prop, known, content)) is not None
     ]
     return TalkOutcome(
         say=say,
@@ -298,7 +305,7 @@ def check_talker_reply(
         npc_claims=npc_claims,
         player_claims=player_claims,
         taken_as=taken_as,
-        accepted=accepted_requests(turn, rules.accept_words),
+        accepted=accepted_requests(turn, rules.accept_words, rules.refuse_words),
         end=turn.end_conversation and talk.patience < rules.leave_below,
         slipped=slipped,
     )

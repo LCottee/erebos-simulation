@@ -12,7 +12,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from hidden_agenda.content_schemas.models import ContentBundle, Tuning
+from hidden_agenda.content_schemas.models import ContentBundle, FeedAnim, Tuning
 from hidden_agenda.core.ids import (
     ActorId,
     CameraId,
@@ -132,6 +132,9 @@ class Actor(BaseModel):
     status: ActorStatus = "free"
     status_until_t: int | None = None
     held_by: ActorId | None = None
+    status_before_incapacitated: ActorStatus | None = None
+    status_before_incapacitated_until_t: int | None = None
+    held_by_before_incapacitated: ActorId | None = None
     critical_since_t: int | None = None
     impaired_until_t: int | None = None
     access: IdSet = set()
@@ -244,6 +247,15 @@ class LogRecord(BaseModel):
     erased: bool = False
 
 
+class RecordedFeedCue(BaseModel):
+    """The visible animation state captured by a camera at one event."""
+
+    actor_id: ActorId
+    spot: SpotId | None = None
+    anim: FeedAnim
+    carry_desc: str | None = None
+
+
 class RecordingEntry(BaseModel):
     """One event a camera captured, with the ids of the public facts it shows."""
 
@@ -252,6 +264,7 @@ class RecordingEntry(BaseModel):
     event_id: EventId
     audio: bool = False
     facts: list[str] = []
+    cues: list[RecordedFeedCue] = []
 
 
 class ErasedWindow(BaseModel):

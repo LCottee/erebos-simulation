@@ -129,19 +129,40 @@ def has_access(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
     return own_tag or ("systems" in access and not door.restricted)
 
 
-@register_check("same_room")
-def same_room(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
+@register_check("same_room", hidden=True)
+def same_room(
+    ctx: RuleContext,
+    proposal: Proposal,
+    spec: CheckSpec,
+    known: KnownWorld | None,
+) -> bool:
     """Checks that the target is in the same room as the actor."""
     target = resolve_token(spec.target, proposal)
     actors = ctx.world.actors
-    return target is not None and target in actors and actors[target].location == actors[proposal.actor].location
+    if target is None or target not in actors:
+        return False
+    location = known.actor_locations.get(target) if known is not None else actors[target].location
+    here = known.me.location if known is not None else actors[proposal.actor].location
+    return location == here
 
 
-@register_check("target_status")
-def target_status(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
+@register_check("target_status", hidden=True)
+def target_status(
+    ctx: RuleContext,
+    proposal: Proposal,
+    spec: CheckSpec,
+    known: KnownWorld | None,
+) -> bool:
     """Checks that the target's status is one of `statuses`."""
     target = resolve_token(spec.target, proposal)
-    return target is not None and ctx.world.actors[target].status in spec.statuses
+    if target is None:
+        return False
+    status = (
+        known.actor_statuses.get(target)
+        if known is not None
+        else (ctx.world.actors[target].status if target in ctx.world.actors else None)
+    )
+    return status in spec.statuses
 
 
 @register_check("not_avoided")
@@ -635,7 +656,10 @@ def player_warned(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool
         return True
     if world.t < ctx.tuning.storyteller.no_attack_before_t:
         return False
-    enforcing_verdict = proposal.def_id in MEETING_VERDICT_ACTIONS and world.actors[target].suspicion == "guilty"
+    enforcing_verdict = proposal.def_id in MEETING_VERDICT_ACTIONS and world.actors[target].suspicion in {
+        "suspect",
+        "guilty",
+    }
     warning_valid_min = ctx.tuning.storyteller.warning_valid_min
     return enforcing_verdict or any(
         warning.attacker == proposal.actor and world.t - warning.t <= warning_valid_min for warning in world.warnings
@@ -731,11 +755,20 @@ def item_tagged(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
     return item_id is not None and spec.tag in ctx.world.items[item_id].tags
 
 
-@register_check("item_held_by")
-def item_held_by(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
+@register_check("item_held_by", hidden=True)
+def item_held_by(
+    ctx: RuleContext,
+    proposal: Proposal,
+    spec: CheckSpec,
+    known: KnownWorld | None,
+) -> bool:
     """Checks that the optional `item` parameter, if set, is held by the target."""
     item_id = proposal.params.item
-    return item_id is None or ctx.world.items[item_id].holder == resolve_token(spec.target, proposal)
+    target = resolve_token(spec.target, proposal)
+    if item_id is None:
+        return True
+    holder = known.item_holders.get(item_id) if known is not None else ctx.world.items[item_id].holder
+    return holder == target
 
 
 @register_check("camera_broken_here")
@@ -764,16 +797,23 @@ def continuing(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
     return activity is not None and activity.action_id == proposal.id
 
 
-@register_check("detain_allowed")
-def detain_allowed(ctx: RuleContext, proposal: Proposal, spec: CheckSpec) -> bool:
+@register_check("detain_allowed", hidden=True)
+def detain_allowed(
+    ctx: RuleContext,
+    proposal: Proposal,
+    spec: CheckSpec,
+    known: KnownWorld | None,
+) -> bool:
     """Checks that the actor may lock the target in the cell (docs/04 §7.3).
 
     Anyone may detain a restrained or incapacitated target. Security staff or the commander may also
     detain anyone publicly suspected or found guilty, or anyone at all under martial law.
     """
     world = ctx.world
-    target = world.actors[resolve_token(spec.target, proposal) or ""]
-    if target.status in {"restrained", "incapacitated"}:
+    target_id = resolve_token(spec.target, proposal) or ""
+    target = world.actors[target_id]
+    status = known.actor_statuses.get(target_id) if known is not None else target.status
+    if status in {"restrained", "incapacitated"}:
         return True
     actor = world.actors[proposal.actor]
     authority = SECURITY_TAG in actor.access or world.command.commander == actor.id

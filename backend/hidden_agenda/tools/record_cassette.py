@@ -56,7 +56,13 @@ async def record(output: Path) -> None:
     bundle = load_content(REPO_ROOT / "content")
     settings = Settings(token=secrets.token_hex(16))
     async with httpx.AsyncClient(timeout=None) as client:
-        setup = build_llm(settings, bundle, client, lambda _status, _detail: None)
+        setup = await asyncio.to_thread(
+            build_llm,
+            settings,
+            bundle,
+            client,
+            lambda _status, _detail: None,
+        )
         if setup.gateway is None or setup.server is None:
             raise SystemExit("HA_PROVIDER must be local for cassette recording")
         await setup.server.start(bundle.tuning.latency.llama_ready_timeout_s)
@@ -76,9 +82,12 @@ async def record(output: Path) -> None:
             ]
             for index in range(6):
                 available = {option.option.def_id for option in player_options(session.run_context())}
-                verb = "wait" if "wait" in available else "pass_turn"
+                verb = (
+                    "wait" if "wait" in available else "pass_turn" if "pass_turn" in available else "end_conversation"
+                )
                 commands.append(await submit_verb(session, verb, index + 3))
-            save_cassette(setup.gateway.cassette.records, output)
+            assert session.gateway is not None
+            save_cassette(session.gateway.cassette.records, output)
             output.with_suffix(".json").write_text(
                 json.dumps(
                     {

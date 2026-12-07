@@ -6,7 +6,7 @@ and how the player's evidence-board links compare with the truth.
 
 from hidden_agenda.api.dto.player import BoardEdge
 from hidden_agenda.core.models import Charge, Commitment, Proposition
-from hidden_agenda.debrief.report import build_sections, display_names
+from hidden_agenda.debrief.report import build_sections, display_names, outcome_block
 from hidden_agenda.debrief.threads import false_belief_votes
 from hidden_agenda.debrief.you import broken_promises, lies_believed, manipulations, theory_lines
 from hidden_agenda.epistemics.models import Assertion, Belief, Claim
@@ -21,6 +21,21 @@ PLAYER = "char:player"
 def started_run() -> RunContext:
     """Starts a fresh seed-3 run."""
     return start_run(content(), 3, "Ash")
+
+
+def test_outcome_lists_only_actors_who_departed() -> None:
+    """The boarding headline excludes crew who remained at the station."""
+    ctx = started_run()
+    world = ctx.state.world
+    departed = next(actor.id for actor in world.actors.values() if actor.id != ctx.player_id)
+    stayed = next(actor.id for actor in world.actors.values() if actor.id not in {departed, ctx.player_id})
+    world.manifest = [departed, stayed]
+    world.actors[departed].status = "departed"
+
+    block = outcome_block(ctx, display_names(ctx))
+
+    assert world.actors[departed].name in block.prose
+    assert world.actors[stayed].name not in block.prose
 
 
 def tell(ctx: RunContext, speaker: str, listener: str, prop: Proposition, sincere: bool) -> str:

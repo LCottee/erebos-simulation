@@ -49,6 +49,41 @@ namespace HiddenAgenda.Tests.EditMode
         }
 
         [Test]
+        public void SequenceGapsStayPendingUntilCatchUp()
+        {
+            var store = new PlayerViewStore();
+            var view = EnvelopeReader.Deserialize<PlayerView>(
+                File.ReadAllText(FixturePath("player_view_start.json"))
+            );
+            view.Seq = 10;
+            store.Reset(view);
+
+            Assert.That(store.Accept(12), Is.False);
+            Assert.That(store.HasGap(12), Is.True);
+            Assert.That(store.LastSeq, Is.EqualTo(10));
+        }
+
+        [Test]
+        public void AnOlderSnapshotCannotRollBackTheSameRun()
+        {
+            var store = new PlayerViewStore();
+            var view = EnvelopeReader.Deserialize<PlayerView>(
+                File.ReadAllText(FixturePath("player_view_start.json"))
+            );
+            view.Seq = 10;
+            store.Reset(view);
+            var stale = EnvelopeReader.Deserialize<PlayerView>(
+                File.ReadAllText(FixturePath("player_view_start.json"))
+            );
+            stale.Seq = 9;
+
+            store.Reset(stale);
+
+            Assert.That(store.LastSeq, Is.EqualTo(10));
+            Assert.That(store.View, Is.SameAs(view));
+        }
+
+        [Test]
         public void ClearingConversationRaisesOneSliceChange()
         {
             var store = new PlayerViewStore();

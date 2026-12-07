@@ -6,6 +6,7 @@ optional spoken text. This module checks that letter and builds the matching `Pr
 """
 
 from hidden_agenda.agents.models import LETTERS, StrategicDecision
+from hidden_agenda.content_schemas.models import ContentBundle
 from hidden_agenda.core.models import ActionOption, Proposal, Proposition, PropositionRef
 from hidden_agenda.epistemics.models import KnowledgeView
 
@@ -35,7 +36,11 @@ def chosen_option(decision: StrategicDecision, shown: list[ActionOption]) -> Act
     return shown[index] if index < len(shown) else None
 
 
-def known_proposition(ref: PropositionRef | None, known_ids: set[str], predicates: set[str]) -> Proposition | None:
+def known_proposition(
+    ref: PropositionRef | None,
+    known_ids: set[str],
+    content: ContentBundle,
+) -> Proposition | None:
     """Converts a statement written by the model into a `Proposition`, if the NPC could have meant it.
 
     Returns None when there is no statement, or it names an entity the NPC does not know or a
@@ -44,9 +49,25 @@ def known_proposition(ref: PropositionRef | None, known_ids: set[str], predicate
     if ref is None:
         return None
     entities = [ref.subject] + ([ref.object] if ref.object else [])
-    if ref.predicate not in predicates or any(entity not in known_ids for entity in entities):
+    if ref.predicate not in content.predicates or any(entity not in known_ids for entity in entities):
         return None
-    return Proposition(subject=ref.subject, predicate=ref.predicate, object=ref.object, negated=ref.negated)
+    t_from = t_to = None
+    if ref.when is not None:
+        slot = next(
+            (candidate for candidate in content.time_slots if ref.when in {candidate.name, *candidate.aliases}),
+            None,
+        )
+        if slot is None:
+            return None
+        t_from, t_to = slot.t_from, slot.t_to
+    return Proposition(
+        subject=ref.subject,
+        predicate=ref.predicate,
+        object=ref.object,
+        negated=ref.negated,
+        t_from=t_from,
+        t_to=t_to,
+    )
 
 
 def to_proposal(
@@ -54,7 +75,7 @@ def to_proposal(
     decision: StrategicDecision,
     option: ActionOption,
     has_text: bool,
-    predicates: set[str],
+    content: ContentBundle,
 ) -> Proposal:
     """Builds the action proposal for the option the strategist chose.
 
@@ -64,7 +85,7 @@ def to_proposal(
         option: The chosen legal option.
         has_text: Whether the option's action takes free text (for example a spoken line); if so,
             the answer's text and claims are attached to the parameters.
-        predicates: Every predicate name in the content, used to drop invented claims.
+        content: The predicate vocabulary and named time slots used to validate claims.
 
     Returns:
         The proposal. Claims that name entities the NPC does not know are silently dropped.
@@ -72,7 +93,7 @@ def to_proposal(
     known_ids = set(view.names)
     claims = [
         prop
-        for prop in (known_proposition(ref, known_ids, predicates) for ref in decision.text_claims)
+        for prop in (known_proposition(ref, known_ids, content) for ref in decision.text_claims)
         if prop is not None
     ]
     params = option.params

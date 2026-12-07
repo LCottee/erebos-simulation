@@ -59,7 +59,6 @@ namespace HiddenAgenda.Presentation
             conversation.EndRequested += affordance => invoker.Invoke(affordance);
             conversation.ClarifyRequested += affordance => invoker.Invoke(affordance);
             OnViewChanged(ViewSlice.Conversation);
-            storeHost.Store.Changed += OnViewChanged;
         }
 
         private void Observe(object payload)

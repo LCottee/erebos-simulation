@@ -89,7 +89,12 @@ def test_forge_log_needs_admin_and_writes_a_forged_line() -> None:
     run_to_completion(ctx, forge)
 
     [line] = [record for record in ctx.state.world.logs if record.forged]
-    assert (line.prop.subject, line.prop.object, line.t) == (REYES, "loc:cold_store", 180)
+    assert (line.prop.subject, line.prop.predicate, line.prop.object, line.t) == (
+        "item:keycard_reyes",
+        "door_open",
+        "loc:cold_store",
+        180,
+    )
 
 
 def forged_world(seed: int) -> RunContext:

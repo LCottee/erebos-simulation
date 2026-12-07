@@ -110,5 +110,8 @@ are not listed as outstanding dependencies below.
   with `llama.status=error`, refuses new runs and exits cleanly on shutdown
   (U05/B05).
 - Decisions and open questions, including the live-eval gap, are in `docs/00_decisions.md`; see also its "Known gaps" list.
+- T01 Langfuse tracing: opt-in gateway/runtime/export instrumentation, bounded
+  queue, privacy gates, dev trace URL and eval scores are implemented. A live
+  Langfuse instance is still required for manual acceptance.
 - Client fixtures in `fixtures/client/` come from `tools/export_fixture.py` (MockProvider, seed 3).
 

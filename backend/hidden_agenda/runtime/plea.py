@@ -64,6 +64,12 @@ async def pleaded(ctx: RunContext, gateway: Gateway | None, react: Proposal) -> 
         messages,
         PleaTurn,
     )
-    result = await gateway.call(request, PleaTurn, timeout_s=ctx.tuning.latency.p0_timeout_s)
+    result = await gateway.call(
+        request,
+        PleaTurn,
+        timeout_s=ctx.tuning.latency.p0_timeout_s,
+        run_id=ctx.run_id,
+        trace=ctx.active_trace,
+    )
     relent = result.value is not None and result.value.relent
     return react.model_copy(update={"params": react.params.model_copy(update={"relent": relent})})

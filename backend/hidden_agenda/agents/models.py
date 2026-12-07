@@ -141,6 +141,7 @@ class TalkReplyRules(BaseModel):
 
     leave_below: float
     accept_words: list[str]
+    refuse_words: list[str] = []
 
 
 class SceneLine(BaseModel):

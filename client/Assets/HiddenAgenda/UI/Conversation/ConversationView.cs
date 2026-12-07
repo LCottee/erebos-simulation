@@ -308,5 +308,13 @@ namespace HiddenAgenda.UI
                 Send();
             }
         }
+
+        private void OnDestroy()
+        {
+            if (storeHost != null)
+            {
+                storeHost.Store.Changed -= OnViewChanged;
+            }
+        }
     }
 }

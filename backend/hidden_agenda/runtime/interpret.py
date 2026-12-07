@@ -61,11 +61,16 @@ async def interpret(ctx: RunContext, gateway: Gateway, text: str) -> list[Propos
         interpreter_messages(ctx, text, names),
         InterpretedSpeech,
     )
-    result = await gateway.call(request, InterpretedSpeech, timeout_s=ctx.tuning.latency.p0_timeout_s)
+    result = await gateway.call(
+        request,
+        InterpretedSpeech,
+        timeout_s=ctx.tuning.latency.p0_timeout_s,
+        run_id=ctx.run_id,
+        trace=ctx.active_trace,
+    )
     acts = result.value.acts if result.value is not None else []
-    predicates = set(ctx.content.predicates)
     return [
         prop
         for act in acts
-        if act.act in CLAIM_ACTS and (prop := known_proposition(act.prop, set(names), predicates)) is not None
+        if act.act in CLAIM_ACTS and (prop := known_proposition(act.prop, set(names), ctx.content)) is not None
     ]

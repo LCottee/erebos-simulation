@@ -106,9 +106,12 @@ def escort(ctx: RuleContext, proposal: Proposal, pending: Pending) -> list[Event
         ]
     if next_room == door.b:
         changes += arrival(ctx, proposal, target.id)
-    else:
+        changes = [change for change in changes if not (isinstance(change, ActorMoved) and change.actor == detainer.id)]
+    elif next_room is not None:
         renewed = activity_for(ctx, proposal, ESCORT, target.id, ctx.tuning.rules.tick_min)
         changes.append(ActorActivity(actor=detainer.id, activity=renewed))
+    else:
+        changes.append(ActorActivity(actor=detainer.id, activity=None))
     return [make_event(ctx, proposal, changes, targets=[target.id])]
 
 

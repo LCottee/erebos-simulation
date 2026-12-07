@@ -1,4 +1,4 @@
-# Hand-written starting state (docs/10 ?3): the golden world. Fields equal to their defaults are omitted.
+# Hand-written starting state (docs/10 §3): the golden world. Fields equal to their defaults are omitted.
 incident:
   id: incident:pair
   item: item:sample_erb7

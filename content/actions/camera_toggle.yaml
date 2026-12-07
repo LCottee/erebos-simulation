@@ -7,7 +7,7 @@ params:
 preconditions:
   - { check: can_act }
   - { check: at_terminal }
-  - { check: has_access, tag: systems }
+  - { check: access_or_admin, tag: systems }
 effects:
   - { effect: append_log, source: terminal, text_key: camera_toggle }
   - { effect: set_camera }

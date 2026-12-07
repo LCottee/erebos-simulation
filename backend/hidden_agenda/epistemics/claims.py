@@ -37,6 +37,10 @@ def props_contradict(first: Proposition, second: Proposition) -> bool:
     """
     if first.subject != second.subject or first.predicate != second.predicate:
         return False
+    if first.predicate == "was_at" and (
+        (first.t_from is None and first.t_to is None) or (second.t_from is None and second.t_to is None)
+    ):
+        return False
     if not times_overlap(first.t_from, first.t_to, second.t_from, second.t_to):
         return False
     if first.object == second.object:

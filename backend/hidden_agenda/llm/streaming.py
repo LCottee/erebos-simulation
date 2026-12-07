@@ -43,7 +43,10 @@ class FieldStreamer:
         key_index = self.buffer.find(self.key)
         if key_index < 0:
             return None
-        quote = self.buffer.find('"', self.buffer.find(":", key_index + len(self.key)) + 1)
+        colon = self.buffer.find(":", key_index + len(self.key))
+        if colon < 0:
+            return None
+        quote = self.buffer.find('"', colon + 1)
         return None if quote < 0 else quote + 1
 
     def decode(self) -> str:

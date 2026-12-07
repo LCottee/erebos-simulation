@@ -69,6 +69,8 @@ async def write_thread_prose(ctx: RunContext, gateway: Gateway, thread: Thread) 
         request,
         ThreadProse,
         check=lambda p: prose_problem(p.prose, thread.events, outsiders, words),
+        run_id=ctx.run_id,
+        trace=ctx.active_trace,
     )
     return result.value.prose if result.value is not None else None
 

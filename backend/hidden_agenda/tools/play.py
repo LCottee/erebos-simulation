@@ -131,7 +131,8 @@ async def play(seed: int, name: str, content_dir: Path) -> None:
     content = load_content(content_dir)
     settings = Settings(token=secrets.token_hex(16))
     async with httpx.AsyncClient(timeout=None) as client:
-        llm_setup = build_llm(
+        llm_setup = await asyncio.to_thread(
+            build_llm,
             settings,
             content,
             client,

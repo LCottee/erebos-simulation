@@ -15,6 +15,7 @@ import heapq
 import json
 import time
 from collections.abc import Callable
+from typing import cast
 
 from pydantic import BaseModel, ValidationError
 
@@ -31,6 +32,8 @@ from hidden_agenda.llm.models import (
     RequestSpec,
 )
 from hidden_agenda.llm.providers.base import Provider, ProviderError, TokenSink
+from hidden_agenda.telemetry.models import SpanHandle, TraceHandle
+from hidden_agenda.telemetry.tracer import NullTracer, Tracer
 
 MAX_ERRORS_SHOWN = 3
 MS_PER_SECOND = 1000
@@ -130,6 +133,7 @@ class Gateway:
         model_id: str,
         repair_message: str,
         parallel: int,
+        tracer: Tracer | None = None,
     ) -> None:
         """Creates a gateway.
 
@@ -144,8 +148,22 @@ class Gateway:
         self.cassette = cassette
         self.model_id = model_id
         self.repair_message = repair_message
+        self.parallel = parallel
         self.conversation_slot = SlotPool(1)
         self.shared_slots = SlotPool(max(1, parallel - 1))
+        self.tracer = tracer or NullTracer()
+
+    def for_run(self, records: list[CallRecord] | None = None) -> "Gateway":
+        """Returns a gateway with the same provider and an isolated run cassette."""
+        source = self.cassette.records if records is None else records
+        return Gateway(
+            self.provider,
+            Cassette(source, replay=self.cassette.replay),
+            self.model_id,
+            self.repair_message,
+            self.parallel,
+            tracer=self.tracer,
+        )
 
     async def call[T: BaseModel](
         self,
@@ -154,6 +172,9 @@ class Gateway:
         check: Callable[[T], str | None] | None = None,
         timeout_s: float | None = None,
         on_token: TokenSink | None = None,
+        run_id: str | None = None,
+        trace: TraceHandle | None = None,
+        parent_span: SpanHandle | None = None,
     ) -> CallResult[T]:
         """Runs one call and always returns a result: either a parsed value or the reason it fell back.
 
@@ -168,8 +189,87 @@ class Gateway:
             CassetteMiss: In replay mode, if the request was never recorded.
         """
         key = request_hash(request, self.model_id)
+        trace_name = (
+            f"speculative:{request.actor}" if request.speculative and request.actor else f"llm:{request.profile}"
+        )
+        active_trace = trace or (
+            self.tracer.start_trace(
+                run_id or "",
+                trace_name,
+                {
+                    "ha.run_id": run_id or "",
+                    "ha.profile": request.profile,
+                    "ha.priority": request.priority,
+                    "ha.speculative": request.speculative,
+                },
+            )
+            if run_id
+            else None
+        )
+        message_input: dict[str, object] = {
+            "ha.messages": [message.model_dump(mode="json") for message in request.messages],
+            "ha.schema_name": request.schema_name,
+            "ha.output_schema": request.output_schema,
+            "ha.sampling": request.sampling.model_dump(mode="json"),
+            "ha.model_id": self.model_id,
+            "ha.profile": request.profile,
+            "ha.priority": request.priority,
+            "ha.budget_kind": request.budget_kind,
+            "ha.actor": request.actor,
+            "ha.game_time": request.t,
+            "ha.request_hash": key,
+            "ha.speculative": request.speculative,
+        }
+        root_span = (
+            self.tracer.start_span(
+                active_trace,
+                trace_name,
+                as_type="generation",
+                parent=parent_span,
+                attributes={
+                    "ha.request_hash": key,
+                    "ha.profile": request.profile,
+                    "ha.priority": request.priority,
+                    "ha.budget_kind": request.budget_kind,
+                    "ha.actor": request.actor,
+                    "ha.game_time": request.t,
+                    "ha.speculative": request.speculative,
+                    "ha.provider_kind": (
+                        "remote"
+                        if self.provider is not None and self.provider.__class__.__name__ == "OpenAICompatibleProvider"
+                        else (
+                            "local"
+                            if self.provider is not None and self.provider.__class__.__name__ == "LlamaCppProvider"
+                            else "mock"
+                        )
+                    ),
+                },
+                input=message_input,
+            )
+            if active_trace is not None
+            else None
+        )
         if self.cassette.replay:
-            return self.replayed(self.cassette.lookup(key), output, check)
+            record = self.cassette.lookup(key)
+            result = self.replayed(record, output, check)
+            if root_span is not None:
+                self.tracer.end_span(
+                    root_span,
+                    output={
+                        "ha.value": result.value.model_dump(mode="json") if result.value is not None else None,
+                        "ha.fallback": result.fallback,
+                        "ha.cassette": True,
+                        "ha.raw_text": record.response,
+                    },
+                    attributes={
+                        "ha.request_hash": key,
+                        "ha.occurrence": self.cassette.occurrence(key),
+                        "ha.tokens_out": result.tokens_out,
+                    },
+                )
+            if active_trace is not None and trace is None:
+                self.tracer.end_trace(active_trace, output={"ha.fallback": result.fallback})
+            return result
         state: CallState[T] = CallState[T](
             request_hash=key,
             occurrence=self.cassette.occurrence(key),
@@ -177,12 +277,41 @@ class Gateway:
             output=output,
             check=check,
             on_token=on_token,
+            run_id=run_id,
+            trace=active_trace,
+            root_span=root_span,
         )
         try:
-            return await asyncio.wait_for(self.attempts(request, state), timeout_s)
+            result = await asyncio.wait_for(self.attempts(request, state), timeout_s)
         except TimeoutError:
             self.record(request, state, None, "timeout")
-            return CallResult[T](value=None, fallback="timeout", tokens_out=0)
+            result = CallResult[T](value=None, fallback="timeout", tokens_out=0)
+        if root_span is not None:
+            self.tracer.end_span(
+                root_span,
+                output={
+                    "ha.value": result.value.model_dump(mode="json") if result.value is not None else None,
+                    "ha.fallback": result.fallback,
+                    "ha.raw_text": state.raw_text,
+                },
+                attributes={
+                    "ha.request_hash": key,
+                    "ha.occurrence": state.occurrence,
+                    "ha.queue_wait_ms": state.queue_wait_ms,
+                    "ha.first_token_ms": state.first_token_ms,
+                    "ha.tokens_out": result.tokens_out,
+                    "ha.cassette": False,
+                    "ha.tokens_in": state.tokens_in,
+                },
+                error=result.fallback if result.fallback is not None else None,
+            )
+        if active_trace is not None and trace is None:
+            self.tracer.end_trace(
+                active_trace,
+                output={"ha.fallback": result.fallback},
+                error=result.fallback if result.fallback is not None else None,
+            )
+        return result
 
     def replayed[T: BaseModel](
         self, record: CallRecord, output: type[T], check: Callable[[T], str | None] | None
@@ -201,10 +330,32 @@ class Gateway:
         appended, asking the model to fix it. Only the first attempt streams to `on_token`.
         """
         try:
-            reply = await self.complete(request, self.token_sink(request, state))
+            reply = await self.complete(request, self.token_sink(request, state), state)
+            state.raw_text = reply.text
+            state.tokens_in = reply.tokens_in
             value, error = parse_output(reply.text, state.output, state.check)
             if error is not None:
                 self.record(request, state, reply, None, repair=True)
+                repair_span = (
+                    self.tracer.start_span(
+                        cast(TraceHandle | None, state.trace),
+                        f"llm:{request.profile}:repair",
+                        as_type="generation",
+                        parent=cast(SpanHandle | None, state.root_span),
+                        attributes={
+                            "ha.request_hash": state.request_hash,
+                            "ha.profile": request.profile,
+                            "ha.validation_error": error,
+                        },
+                        input={
+                            "ha.invalid_answer": reply.text,
+                            "ha.validation_error": error,
+                            "ha.messages": [message.model_dump(mode="json") for message in request.messages],
+                        },
+                    )
+                    if state.trace is not None
+                    else None
+                )
                 repaired = request.model_copy(
                     update={
                         "messages": [
@@ -214,8 +365,20 @@ class Gateway:
                         ]
                     }
                 )
-                reply = await self.complete(repaired, None)
+                reply = await self.complete(repaired, None, state)
+                state.raw_text = reply.text
+                state.tokens_in += reply.tokens_in
                 value, error = parse_output(reply.text, state.output, state.check)
+                if repair_span is not None:
+                    self.tracer.end_span(
+                        repair_span,
+                        output={
+                            "ha.raw_text": reply.text,
+                            "ha.parsed": value.model_dump(mode="json") if value is not None else None,
+                            "ha.validation_error": error,
+                        },
+                        error=error,
+                    )
         except ProviderError:
             self.record(request, state, None, "provider_error")
             return CallResult[T](value=None, fallback="provider_error", tokens_out=0)
@@ -236,7 +399,12 @@ class Gateway:
 
         return observe
 
-    async def complete(self, request: LlmRequest, on_token: TokenSink | None) -> ProviderReply:
+    async def complete[T: BaseModel](
+        self,
+        request: LlmRequest,
+        on_token: TokenSink | None,
+        state: CallState[T] | None = None,
+    ) -> ProviderReply:
         """Sends one request to the provider once a slot is free (the P0 slot for conversation, else a shared one).
 
         Raises:
@@ -245,7 +413,10 @@ class Gateway:
         if self.provider is None:
             raise ProviderError("no live provider")
         pool = self.conversation_slot if request.priority == P0_CONVERSATION else self.shared_slots
+        queue_started = time.monotonic()
         await pool.acquire(request.priority)
+        if state is not None:
+            state.queue_wait_ms = int((time.monotonic() - queue_started) * MS_PER_SECOND)
         try:
             return await self.provider.complete(request, on_token)
         finally:

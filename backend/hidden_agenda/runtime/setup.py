@@ -9,6 +9,7 @@ from hidden_agenda.runtime.context import RunContext
 from hidden_agenda.runtime.models import RuntimeState, ScriptStep
 from hidden_agenda.sim.models import RunState, World
 from hidden_agenda.sim.rolls import make_rolls
+from hidden_agenda.telemetry.tracer import NullTracer, Tracer
 
 
 def new_run(
@@ -17,6 +18,8 @@ def new_run(
     seed: int,
     scripts: list[ScriptStep] | None = None,
     incident: PublicIncident | None = None,
+    run_id: str = "",
+    tracer: Tracer | None = None,
 ) -> RunContext:
     """Returns a live run over a starting world. The player is the one actor controlled by a human.
 
@@ -26,6 +29,8 @@ def new_run(
         seed: The run seed; every dice roll derives from it.
         scripts: Pre-written proposals for scripted (non-LLM) test actors.
         incident: What the morning briefing says about the incident, if anything.
+        run_id: Stable run identity for tracing and session attribution.
+        tracer: Optional tracer used by runtime services.
 
     Returns:
         The run context, with no events yet.
@@ -51,4 +56,6 @@ def new_run(
         player_id=player,
         incident=incident,
         scripts=scripts or [],
+        run_id=run_id,
+        tracer=tracer or NullTracer(),
     )

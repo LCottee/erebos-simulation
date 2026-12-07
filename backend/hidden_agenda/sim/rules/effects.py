@@ -137,6 +137,8 @@ def move_actor(ctx: RuleContext, proposal: Proposal, spec: EffectSpec, pending: 
         prop = Proposition(subject=keycard, predicate="door_open", object=destination, t_from=world.t, t_to=world.t)
         record = LogRecord(id=pending.next("log"), t=world.t, source="door", prop=prop, text_key="door_open")
         changes.append(LogAppended(record=record))
+    if actor.controller == "human":
+        changes.append(ChannelsSet(channels=PlayerChannels()))
     return changes
 
 
@@ -444,7 +446,7 @@ def erase_footage(ctx: RuleContext, proposal: Proposal, spec: EffectSpec, pendin
 
     The wipe itself is logged unless the actor holds a secret tagged `admin` (hidden admin rights).
     """
-    del spec, pending
+    del spec
     params = proposal.params
     actor_has_admin = any(
         secret.holder == proposal.actor and ADMIN_TAG in ctx.content.secrets[secret.id].tags
@@ -457,7 +459,26 @@ def erase_footage(ctx: RuleContext, proposal: Proposal, spec: EffectSpec, pendin
         by=proposal.actor,
         logged=not actor_has_admin,
     )
-    return [FootageErased(window=window)]
+    changes: list[StateChange] = [FootageErased(window=window)]
+    if window.logged:
+        changes.append(
+            LogAppended(
+                record=LogRecord(
+                    id=pending.next("log"),
+                    t=ctx.world.t,
+                    source="terminal",
+                    prop=Proposition(
+                        subject=window.camera,
+                        predicate="camera_set",
+                        object="erased",
+                        t_from=ctx.world.t,
+                        t_to=ctx.world.t,
+                    ),
+                    text_key="footage_erased",
+                )
+            )
+        )
+    return changes
 
 
 @register_effect("use_ability")

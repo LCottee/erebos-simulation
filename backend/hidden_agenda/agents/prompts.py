@@ -156,7 +156,8 @@ def state_section(view: KnowledgeView, kit: PromptKit) -> str:
 
 def beliefs_section(view: KnowledgeView, kit: PromptKit) -> str:
     """Renders the NPC's most confident beliefs, with confidence given as a word."""
-    ranked = sorted(view.known.beliefs, key=lambda b: -b.confidence)[: kit.words.max_beliefs]
+    beliefs = [belief for belief in view.known.beliefs if belief.prop.predicate != "asserted"]
+    ranked = sorted(beliefs, key=lambda b: -b.confidence)[: kit.words.max_beliefs]
     lines = [f"- You {belief_word(belief.confidence, kit.words)}: {prop_text(view, belief.prop)}" for belief in ranked]
     return "\n".join(lines) or "Nothing beyond what you have seen."
 
