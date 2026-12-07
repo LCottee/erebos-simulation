@@ -67,8 +67,6 @@ are not listed as outstanding dependencies below.
 | [L03](L03_prompt_cache.md) | Measure representative prompt caching | — | GPU, GGUF |
 | [L04](L04_live_evals.md) | Tune model performance and certify five seeds | — | GPU, GGUF |
 | **Unity client** | | | |
-| [U06](U06_crt_shader.md) | CRT timestamp, effects and GPU validation | — | Unity 6 |
-| [U10](U10_conversation_view.md) | Finish conversation presentation | — | Unity 6 |
 | [U12](U12_lab_b_scene.md) | Lab B art and live hotspots | U14 (hotspots) | Unity 6, art |
 | [U13](U13_debrief_viewer.md) | Debrief visual acceptance | — | Unity 6 |
 | [U14](U14_affordance_params.md) | Live location hotspot acceptance | — | Unity 6 |
@@ -100,9 +98,14 @@ are not listed as outstanding dependencies below.
   selected feeds and live Mess rendering are implemented and tested (U09).
 - Time-lapse, interrupt, waiting, skip and incapacitation presentation are
   implemented with fixture/play-mode coverage (U11).
+- CRT/VHS intensity, static, timestamps, reduced tracking suppression and the
+  one-pass shader were automated; Unity GPU profiling measured the Preview Feed
+  Camera at 0.006-0.007 ms, below the 0.1 ms target (U06).
 - Live dev-client route/header coverage exists for Truth, Actors and LLM;
   a packaged `--dev` backend served all three routes successfully, and the
   release build excludes `HA.Dev.dll` (U15 code path).
+- Portrait sheets for all six crew members were imported into a seven-state
+  sprite contract and wired behind a replaceable presenter seam (U10).
 - The Windows packaged backend rejects a deliberately missing/corrupt GGUF
   with `llama.status=error`, refuses new runs and exits cleanly on shutdown
   (U05/B05).

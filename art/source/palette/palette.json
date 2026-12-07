@@ -1,0 +1,1155 @@
+[
+  {
+    "name": "concrete_0",
+    "family": "concrete",
+    "row": 0,
+    "column": 0,
+    "hex": "#07080A",
+    "u": 0.0625,
+    "v": 0.96875
+  },
+  {
+    "name": "concrete_1",
+    "family": "concrete",
+    "row": 0,
+    "column": 1,
+    "hex": "#1C1E1E",
+    "u": 0.1875,
+    "v": 0.96875
+  },
+  {
+    "name": "concrete_2",
+    "family": "concrete",
+    "row": 0,
+    "column": 2,
+    "hex": "#323332",
+    "u": 0.3125,
+    "v": 0.96875
+  },
+  {
+    "name": "concrete_3",
+    "family": "concrete",
+    "row": 0,
+    "column": 3,
+    "hex": "#474846",
+    "u": 0.4375,
+    "v": 0.96875
+  },
+  {
+    "name": "concrete_4",
+    "family": "concrete",
+    "row": 0,
+    "column": 4,
+    "hex": "#5C5E5A",
+    "u": 0.5625,
+    "v": 0.96875
+  },
+  {
+    "name": "concrete_5",
+    "family": "concrete",
+    "row": 0,
+    "column": 5,
+    "hex": "#808681",
+    "u": 0.6875,
+    "v": 0.96875
+  },
+  {
+    "name": "concrete_6",
+    "family": "concrete",
+    "row": 0,
+    "column": 6,
+    "hex": "#A5AEA8",
+    "u": 0.8125,
+    "v": 0.96875
+  },
+  {
+    "name": "concrete_7",
+    "family": "concrete",
+    "row": 0,
+    "column": 7,
+    "hex": "#C9D6CF",
+    "u": 0.9375,
+    "v": 0.96875
+  },
+  {
+    "name": "phosphor_green_0",
+    "family": "phosphor_green",
+    "row": 1,
+    "column": 0,
+    "hex": "#0B1A10",
+    "u": 0.0625,
+    "v": 0.90625
+  },
+  {
+    "name": "phosphor_green_1",
+    "family": "phosphor_green",
+    "row": 1,
+    "column": 1,
+    "hex": "#284330",
+    "u": 0.1875,
+    "v": 0.90625
+  },
+  {
+    "name": "phosphor_green_2",
+    "family": "phosphor_green",
+    "row": 1,
+    "column": 2,
+    "hex": "#456C4F",
+    "u": 0.3125,
+    "v": 0.90625
+  },
+  {
+    "name": "phosphor_green_3",
+    "family": "phosphor_green",
+    "row": 1,
+    "column": 3,
+    "hex": "#62966E",
+    "u": 0.4375,
+    "v": 0.90625
+  },
+  {
+    "name": "phosphor_green_4",
+    "family": "phosphor_green",
+    "row": 1,
+    "column": 4,
+    "hex": "#7FBF8E",
+    "u": 0.5625,
+    "v": 0.90625
+  },
+  {
+    "name": "phosphor_green_5",
+    "family": "phosphor_green",
+    "row": 1,
+    "column": 5,
+    "hex": "#9BCFA7",
+    "u": 0.6875,
+    "v": 0.90625
+  },
+  {
+    "name": "phosphor_green_6",
+    "family": "phosphor_green",
+    "row": 1,
+    "column": 6,
+    "hex": "#B7E0C0",
+    "u": 0.8125,
+    "v": 0.90625
+  },
+  {
+    "name": "phosphor_green_7",
+    "family": "phosphor_green",
+    "row": 1,
+    "column": 7,
+    "hex": "#D3F0D9",
+    "u": 0.9375,
+    "v": 0.90625
+  },
+  {
+    "name": "amber_0",
+    "family": "amber",
+    "row": 2,
+    "column": 0,
+    "hex": "#2B1A06",
+    "u": 0.0625,
+    "v": 0.84375
+  },
+  {
+    "name": "amber_1",
+    "family": "amber",
+    "row": 2,
+    "column": 1,
+    "hex": "#583C14",
+    "u": 0.1875,
+    "v": 0.84375
+  },
+  {
+    "name": "amber_2",
+    "family": "amber",
+    "row": 2,
+    "column": 2,
+    "hex": "#865D23",
+    "u": 0.3125,
+    "v": 0.84375
+  },
+  {
+    "name": "amber_3",
+    "family": "amber",
+    "row": 2,
+    "column": 3,
+    "hex": "#B37E32",
+    "u": 0.4375,
+    "v": 0.84375
+  },
+  {
+    "name": "amber_4",
+    "family": "amber",
+    "row": 2,
+    "column": 4,
+    "hex": "#E0A040",
+    "u": 0.5625,
+    "v": 0.84375
+  },
+  {
+    "name": "amber_5",
+    "family": "amber",
+    "row": 2,
+    "column": 5,
+    "hex": "#E7B360",
+    "u": 0.6875,
+    "v": 0.84375
+  },
+  {
+    "name": "amber_6",
+    "family": "amber",
+    "row": 2,
+    "column": 6,
+    "hex": "#EFC680",
+    "u": 0.8125,
+    "v": 0.84375
+  },
+  {
+    "name": "amber_7",
+    "family": "amber",
+    "row": 2,
+    "column": 7,
+    "hex": "#F6D9A0",
+    "u": 0.9375,
+    "v": 0.84375
+  },
+  {
+    "name": "alarm_red_0",
+    "family": "alarm_red",
+    "row": 3,
+    "column": 0,
+    "hex": "#2A0A09",
+    "u": 0.0625,
+    "v": 0.78125
+  },
+  {
+    "name": "alarm_red_1",
+    "family": "alarm_red",
+    "row": 3,
+    "column": 1,
+    "hex": "#501411",
+    "u": 0.1875,
+    "v": 0.78125
+  },
+  {
+    "name": "alarm_red_2",
+    "family": "alarm_red",
+    "row": 3,
+    "column": 2,
+    "hex": "#761D1A",
+    "u": 0.3125,
+    "v": 0.78125
+  },
+  {
+    "name": "alarm_red_3",
+    "family": "alarm_red",
+    "row": 3,
+    "column": 3,
+    "hex": "#9C2622",
+    "u": 0.4375,
+    "v": 0.78125
+  },
+  {
+    "name": "alarm_red_4",
+    "family": "alarm_red",
+    "row": 3,
+    "column": 4,
+    "hex": "#C2302A",
+    "u": 0.5625,
+    "v": 0.78125
+  },
+  {
+    "name": "alarm_red_5",
+    "family": "alarm_red",
+    "row": 3,
+    "column": 5,
+    "hex": "#D1534D",
+    "u": 0.6875,
+    "v": 0.78125
+  },
+  {
+    "name": "alarm_red_6",
+    "family": "alarm_red",
+    "row": 3,
+    "column": 6,
+    "hex": "#DF7770",
+    "u": 0.8125,
+    "v": 0.78125
+  },
+  {
+    "name": "alarm_red_7",
+    "family": "alarm_red",
+    "row": 3,
+    "column": 7,
+    "hex": "#EE9A93",
+    "u": 0.9375,
+    "v": 0.78125
+  },
+  {
+    "name": "institutional_blue_0",
+    "family": "institutional_blue",
+    "row": 4,
+    "column": 0,
+    "hex": "#0F1A26",
+    "u": 0.0625,
+    "v": 0.71875
+  },
+  {
+    "name": "institutional_blue_1",
+    "family": "institutional_blue",
+    "row": 4,
+    "column": 1,
+    "hex": "#1B2A39",
+    "u": 0.1875,
+    "v": 0.71875
+  },
+  {
+    "name": "institutional_blue_2",
+    "family": "institutional_blue",
+    "row": 4,
+    "column": 2,
+    "hex": "#26394C",
+    "u": 0.3125,
+    "v": 0.71875
+  },
+  {
+    "name": "institutional_blue_3",
+    "family": "institutional_blue",
+    "row": 4,
+    "column": 3,
+    "hex": "#32485F",
+    "u": 0.4375,
+    "v": 0.71875
+  },
+  {
+    "name": "institutional_blue_4",
+    "family": "institutional_blue",
+    "row": 4,
+    "column": 4,
+    "hex": "#3E5872",
+    "u": 0.5625,
+    "v": 0.71875
+  },
+  {
+    "name": "institutional_blue_5",
+    "family": "institutional_blue",
+    "row": 4,
+    "column": 5,
+    "hex": "#627A91",
+    "u": 0.6875,
+    "v": 0.71875
+  },
+  {
+    "name": "institutional_blue_6",
+    "family": "institutional_blue",
+    "row": 4,
+    "column": 6,
+    "hex": "#859BB1",
+    "u": 0.8125,
+    "v": 0.71875
+  },
+  {
+    "name": "institutional_blue_7",
+    "family": "institutional_blue",
+    "row": 4,
+    "column": 7,
+    "hex": "#A9BDD0",
+    "u": 0.9375,
+    "v": 0.71875
+  },
+  {
+    "name": "mustard_wood_0",
+    "family": "mustard_wood",
+    "row": 5,
+    "column": 0,
+    "hex": "#20160A",
+    "u": 0.0625,
+    "v": 0.65625
+  },
+  {
+    "name": "mustard_wood_1",
+    "family": "mustard_wood",
+    "row": 5,
+    "column": 1,
+    "hex": "#3A2B16",
+    "u": 0.1875,
+    "v": 0.65625
+  },
+  {
+    "name": "mustard_wood_2",
+    "family": "mustard_wood",
+    "row": 5,
+    "column": 2,
+    "hex": "#554022",
+    "u": 0.3125,
+    "v": 0.65625
+  },
+  {
+    "name": "mustard_wood_3",
+    "family": "mustard_wood",
+    "row": 5,
+    "column": 3,
+    "hex": "#70552E",
+    "u": 0.4375,
+    "v": 0.65625
+  },
+  {
+    "name": "mustard_wood_4",
+    "family": "mustard_wood",
+    "row": 5,
+    "column": 4,
+    "hex": "#8A6A3A",
+    "u": 0.5625,
+    "v": 0.65625
+  },
+  {
+    "name": "mustard_wood_5",
+    "family": "mustard_wood",
+    "row": 5,
+    "column": 5,
+    "hex": "#A48755",
+    "u": 0.6875,
+    "v": 0.65625
+  },
+  {
+    "name": "mustard_wood_6",
+    "family": "mustard_wood",
+    "row": 5,
+    "column": 6,
+    "hex": "#BFA36F",
+    "u": 0.8125,
+    "v": 0.65625
+  },
+  {
+    "name": "mustard_wood_7",
+    "family": "mustard_wood",
+    "row": 5,
+    "column": 7,
+    "hex": "#D9C08A",
+    "u": 0.9375,
+    "v": 0.65625
+  },
+  {
+    "name": "teal_paint_0",
+    "family": "teal_paint",
+    "row": 6,
+    "column": 0,
+    "hex": "#08141A",
+    "u": 0.0625,
+    "v": 0.59375
+  },
+  {
+    "name": "teal_paint_1",
+    "family": "teal_paint",
+    "row": 6,
+    "column": 1,
+    "hex": "#12262B",
+    "u": 0.1875,
+    "v": 0.59375
+  },
+  {
+    "name": "teal_paint_2",
+    "family": "teal_paint",
+    "row": 6,
+    "column": 2,
+    "hex": "#1C373C",
+    "u": 0.3125,
+    "v": 0.59375
+  },
+  {
+    "name": "teal_paint_3",
+    "family": "teal_paint",
+    "row": 6,
+    "column": 3,
+    "hex": "#25484D",
+    "u": 0.4375,
+    "v": 0.59375
+  },
+  {
+    "name": "teal_paint_4",
+    "family": "teal_paint",
+    "row": 6,
+    "column": 4,
+    "hex": "#2F5A5E",
+    "u": 0.5625,
+    "v": 0.59375
+  },
+  {
+    "name": "teal_paint_5",
+    "family": "teal_paint",
+    "row": 6,
+    "column": 5,
+    "hex": "#4F787A",
+    "u": 0.6875,
+    "v": 0.59375
+  },
+  {
+    "name": "teal_paint_6",
+    "family": "teal_paint",
+    "row": 6,
+    "column": 6,
+    "hex": "#6F9796",
+    "u": 0.8125,
+    "v": 0.59375
+  },
+  {
+    "name": "teal_paint_7",
+    "family": "teal_paint",
+    "row": 6,
+    "column": 7,
+    "hex": "#8FB5B2",
+    "u": 0.9375,
+    "v": 0.59375
+  },
+  {
+    "name": "cream_equipment_0",
+    "family": "cream_equipment",
+    "row": 7,
+    "column": 0,
+    "hex": "#1D1B16",
+    "u": 0.0625,
+    "v": 0.53125
+  },
+  {
+    "name": "cream_equipment_1",
+    "family": "cream_equipment",
+    "row": 7,
+    "column": 1,
+    "hex": "#3C3A32",
+    "u": 0.1875,
+    "v": 0.53125
+  },
+  {
+    "name": "cream_equipment_2",
+    "family": "cream_equipment",
+    "row": 7,
+    "column": 2,
+    "hex": "#5C584D",
+    "u": 0.3125,
+    "v": 0.53125
+  },
+  {
+    "name": "cream_equipment_3",
+    "family": "cream_equipment",
+    "row": 7,
+    "column": 3,
+    "hex": "#7B7768",
+    "u": 0.4375,
+    "v": 0.53125
+  },
+  {
+    "name": "cream_equipment_4",
+    "family": "cream_equipment",
+    "row": 7,
+    "column": 4,
+    "hex": "#9A9684",
+    "u": 0.5625,
+    "v": 0.53125
+  },
+  {
+    "name": "cream_equipment_5",
+    "family": "cream_equipment",
+    "row": 7,
+    "column": 5,
+    "hex": "#B2AE9D",
+    "u": 0.6875,
+    "v": 0.53125
+  },
+  {
+    "name": "cream_equipment_6",
+    "family": "cream_equipment",
+    "row": 7,
+    "column": 6,
+    "hex": "#CBC7B6",
+    "u": 0.8125,
+    "v": 0.53125
+  },
+  {
+    "name": "cream_equipment_7",
+    "family": "cream_equipment",
+    "row": 7,
+    "column": 7,
+    "hex": "#E3DFCF",
+    "u": 0.9375,
+    "v": 0.53125
+  },
+  {
+    "name": "skin_pale_0",
+    "family": "skin_pale",
+    "row": 8,
+    "column": 0,
+    "hex": "#1F1C15",
+    "u": 0.0625,
+    "v": 0.46875
+  },
+  {
+    "name": "skin_pale_1",
+    "family": "skin_pale",
+    "row": 8,
+    "column": 1,
+    "hex": "#413C30",
+    "u": 0.1875,
+    "v": 0.46875
+  },
+  {
+    "name": "skin_pale_2",
+    "family": "skin_pale",
+    "row": 8,
+    "column": 2,
+    "hex": "#645D4A",
+    "u": 0.3125,
+    "v": 0.46875
+  },
+  {
+    "name": "skin_pale_3",
+    "family": "skin_pale",
+    "row": 8,
+    "column": 3,
+    "hex": "#867E65",
+    "u": 0.4375,
+    "v": 0.46875
+  },
+  {
+    "name": "skin_pale_4",
+    "family": "skin_pale",
+    "row": 8,
+    "column": 4,
+    "hex": "#A89E80",
+    "u": 0.5625,
+    "v": 0.46875
+  },
+  {
+    "name": "skin_pale_5",
+    "family": "skin_pale",
+    "row": 8,
+    "column": 5,
+    "hex": "#B8AF94",
+    "u": 0.6875,
+    "v": 0.46875
+  },
+  {
+    "name": "skin_pale_6",
+    "family": "skin_pale",
+    "row": 8,
+    "column": 6,
+    "hex": "#C8C1A8",
+    "u": 0.8125,
+    "v": 0.46875
+  },
+  {
+    "name": "skin_pale_7",
+    "family": "skin_pale",
+    "row": 8,
+    "column": 7,
+    "hex": "#D8D2BC",
+    "u": 0.9375,
+    "v": 0.46875
+  },
+  {
+    "name": "skin_deep_0",
+    "family": "skin_deep",
+    "row": 9,
+    "column": 0,
+    "hex": "#0F0A07",
+    "u": 0.0625,
+    "v": 0.40625
+  },
+  {
+    "name": "skin_deep_1",
+    "family": "skin_deep",
+    "row": 9,
+    "column": 1,
+    "hex": "#221811",
+    "u": 0.1875,
+    "v": 0.40625
+  },
+  {
+    "name": "skin_deep_2",
+    "family": "skin_deep",
+    "row": 9,
+    "column": 2,
+    "hex": "#34251C",
+    "u": 0.3125,
+    "v": 0.40625
+  },
+  {
+    "name": "skin_deep_3",
+    "family": "skin_deep",
+    "row": 9,
+    "column": 3,
+    "hex": "#473226",
+    "u": 0.4375,
+    "v": 0.40625
+  },
+  {
+    "name": "skin_deep_4",
+    "family": "skin_deep",
+    "row": 9,
+    "column": 4,
+    "hex": "#5A4030",
+    "u": 0.5625,
+    "v": 0.40625
+  },
+  {
+    "name": "skin_deep_5",
+    "family": "skin_deep",
+    "row": 9,
+    "column": 5,
+    "hex": "#735641",
+    "u": 0.6875,
+    "v": 0.40625
+  },
+  {
+    "name": "skin_deep_6",
+    "family": "skin_deep",
+    "row": 9,
+    "column": 6,
+    "hex": "#8C6C52",
+    "u": 0.8125,
+    "v": 0.40625
+  },
+  {
+    "name": "skin_deep_7",
+    "family": "skin_deep",
+    "row": 9,
+    "column": 7,
+    "hex": "#A58263",
+    "u": 0.9375,
+    "v": 0.40625
+  },
+  {
+    "name": "charcoal_silver_0",
+    "family": "charcoal_silver",
+    "row": 10,
+    "column": 0,
+    "hex": "#08090A",
+    "u": 0.0625,
+    "v": 0.34375
+  },
+  {
+    "name": "charcoal_silver_1",
+    "family": "charcoal_silver",
+    "row": 10,
+    "column": 1,
+    "hex": "#101214",
+    "u": 0.1875,
+    "v": 0.34375
+  },
+  {
+    "name": "charcoal_silver_2",
+    "family": "charcoal_silver",
+    "row": 10,
+    "column": 2,
+    "hex": "#191C1E",
+    "u": 0.3125,
+    "v": 0.34375
+  },
+  {
+    "name": "charcoal_silver_3",
+    "family": "charcoal_silver",
+    "row": 10,
+    "column": 3,
+    "hex": "#222527",
+    "u": 0.4375,
+    "v": 0.34375
+  },
+  {
+    "name": "charcoal_silver_4",
+    "family": "charcoal_silver",
+    "row": 10,
+    "column": 4,
+    "hex": "#2A2E31",
+    "u": 0.5625,
+    "v": 0.34375
+  },
+  {
+    "name": "charcoal_silver_5",
+    "family": "charcoal_silver",
+    "row": 10,
+    "column": 5,
+    "hex": "#5A5E61",
+    "u": 0.6875,
+    "v": 0.34375
+  },
+  {
+    "name": "charcoal_silver_6",
+    "family": "charcoal_silver",
+    "row": 10,
+    "column": 6,
+    "hex": "#898E92",
+    "u": 0.8125,
+    "v": 0.34375
+  },
+  {
+    "name": "charcoal_silver_7",
+    "family": "charcoal_silver",
+    "row": 10,
+    "column": 7,
+    "hex": "#B9BEC2",
+    "u": 0.9375,
+    "v": 0.34375
+  },
+  {
+    "name": "hair_sandy_0",
+    "family": "hair_sandy",
+    "row": 11,
+    "column": 0,
+    "hex": "#1A140C",
+    "u": 0.0625,
+    "v": 0.28125
+  },
+  {
+    "name": "hair_sandy_1",
+    "family": "hair_sandy",
+    "row": 11,
+    "column": 1,
+    "hex": "#362C1D",
+    "u": 0.1875,
+    "v": 0.28125
+  },
+  {
+    "name": "hair_sandy_2",
+    "family": "hair_sandy",
+    "row": 11,
+    "column": 2,
+    "hex": "#52452E",
+    "u": 0.3125,
+    "v": 0.28125
+  },
+  {
+    "name": "hair_sandy_3",
+    "family": "hair_sandy",
+    "row": 11,
+    "column": 3,
+    "hex": "#6E5E3F",
+    "u": 0.4375,
+    "v": 0.28125
+  },
+  {
+    "name": "hair_sandy_4",
+    "family": "hair_sandy",
+    "row": 11,
+    "column": 4,
+    "hex": "#8A7650",
+    "u": 0.5625,
+    "v": 0.28125
+  },
+  {
+    "name": "hair_sandy_5",
+    "family": "hair_sandy",
+    "row": 11,
+    "column": 5,
+    "hex": "#A08D66",
+    "u": 0.6875,
+    "v": 0.28125
+  },
+  {
+    "name": "hair_sandy_6",
+    "family": "hair_sandy",
+    "row": 11,
+    "column": 6,
+    "hex": "#B7A47C",
+    "u": 0.8125,
+    "v": 0.28125
+  },
+  {
+    "name": "hair_sandy_7",
+    "family": "hair_sandy",
+    "row": 11,
+    "column": 7,
+    "hex": "#CDBB92",
+    "u": 0.9375,
+    "v": 0.28125
+  },
+  {
+    "name": "rust_0",
+    "family": "rust",
+    "row": 12,
+    "column": 0,
+    "hex": "#2B170A",
+    "u": 0.0625,
+    "v": 0.21875
+  },
+  {
+    "name": "rust_1",
+    "family": "rust",
+    "row": 12,
+    "column": 1,
+    "hex": "#472913",
+    "u": 0.1875,
+    "v": 0.21875
+  },
+  {
+    "name": "rust_2",
+    "family": "rust",
+    "row": 12,
+    "column": 2,
+    "hex": "#623B1C",
+    "u": 0.3125,
+    "v": 0.21875
+  },
+  {
+    "name": "rust_3",
+    "family": "rust",
+    "row": 12,
+    "column": 3,
+    "hex": "#7E4D25",
+    "u": 0.4375,
+    "v": 0.21875
+  },
+  {
+    "name": "rust_4",
+    "family": "rust",
+    "row": 12,
+    "column": 4,
+    "hex": "#9A5F2E",
+    "u": 0.5625,
+    "v": 0.21875
+  },
+  {
+    "name": "rust_5",
+    "family": "rust",
+    "row": 12,
+    "column": 5,
+    "hex": "#AF7747",
+    "u": 0.6875,
+    "v": 0.21875
+  },
+  {
+    "name": "rust_6",
+    "family": "rust",
+    "row": 12,
+    "column": 6,
+    "hex": "#C4905F",
+    "u": 0.8125,
+    "v": 0.21875
+  },
+  {
+    "name": "rust_7",
+    "family": "rust",
+    "row": 12,
+    "column": 7,
+    "hex": "#D9A878",
+    "u": 0.9375,
+    "v": 0.21875
+  },
+  {
+    "name": "olive_sage_0",
+    "family": "olive_sage",
+    "row": 13,
+    "column": 0,
+    "hex": "#14130C",
+    "u": 0.0625,
+    "v": 0.15625
+  },
+  {
+    "name": "olive_sage_1",
+    "family": "olive_sage",
+    "row": 13,
+    "column": 1,
+    "hex": "#272D22",
+    "u": 0.1875,
+    "v": 0.15625
+  },
+  {
+    "name": "olive_sage_2",
+    "family": "olive_sage",
+    "row": 13,
+    "column": 2,
+    "hex": "#3A4638",
+    "u": 0.3125,
+    "v": 0.15625
+  },
+  {
+    "name": "olive_sage_3",
+    "family": "olive_sage",
+    "row": 13,
+    "column": 3,
+    "hex": "#4C604D",
+    "u": 0.4375,
+    "v": 0.15625
+  },
+  {
+    "name": "olive_sage_4",
+    "family": "olive_sage",
+    "row": 13,
+    "column": 4,
+    "hex": "#5F7A63",
+    "u": 0.5625,
+    "v": 0.15625
+  },
+  {
+    "name": "olive_sage_5",
+    "family": "olive_sage",
+    "row": 13,
+    "column": 5,
+    "hex": "#78927C",
+    "u": 0.6875,
+    "v": 0.15625
+  },
+  {
+    "name": "olive_sage_6",
+    "family": "olive_sage",
+    "row": 13,
+    "column": 6,
+    "hex": "#90AB95",
+    "u": 0.8125,
+    "v": 0.15625
+  },
+  {
+    "name": "olive_sage_7",
+    "family": "olive_sage",
+    "row": 13,
+    "column": 7,
+    "hex": "#A9C3AE",
+    "u": 0.9375,
+    "v": 0.15625
+  },
+  {
+    "name": "slate_blue_0",
+    "family": "slate_blue",
+    "row": 14,
+    "column": 0,
+    "hex": "#0B1015",
+    "u": 0.0625,
+    "v": 0.09375
+  },
+  {
+    "name": "slate_blue_1",
+    "family": "slate_blue",
+    "row": 14,
+    "column": 1,
+    "hex": "#1B242C",
+    "u": 0.1875,
+    "v": 0.09375
+  },
+  {
+    "name": "slate_blue_2",
+    "family": "slate_blue",
+    "row": 14,
+    "column": 2,
+    "hex": "#2A3744",
+    "u": 0.3125,
+    "v": 0.09375
+  },
+  {
+    "name": "slate_blue_3",
+    "family": "slate_blue",
+    "row": 14,
+    "column": 3,
+    "hex": "#3A4A5B",
+    "u": 0.4375,
+    "v": 0.09375
+  },
+  {
+    "name": "slate_blue_4",
+    "family": "slate_blue",
+    "row": 14,
+    "column": 4,
+    "hex": "#4A5E72",
+    "u": 0.5625,
+    "v": 0.09375
+  },
+  {
+    "name": "slate_blue_5",
+    "family": "slate_blue",
+    "row": 14,
+    "column": 5,
+    "hex": "#6B7E90",
+    "u": 0.6875,
+    "v": 0.09375
+  },
+  {
+    "name": "slate_blue_6",
+    "family": "slate_blue",
+    "row": 14,
+    "column": 6,
+    "hex": "#8D9DAD",
+    "u": 0.8125,
+    "v": 0.09375
+  },
+  {
+    "name": "slate_blue_7",
+    "family": "slate_blue",
+    "row": 14,
+    "column": 7,
+    "hex": "#AEBDCB",
+    "u": 0.9375,
+    "v": 0.09375
+  },
+  {
+    "name": "bone_cloth_0",
+    "family": "bone_cloth",
+    "row": 15,
+    "column": 0,
+    "hex": "#1A1915",
+    "u": 0.0625,
+    "v": 0.03125
+  },
+  {
+    "name": "bone_cloth_1",
+    "family": "bone_cloth",
+    "row": 15,
+    "column": 1,
+    "hex": "#36342D",
+    "u": 0.1875,
+    "v": 0.03125
+  },
+  {
+    "name": "bone_cloth_2",
+    "family": "bone_cloth",
+    "row": 15,
+    "column": 2,
+    "hex": "#525044",
+    "u": 0.3125,
+    "v": 0.03125
+  },
+  {
+    "name": "bone_cloth_3",
+    "family": "bone_cloth",
+    "row": 15,
+    "column": 3,
+    "hex": "#6E6C5C",
+    "u": 0.4375,
+    "v": 0.03125
+  },
+  {
+    "name": "bone_cloth_4",
+    "family": "bone_cloth",
+    "row": 15,
+    "column": 4,
+    "hex": "#8A8774",
+    "u": 0.5625,
+    "v": 0.03125
+  },
+  {
+    "name": "bone_cloth_5",
+    "family": "bone_cloth",
+    "row": 15,
+    "column": 5,
+    "hex": "#A4A18F",
+    "u": 0.6875,
+    "v": 0.03125
+  },
+  {
+    "name": "bone_cloth_6",
+    "family": "bone_cloth",
+    "row": 15,
+    "column": 6,
+    "hex": "#BEBBAB",
+    "u": 0.8125,
+    "v": 0.03125
+  },
+  {
+    "name": "bone_cloth_7",
+    "family": "bone_cloth",
+    "row": 15,
+    "column": 7,
+    "hex": "#D8D5C6",
+    "u": 0.9375,
+    "v": 0.03125
+  }
+]
+    

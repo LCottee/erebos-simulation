@@ -1,0 +1,134 @@
+# Visual style guide (proposal): "Institutional Phosphor"
+
+Status: **proposal.** Environments: `concepts/v4_lived_in/`. Characters: `concepts/v3_dark/` (the lineup, head sheet and portraits are still current). Earlier sets (`v1_photoreal`, `v2_stylised`) are kept for reference only. v3's environments were too dark and are superseded by v4.
+
+It keeps the `docs/07` §6 art bible (palette, CRT feeds, Lab B as the showcase) and changes how it is rendered: chunky low-poly, flat colour and a strong graphic language instead of detailed textures. Portraits become real-time 3D heads (see "Characters").
+
+Inspiration: Lethal Company, No I'm Not a Human and Nuclear Nightmare for restraint and readability. For mood, **The Thing (1982)** and **Still Wakes the Deep**: places that feel practical, used and worked in, where the dread comes from small wrongness and from the people, not from darkness.
+
+## One-line identity
+
+A working, lived-in corporate research station (the HTAS Polar Division) in low-poly flat colour, rendered at 480p through its own CRT hardware, with a quiet wrongness underneath.
+
+## The organisation (already in the docs)
+
+The station is run by **Halvorsen-Tieu Applied Sciences (HTAS)**, a corporation operating under a government research charter (`docs/05` §1, `docs/00` P-01). On stencils it is the **HTAS Polar Division** (D-51). The crew drilled a core 3 km below the ice and isolated **ERB-7**, a biological sample of unclear nature. So the art treats HTAS as a company with a polar division: logo, form numbers, safety notices, asset tags, and a terminal OS called HTAS/OS. It is also the "corporate HQ" that some secrets and the hidden directive refer to.
+
+## Why this fits the game
+
+- **Colour means something** (art bible). With almost no texture, colour carries information: amber = interactive, red = danger or restricted, phosphor green = normal system state, blue = the institution.
+- **Characters must read at tiny size** on 320×240 feeds. A flat, colour-coded silhouette per person does that.
+- **It is buildable.** Box geometry with chamfers, vertex colours or a tiny palette texture, baked lighting. That fits the client budget (≤ 1.5 GB VRAM, no screen-space reflections or volumetrics) and a small team.
+- **Glitches stay meaningful.** A clean, flat world makes a 2-frame figure or a corrupted face stand out. Grain and noise everywhere would hide them.
+
+## Pillars
+
+1. **A working station first.** Lights are on, screens are on, people have been living here all winter. Mid-key lighting: roughly half of any frame is readable mid-tones, not black.
+2. **Flat colour blocking.** Large clean areas of one colour. Shading comes from a few hard steps of light, not gradients or dirt.
+3. **The institution speaks in graphics.** Surface detail is graphic design: the blue stencil **HTAS glyph**, hazard stripes, painted floor markings, number plates, door bands, notices.
+4. **Chunky geometry.** Boxes, chamfered blocks and simple wedges. Visible facets on organic things.
+5. **Everything is shown through the CRT** at 480p with light dithering, so the game, the feeds and the terminal share one look.
+6. **Quiet unease, kept subtle.** It comes from small details, repetition and stillness, never from darkness or monsters (see "Uncanny").
+
+## Rules
+
+### Geometry
+- Props: a few hundred triangles each. Rooms: modular kit pieces on a 1 m grid. Characters: faceted mannequins and heads.
+- Prefer silhouette over detail. If a prop is not recognisable as a flat black shape, redesign it.
+
+### Tone
+- Palette values from the art bible are the **upper limit**; surfaces sit a little below them: dusty, desaturated, slightly dingy, never gloomy.
+- Ceiling tubes are on and give a pale cool wash. One tube flickers per room. Amber task lamps add warm pools. Screens glow green.
+- Accent colours (amber, red, green) stay small. Red only means danger.
+- Corners may fall into shadow, but doorways, desks, screens and hotspots are always readable. Keep an in-game brightness setting next to the effects slider.
+
+### Colour
+- Use only the art bible palette: `#07080A` void, `#5C5E5A` concrete, `#C9D6CF` fluorescent, `#7FBF8E` phosphor green, `#E0A040` amber, `#C2302A` alarm red, `#3E5872` institutional blue. Skin and hair tones may sit slightly outside it but are pulled toward green and amber.
+- One main outfit colour per character (see `CHARACTER_BIBLE.md`).
+
+### Dressing (lived-in, but not clues)
+- Add generic wear and clutter: mugs, clipboards, coats on hooks, cassette tapes, taped-up notices, crates, cables, a wall clock, scuffed floors.
+- Dressing must never read as evidence. Items, blood, missing objects and anything else that matters to the investigation exist only as simulation items, not as art. No prop or arrangement may imply something the simulation did not do.
+- The placeholder text in the concepts (room names such as "B-7A", "STATION LOG 1987", noticeboard text, camera labels) was invented by the image tool. Replace it with text from `content/` or neutral filler.
+
+### Texture
+- Vertex colours or one shared small palette atlas for most surfaces. A few tiny hand-made textures: stripes, grate, glyph, frost edge.
+- Point (nearest-neighbour) filtering. No photographic or scanned textures, no noise, scratch or grime maps.
+
+### Lighting
+- Baked, flat-ish lighting plus a few light pools. Ceiling tubes are bright flat rectangles.
+- Shadows are solid shapes or ordered dither, not soft gradients.
+
+### Render
+- **Internal resolution: 480p** (854×480 for 16:9). Upscale with point filtering, then add dithering, scanlines, a vignette and light chromatic fringe in one cheap URP post pass. The feed cameras render at 320×240.
+- 480p is an exact 2.25× at 1080p, which makes uneven pixels. Upscale by the largest whole number and then smooth the remainder, or let the render texture scale with a small bilinear step. Test it at 1080p and 1440p early.
+- **The UI draws at native screen resolution** (decided, D-51): the terminal, conversation text, HUD and menus use a pixel font at native resolution on top of the 480p image. Only the 3D world, the feeds and the heads render at low resolution. Screens inside the 3D world (CRT monitors) show their content from low-resolution render textures, so the in-world terminal view and the full-screen terminal view can look different in sharpness.
+- Keep the CRT effects intensity slider from the art bible: "Reduced" removes flashes and scales noise.
+
+### Characters
+- Defined in `CHARACTER_BIBLE.md`: one design per person, shared by the 3D stand-in, the feed figure and the conversation face. Faceted mannequins with flat colour blocking, one shared mask-like face language and a distinct silhouette per person.
+- **The conversation face is a live 3D head**, the same model as the in-scene head, rendered by a close camera to a low-resolution render texture (about 128×128 or 160×160 for the head, point filtered, dithered, in a CRT or badge frame). The pixel-art portrait concepts are the target look of that render. Expressions are blend shapes, and speech is driven by lip sync (see the bible).
+- On feeds they read as a coloured silhouette first, a face second.
+
+### UI (HTAS/OS)
+- Flat panels, chunky pixel font, blue title bars, amber selection brackets, phosphor-green text. No gradients. Icons are simple pixel glyphs on a shared grid.
+- The HTAS glyph is the brand mark on the terminal, doors, floors and props. Wall and door stencils carry the line **HTAS POLAR DIVISION** under the glyph (D-51).
+
+### Graphic language
+- **HTAS glyph:** the blue stencil emblem. The version in the concepts was drawn by the image tool and is a placeholder. Draw a clean vector by hand and use that everywhere. It currently reads as a faceless head on a hexagonal badge, which is worth keeping.
+- Hazard stripes: amber on near-black, only on doors, thresholds and the sample case.
+- Number plates: blocky numerals on blue plates, one per room and door.
+- Painted floor markings and wall bands in institutional blue.
+- Stencil or blocky sans for labels. Check font licences (OFL or commercial).
+
+## Uncanny: how much, and where it comes from
+
+The station should feel like a real, functioning place that is slightly off. Think of a room where everything is in order and you still do not want to turn your back to it.
+
+**Constant mood (allowed in any asset, always on):**
+- The HTAS glyph repeated everywhere. It reads like a faceless head, so the station feels like it watches.
+- Slight over-symmetry: chairs lined up, notices squared, tools in a perfect row.
+- One flickering tube per room, one door left ajar onto a dark corridor, one monitor on static.
+- Mask-like faces with small dark recessed eyes, the same on all six crew.
+- Stillness: people seated upright on feeds, a room humming with no one in it. Sound carries much of this (fluorescent buzz, ventilation, a low drone), see the audio list.
+
+**Event-driven only (never baked into art):**
+- Frame drops, a figure on a feed for two frames, an expression held a beat too long, the corrupted face. `docs/07` §6 requires these to come from real simulation events.
+
+**Two limits:**
+1. Art must never state a false fact. No figure painted into a feed that is not there, no fake system screen, no object placed to imply something the simulation did not do.
+2. No per-character uncanny tell. One of the six may be a synthetic, so every crew member gets identical art treatment.
+
+Keep it subtle: the player should feel quietly uneasy in a normal-looking room, not be shown a monster.
+
+## What to avoid
+
+- Photoreal materials, grunge, film grain, lens dirt, volumetric haze, glossy reflections.
+- Darkness as the main mood tool. If most of a frame is black, light it.
+- Cheerful, saturated colour. If it looks like a children's game, mute it.
+- Gore, monsters, or overt horror imagery.
+- Detail that cannot survive 480p, and for feeds 320×240: tiny text, thin cables, fine panel lines.
+- Random decorative glitch.
+- Colour outside the palette used for decoration. Red on a non-danger object breaks the colour code.
+- Over-referencing other games. Keep the glyph system, the blue/amber/green split and the CRT-everywhere rule as the parts that make this look like ours.
+
+## Realism check: how each concept maps to engine work
+
+| Concept | What it takes in Unity |
+|---|---|
+| `v4_lab_b_hero` | Modular kit pieces, benches and shelves from boxes, vertex colours, baked lightmap, amber lamp pools baked, bright flat quads for the tubes (one flickering), frost as a white trim mesh around the freezer |
+| `v4_control_room` | One curved array of 9 CRT meshes with render textures, a desk from boxes, simple dial and switch meshes, an emissive green screen material, a noticeboard texture |
+| `v4_mess` | Kit pieces plus tables, chairs and a hatch. A simple fixed-camera scene |
+| `v4_feed_cam02_mess` | A FeedStage blockout rendered at 320×240 through the CRT material |
+| `v3_cast_lineup`, `v3_head_sheet` | One shared humanoid rig, six faceted meshes, one material per outfit colour, six heads with blend shapes |
+| `v3_portrait_*` | Not sprites any more. The target look of the live head render texture, and the reference for the expression poses |
+| `v3_prop_sheet` | Hand-modelled props, a few hundred triangles each, one palette atlas with the glyph baked in |
+| `v3_exterior` | Low-poly terrain with faceted snow, a skybox of flat bands, a few emissive beacons |
+| `v2_modular_kit` | The checklist of kit pieces to model first |
+| `v3_htas_os_ui` | UI Toolkit with a pixel font, shown on the CRT mesh and in the native-resolution terminal |
+
+## Decisions still needed
+
+1. The HTAS glyph needs drawing by hand as a vector (a starter and a brief are in `art/source/vector/`). Also decide whether the hexagon-with-head silhouette is the final concept. The "HTAS POLAR DIVISION" line needs a chosen stencil font (OFL or commercial).
+2. Is the v4 brightness about right? The mess concept is the darkest of the four.
+

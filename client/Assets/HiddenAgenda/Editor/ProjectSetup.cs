@@ -170,6 +170,17 @@ namespace HiddenAgenda.Editor
             );
             var conversation = conversationRoot.GetComponent<ConversationView>() ??
                 conversationRoot.AddComponent<ConversationView>();
+            var portraits = AssetDatabase.LoadAssetAtPath<PortraitSet>(
+                Root + "/UI/Conversation/PortraitSet.asset"
+            );
+            if (portraits == null)
+            {
+                portraits = ScriptableObject.CreateInstance<PortraitSet>();
+                AssetDatabase.CreateAsset(
+                    portraits,
+                    Root + "/UI/Conversation/PortraitSet.asset"
+                );
+            }
             conversation.Configure(
                 host,
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
@@ -178,7 +189,7 @@ namespace HiddenAgenda.Editor
                 AssetDatabase.LoadAssetAtPath<StyleSheet>(
                     Root + "/UI/Conversation/ConversationView.uss"
                 ),
-                null
+                portraits
             );
 
             var actionRoot = GameObject.Find("Affordance UI") ??
@@ -295,6 +306,9 @@ namespace HiddenAgenda.Editor
             );
             var conversation = conversationRoot.GetComponent<ConversationView>() ??
                 conversationRoot.AddComponent<ConversationView>();
+            var portraits = AssetDatabase.LoadAssetAtPath<PortraitSet>(
+                Root + "/UI/Conversation/PortraitSet.asset"
+            );
             conversation.Configure(
                 host,
                 AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
@@ -303,7 +317,7 @@ namespace HiddenAgenda.Editor
                 AssetDatabase.LoadAssetAtPath<StyleSheet>(
                     Root + "/UI/Conversation/ConversationView.uss"
                 ),
-                null
+                portraits
             );
 
             var actionRoot = GameObject.Find("Affordance UI") ??

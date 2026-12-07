@@ -46,6 +46,17 @@ namespace HiddenAgenda.Tests.EditMode
                 plain.Zip(effects, (a, b) => Mathf.Abs(a.r - b.r)).Average(),
                 Is.GreaterThan(0.005f)
             );
+            feed.Intensity = 1f;
+            feed.TriggerTracking();
+            Assert.That(feed.Tracking, Is.GreaterThan(0.9f));
+            feed.Intensity = 0.1f;
+            yield return new WaitForSeconds(0.1f);
+            Assert.That(feed.Tracking, Is.LessThan(1f));
+            feed.Intensity = 0.1f;
+            yield return null;
+            var block = new MaterialPropertyBlock();
+            feed.GetComponent<Renderer>().GetPropertyBlock(block);
+            Assert.That(block.GetFloat(Shader.PropertyToID("_TrackingRoll")), Is.EqualTo(0f));
             yield return new ExitPlayMode();
         }
 
@@ -297,6 +308,12 @@ namespace HiddenAgenda.Tests.EditMode
             Assert.That(
                 conversation.rootVisualElement.Q<Label>("partner").text,
                 Is.Not.Empty
+            );
+            Assert.That(
+                conversation.rootVisualElement
+                    .Q<VisualElement>("portrait")
+                    .style.backgroundImage.value.sprite,
+                Is.Not.Null
             );
             var timeLapse = GameObject.Find("Live Time Lapse")
                 .GetComponent<TimeLapseController>();

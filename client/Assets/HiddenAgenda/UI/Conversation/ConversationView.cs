@@ -15,6 +15,7 @@ namespace HiddenAgenda.UI
         [SerializeField] private VisualTreeAsset tree;
         [SerializeField] private StyleSheet styles;
         [SerializeField] private PortraitSet portraits;
+        [SerializeField] private PortraitPresenter portraitPresenter;
 
         private readonly TranscriptModel transcript = new();
         private VisualElement root;
@@ -38,6 +39,17 @@ namespace HiddenAgenda.UI
             tree = view;
             styles = style;
             portraits = portraitSet;
+            if (portraitPresenter == null)
+            {
+                portraitPresenter = GetComponent<PortraitPresenter>();
+            }
+            if (portraitPresenter == null)
+            {
+                var spritePresenter =
+                    gameObject.AddComponent<SpritePortraitPresenter>();
+                spritePresenter.Configure(portraits);
+                portraitPresenter = spritePresenter;
+            }
         }
 
         private void Start()
@@ -217,10 +229,18 @@ namespace HiddenAgenda.UI
         private void SetPortrait(string actorId, Emotion? emotion)
         {
             var sprite = portraits?.Find(actorId, emotion);
+            if (portraits != null && sprite == null)
+            {
+                sprite = portraits.FindCorrupted(actorId);
+            }
             var portrait = root.Q<VisualElement>("portrait");
             portrait.Clear();
             portrait.style.backgroundImage =
                 sprite == null ? StyleKeyword.Null : new StyleBackground(sprite);
+            if (portraitPresenter != null)
+            {
+                portraitPresenter.Show(portrait, actorId, emotion);
+            }
             portrait.style.backgroundColor = emotion switch
             {
                 Emotion.Fear => new Color(0.18f, 0.22f, 0.24f),
@@ -229,7 +249,7 @@ namespace HiddenAgenda.UI
                 Emotion.Shock => new Color(0.2f, 0.24f, 0.3f),
                 _ => new Color(0.06f, 0.07f, 0.08f)
             };
-            if (sprite == null)
+            if (sprite == null && portrait.childCount == 0)
             {
                 var label = new Label(DisplayName(actorId));
                 label.style.color = new Color(0.5f, 0.75f, 0.56f);

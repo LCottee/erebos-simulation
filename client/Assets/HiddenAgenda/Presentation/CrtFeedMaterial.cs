@@ -77,6 +77,8 @@ namespace HiddenAgenda.Presentation
             tracking = Mathf.Clamp01(strength);
         }
 
+        public float Tracking => tracking;
+
         public string Timestamp(string cameraId, string location, int minutes)
         {
             return $"{cameraId.ToUpperInvariant()} {location.ToUpperInvariant()} {TimeFormat.Hhmm(minutes)}";

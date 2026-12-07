@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f0704826b1912c42ab078223e6b114d, type: 3}
+  m_Name: PortraitSet
+  m_EditorClassIdentifier: HA.UI::HiddenAgenda.UI.PortraitSet
+  actors:
+  - ActorId: char:brandt
+    Neutral: {fileID: 21300000, guid: e2713e06a5846284ba10b5f3af666157, type: 3}
+    Smile: {fileID: 21300000, guid: 3b3715b946b2e5848b87b8cb7ab1e3f5, type: 3}
+    Frown: {fileID: 21300000, guid: e7d379f7e820ef341b40523536f035d1, type: 3}
+    Fear: {fileID: 21300000, guid: eaa7595b2dbf34e4981e043af2aa24fd, type: 3}
+    Anger: {fileID: 21300000, guid: 184f9164eef80014a911c45349ea8234, type: 3}
+    Shock: {fileID: 21300000, guid: 10c49c695b6cc3041a2efe80551f90cb, type: 3}
+    Corrupted: {fileID: 21300000, guid: 539b38f20561215479290d0fa903ae2f, type: 3}
+  - ActorId: char:hale
+    Neutral: {fileID: 21300000, guid: 224ae86b2ef71224488623e3c1b67600, type: 3}
+    Smile: {fileID: 21300000, guid: 39061bb08dbe86a489e9011705a9b577, type: 3}
+    Frown: {fileID: 21300000, guid: 084dbc3980fcf64458d1bf3cfb27a3f7, type: 3}
+    Fear: {fileID: 21300000, guid: eeca7039911323640abf2d800d6b2a8a, type: 3}
+    Anger: {fileID: 21300000, guid: 4077648fbd1636b4f9a4e4bcb94155b1, type: 3}
+    Shock: {fileID: 21300000, guid: bcce16cd480b146499e86bee7ee63c8e, type: 3}
+    Corrupted: {fileID: 21300000, guid: a64573a333d6391429aaf664a0f69a91, type: 3}
+  - ActorId: char:okafor
+    Neutral: {fileID: 21300000, guid: 7f7c510f6e27b48469276fc0d64e696f, type: 3}
+    Smile: {fileID: 21300000, guid: 4bb41f02d87be0443a454965b49cff6f, type: 3}
+    Frown: {fileID: 21300000, guid: 6943473f5d96e82488d40fe5b9515b9a, type: 3}
+    Fear: {fileID: 21300000, guid: ff94fdf0b9eb6264897cad13884174c2, type: 3}
+    Anger: {fileID: 21300000, guid: 221ebecd51178b84c8a79e5a64fe810c, type: 3}
+    Shock: {fileID: 21300000, guid: bc06fb6f509d151488724aee3fc0c8e4, type: 3}
+    Corrupted: {fileID: 21300000, guid: 4f0a1acb5673d2f40bc966d48641e96e, type: 3}
+  - ActorId: char:quinlan
+    Neutral: {fileID: 21300000, guid: 475cc9add1dc72f40be62393369c8cc3, type: 3}
+    Smile: {fileID: 21300000, guid: d65de2b9fa29c6649b1f86d51ff3beb4, type: 3}
+    Frown: {fileID: 21300000, guid: 0246b1460f05e05428db8ad51097fcf1, type: 3}
+    Fear: {fileID: 21300000, guid: 5cd3a5e286ae97643ba8afd0a66caa13, type: 3}
+    Anger: {fileID: 21300000, guid: 6c3f6ea8031df914abaa875858b8e915, type: 3}
+    Shock: {fileID: 21300000, guid: 6e6bf96bb6b38924aa74cb3f8c23c920, type: 3}
+    Corrupted: {fileID: 21300000, guid: d4e961ac26af4174c836bd0f3251652e, type: 3}
+  - ActorId: char:reyes
+    Neutral: {fileID: 21300000, guid: e4b4b8fd561641e4e849178157d5238d, type: 3}
+    Smile: {fileID: 21300000, guid: a6e84f167b7ec5447bdd4b2907090bde, type: 3}
+    Frown: {fileID: 21300000, guid: cbec21a1423bcad4eabc971cbc97003d, type: 3}
+    Fear: {fileID: 21300000, guid: 0fc245706bd1b454095f3d38ab0b6561, type: 3}
+    Anger: {fileID: 21300000, guid: da44233bb7a33e44080a08af2b41da05, type: 3}
+    Shock: {fileID: 21300000, guid: 0698a42931a1c054ebb62df3e403f798, type: 3}
+    Corrupted: {fileID: 21300000, guid: 070aa7e58e5471f4c8a62edca32f733f, type: 3}
+  - ActorId: char:vahl
+    Neutral: {fileID: 21300000, guid: c5288554fd6774f47af8eb85c3577e3d, type: 3}
+    Smile: {fileID: 21300000, guid: 57af7c7884f4c834aa4caf71db588b24, type: 3}
+    Frown: {fileID: 21300000, guid: 35718337e001ec3429902b789bcf2aec, type: 3}
+    Fear: {fileID: 21300000, guid: 52a1d0205c3e91e46bec171845deac49, type: 3}
+    Anger: {fileID: 21300000, guid: fe608ab0c80057d4d9dbc6ddd7796554, type: 3}
+    Shock: {fileID: 21300000, guid: 072f2291c6e1bf14aaf9f7d3273f3d09, type: 3}
+    Corrupted: {fileID: 21300000, guid: 814ce7bce166db34abe83971c831d083, type: 3}

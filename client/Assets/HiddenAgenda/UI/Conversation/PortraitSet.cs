@@ -26,6 +26,52 @@ namespace HiddenAgenda.UI
     {
         [SerializeField] private List<PortraitActor> actors = new();
 
+        public IReadOnlyList<PortraitActor> Actors => actors;
+
+        public bool ConfigureActor(
+            string actorId,
+            Sprite neutral,
+            Sprite smile = null,
+            Sprite frown = null,
+            Sprite fear = null,
+            Sprite anger = null,
+            Sprite shock = null,
+            Sprite corrupted = null
+        )
+        {
+            var actor = actors.Find(item => item.ActorId == actorId);
+            if (actor == null)
+            {
+                actor = new PortraitActor { ActorId = actorId };
+                actors.Add(actor);
+            }
+            actor.Neutral = neutral;
+            actor.Smile = smile ?? neutral;
+            actor.Frown = frown ?? neutral;
+            actor.Fear = fear ?? neutral;
+            actor.Anger = anger ?? neutral;
+            actor.Shock = shock ?? neutral;
+            actor.Corrupted = corrupted ?? neutral;
+            return IsComplete(actor);
+        }
+
+        public bool IsComplete(string actorId)
+        {
+            return IsComplete(actors.Find(item => item.ActorId == actorId));
+        }
+
+        private static bool IsComplete(PortraitActor actor)
+        {
+            return actor != null &&
+                actor.Neutral != null &&
+                actor.Smile != null &&
+                actor.Frown != null &&
+                actor.Fear != null &&
+                actor.Anger != null &&
+                actor.Shock != null &&
+                actor.Corrupted != null;
+        }
+
         public Sprite Find(string actorId, Emotion? emotion)
         {
             var actor = actors.Find(item => item.ActorId == actorId);
@@ -43,6 +89,11 @@ namespace HiddenAgenda.UI
                 Emotion.Shock => actor.Shock,
                 _ => actor.Neutral
             };
+        }
+
+        public Sprite FindCorrupted(string actorId)
+        {
+            return actors.Find(item => item.ActorId == actorId)?.Corrupted;
         }
     }
 }
