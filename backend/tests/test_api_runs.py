@@ -77,6 +77,46 @@ def test_new_run_serves_the_briefing_view(api: TestClient) -> None:
     assert view["affordances"]
 
 
+def test_watch_feed_requires_a_terminal(api: TestClient) -> None:
+    """Camera controls appear and update the view after the player reaches the control room."""
+    run_id = create_active_run(api)
+    view = api.get(f"/v1/runs/{run_id}/view", headers=AUTH).json()
+    assert all(option["verb"] != "watch_feed" for option in view["affordances"])
+
+    for client_id, destination in enumerate(
+        ("Go to Corridor A", "Go to Control Room"),
+        1,
+    ):
+        move = next(
+            option for option in view["affordances"] if option["verb"] == "move" and option["label"] == destination
+        )
+        response = api.post(
+            f"/v1/runs/{run_id}/actions",
+            json={
+                "client_cmd_id": f"move-{client_id}",
+                "affordance_id": move["id"],
+            },
+            headers=AUTH,
+        )
+        assert response.status_code == 202
+        view = wait_until_free(api, run_id)
+
+    watch = affordance(view, "watch_feed")
+    response = api.post(
+        f"/v1/runs/{run_id}/actions",
+        json={
+            "client_cmd_id": "watch-cam-02",
+            "affordance_id": watch["id"],
+            "params": {"cameras": ["cam:02"]},
+        },
+        headers=AUTH,
+    )
+    assert response.status_code == 202
+    updated = api.get(f"/v1/runs/{run_id}/view", headers=AUTH).json()
+    cam02 = next(feed for feed in updated["feeds"] if feed["camera"] == "cam:02")
+    assert cam02["watching"] is True
+
+
 def test_view_has_no_truth_words(api: TestClient) -> None:
     """The player view contains none of the words used only in the hidden truth."""
     run_id = create_active_run(api)

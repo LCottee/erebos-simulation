@@ -11,6 +11,7 @@ namespace HiddenAgenda.Net
     {
         [SerializeField] private StoreHost storeHost;
         [SerializeField, Min(0f)] private float secondsPerEnvelope = 0.5f;
+        [SerializeField] private bool autoReplay;
 
         public event Action<object> EnvelopeReceived;
 
@@ -38,8 +39,26 @@ namespace HiddenAgenda.Net
                 File.ReadAllText(Path.Combine(fixtureDir, "player_view_start.json"))
             );
             storeHost.Store.Reset(start);
-            storeHost.Store.Changed += slice => Debug.Log($"PlayerView slice changed: {slice}");
+            if (autoReplay)
+            {
+                yield return ReplayStream();
+            }
+        }
 
+        public void Replay()
+        {
+            StartCoroutine(ReplayStream());
+        }
+
+        private IEnumerator ReplayStream()
+        {
+            if (storeHost == null || storeHost.Store.View == null)
+            {
+                yield break;
+            }
+            var fixtureDir = Path.GetFullPath(
+                Path.Combine(Application.dataPath, "../../fixtures/client")
+            );
             foreach (var line in File.ReadAllLines(Path.Combine(fixtureDir, "stream.jsonl")))
             {
                 yield return new WaitForSeconds(secondsPerEnvelope);

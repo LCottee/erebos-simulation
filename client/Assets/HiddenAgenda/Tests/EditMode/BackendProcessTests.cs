@@ -1,9 +1,10 @@
 using System;
 using System.Collections;
-using System.Threading;
+using HA.Core.Generated;
 using HiddenAgenda.Net;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.TestTools;
 
 namespace HiddenAgenda.Tests.EditMode
@@ -53,20 +54,45 @@ namespace HiddenAgenda.Tests.EditMode
             var backend = new BackendProcess(
                 ScriptableObject.CreateInstance<ClientConfig>()
             );
-            var lifetime = new CancellationTokenSource();
-            var starting = backend.StartAsync(lifetime.Token);
-            while (!starting.IsCompleted)
+            backend.Launch();
+            var deadline = Time.realtimeSinceStartup + 120f;
+            Health health = null;
+            var lastError = string.Empty;
+            while (Time.realtimeSinceStartup < deadline)
             {
+                using var request = UnityWebRequest.Get(
+                    new Uri(backend.BaseUrl, "v1/health").ToString()
+                );
+                request.timeout = 2;
+                request.SetRequestHeader("Authorization", $"Bearer {backend.Token}");
+                request.SetRequestHeader("X-HA-Protocol", "1");
+                yield return request.SendWebRequest();
+                if (request.result == UnityWebRequest.Result.Success)
+                {
+                    health = EnvelopeReader.Deserialize<Health>(
+                        request.downloadHandler.text
+                    );
+                    if (health.Status == HealthStatus.Ready &&
+                        health.Llama.Status == LlamaStatusStatus.Ready)
+                    {
+                        break;
+                    }
+                }
+                else
+                {
+                    lastError = request.error;
+                }
                 yield return null;
             }
-            Assert.That(starting.Result, Is.Null);
             Assert.That(backend.Client, Is.Not.Null);
+            Assert.That(health, Is.Not.Null, lastError);
+            Assert.That(health.Status, Is.EqualTo(HealthStatus.Ready));
+            Assert.That(health.Llama.Status, Is.EqualTo(LlamaStatusStatus.Ready));
             var shutdown = backend.ShutdownAsync();
             while (!shutdown.IsCompleted)
             {
                 yield return null;
             }
-            lifetime.Dispose();
         }
     }
 }

@@ -22,6 +22,7 @@ from hidden_agenda.sim.rules.common import action_cost
 from hidden_agenda.sim.rules.legal import (
     UNBOUND_KINDS,
     bind,
+    binds_params,
     bound_value,
     legal_actions,
     param_values,
@@ -256,6 +257,9 @@ def open_option(ctx: RunContext, def_id: str, known: KnownWorld) -> PlayerOption
         actor=ctx.player_id, def_id=def_id, params=ActionParams(),
         intent_id=None, rationale=None, causes=[], source="player",
     )  # fmt: skip
+    unbound_checks = [check for check in definition.preconditions if not binds_params(check)]
+    if not all(run_check(rules, proposal, check, known) for check in unbound_checks):
+        return None
     return PlayerOption(
         affordance_id=affordance_id(option),
         option=option,

@@ -29,6 +29,8 @@ def test_a_full_mock_run_is_leak_free_and_counts_calls() -> None:
 
     assert metrics.ended
     assert metrics.llm_calls > 0
+    assert 0 < metrics.logical_llm_calls <= metrics.llm_calls
+    assert metrics.schema_fallbacks + metrics.timeout_fallbacks + metrics.provider_fallbacks <= metrics.fallbacks
     assert metrics.prompt_leaks == []
     assert metrics.view_leaks == []
     assert metrics.distinct_intentions_per_npc >= 0

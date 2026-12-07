@@ -18,6 +18,8 @@ namespace HiddenAgenda.Net
         private CancellationTokenSource streamLifetime;
 
         public BackendClient Client => backend?.Client;
+        public Uri BaseUrl => backend?.BaseUrl;
+        public string Token => backend?.Token;
         public PlayerViewStore Store { get; } = new();
         public string RunId { get; private set; }
         public string SelectedCamera { get; private set; }
@@ -26,6 +28,11 @@ namespace HiddenAgenda.Net
         public event Action<RunReadyPayload> RunReady;
         public event Action<RunEndedPayload> RunEnded;
         public event Action<object> EnvelopeReceived;
+
+        public void Dispatch(string json)
+        {
+            stream?.Dispatch(json);
+        }
 
         public void SelectFeed(string cameraId)
         {
@@ -60,7 +67,12 @@ namespace HiddenAgenda.Net
         )
         {
             var created = await Client.CreateRun(
-                new CreateRun { PlayerName = playerName, Seed = seed },
+                new CreateRun
+                {
+                    PlayerName = playerName,
+                    Seed = seed,
+                    AbandonActive = true
+                },
                 cancellationToken
             );
             await Connect(created.RunId, cancellationToken);

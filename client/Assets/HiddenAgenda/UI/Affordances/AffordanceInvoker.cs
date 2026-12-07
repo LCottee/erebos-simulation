@@ -4,6 +4,7 @@ using System.Linq;
 using HA.Core.Generated;
 using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEngine.InputSystem;
 using HiddenAgenda.Net;
 
 namespace HiddenAgenda.UI
@@ -18,6 +19,8 @@ namespace HiddenAgenda.UI
         private string runId;
         private ParamPicker picker;
         private VisualElement menu;
+        private Label status;
+        private bool submitting;
 
         public event Action<string> Failed;
 
@@ -55,8 +58,11 @@ namespace HiddenAgenda.UI
             pickerRoot.style.backgroundColor = new Color(0.027f, 0.031f, 0.039f, 0.96f);
             document.rootVisualElement.Add(pickerRoot);
             picker = new ParamPicker(pickerRoot);
+            AddStatus();
             client = GameSession.Current.Client;
             runId = GameSession.Current.RunId;
+            GameSession.Current.EnvelopeReceived -= Observe;
+            GameSession.Current.EnvelopeReceived += Observe;
         }
 
         public void Connect(
@@ -69,6 +75,7 @@ namespace HiddenAgenda.UI
             runId = id;
             pickerRoot = parameterHost;
             picker = new ParamPicker(pickerRoot);
+            AddStatus();
         }
 
         public void InvokeFor(string targetId)
@@ -88,6 +95,11 @@ namespace HiddenAgenda.UI
 
         public void Invoke(Affordance affordance, Dictionary<Name, object> values)
         {
+            if (submitting)
+            {
+                ShowStatus("ACTION IN PROGRESS");
+                return;
+            }
             if (client == null)
             {
                 AutoConnect();
@@ -98,12 +110,24 @@ namespace HiddenAgenda.UI
                 return;
             }
 
-            var command = CommandBuilder.Build(affordance, values);
-            _ = Submit(command);
+            try
+            {
+                var command = CommandBuilder.Build(affordance, values);
+                _ = Submit(command);
+            }
+            catch (ArgumentException error)
+            {
+                ShowStatus(error.Message.ToUpperInvariant());
+            }
         }
 
         public void Invoke(Affordance affordance)
         {
+            if (submitting)
+            {
+                ShowStatus("ACTION IN PROGRESS");
+                return;
+            }
             if (affordance.Params == null || affordance.Params.Count == 0)
             {
                 Invoke(affordance, new Dictionary<Name, object>());
@@ -139,12 +163,78 @@ namespace HiddenAgenda.UI
         {
             try
             {
-                await client.Submit(runId, command);
+                submitting = true;
+                ShowStatus("TRANSMITTING");
+                if (command.Params?.Cameras?.Count == 1)
+                {
+                    GameSession.Current?.SelectFeed(command.Params.Cameras[0]);
+                }
+                var accepted = await client.Submit(runId, command);
+                if (accepted.Status == CommandAcceptedStatus.Completed || !submitting)
+                {
+                    await RefreshCompletedView();
+                }
+                else
+                {
+                    ShowStatus("WAITING FOR STATION");
+                    await RefreshAfterAction();
+                }
+
             }
             catch (BackendError error)
             {
+                submitting = false;
+                ShowStatus(error.Message.ToUpperInvariant());
+                picker?.Close();
                 Failed?.Invoke(error.Message);
             }
+            catch (Exception exception)
+            {
+                submitting = false;
+                ShowStatus("TRANSMISSION FAILED");
+                Debug.LogException(exception);
+                Failed?.Invoke(exception.Message);
+            }
+        }
+
+        private async System.Threading.Tasks.Task RefreshAfterAction()
+        {
+            var deadline = Time.realtimeSinceStartup + 60f;
+            while (submitting && Time.realtimeSinceStartup < deadline)
+            {
+                await System.Threading.Tasks.Task.Delay(250);
+                var since = await client.GetViewSince(
+                    runId,
+                    storeHost.Store.LastSeq
+                );
+                if (since.Gap && since.View != null)
+                {
+                    storeHost.Store.Reset(since.View);
+                }
+                else
+                {
+                    foreach (var envelope in since.Envelopes)
+                    {
+                        GameSession.Current?.Dispatch(
+                            EnvelopeReader.Serialize(envelope)
+                        );
+                    }
+                }
+            }
+            if (submitting)
+            {
+                submitting = false;
+                ShowStatus("STATION DID NOT RESPOND");
+            }
+        }
+
+        private async System.Threading.Tasks.Task RefreshCompletedView()
+        {
+            var view = await client.GetView(runId);
+            storeHost.Store.Reset(view);
+            submitting = false;
+            ShowStatus(string.Empty);
+            picker?.Close();
         }
 
         private void ShowVerbMenu(List<Affordance> affordances)
@@ -164,11 +254,68 @@ namespace HiddenAgenda.UI
             pickerRoot.style.display = DisplayStyle.Flex;
         }
 
+        private void Observe(object payload)
+        {
+            if (payload is ActionCompletedPayload or ActionInterruptedPayload)
+            {
+                submitting = false;
+                ShowStatus(string.Empty);
+            }
+        }
+
+        private void AddStatus()
+        {
+            status = new Label();
+            status.AddToClassList("muted");
+            pickerRoot.Add(status);
+        }
+
+        private void ShowStatus(string text)
+        {
+            if (status?.parent != pickerRoot && pickerRoot != null)
+            {
+                status = new Label();
+                status.AddToClassList("muted");
+                pickerRoot.Add(status);
+            }
+            if (status != null)
+            {
+                status.text = text;
+                pickerRoot.style.display =
+                    string.IsNullOrEmpty(text)
+                        ? DisplayStyle.None
+                        : DisplayStyle.Flex;
+            }
+        }
+
         private void Start()
         {
             if (GameSession.Current != null)
             {
                 AutoConnect();
+            }
+        }
+
+        private void Update()
+        {
+            if (!submitting &&
+                (Keyboard.current?.escapeKey.wasPressedThisFrame == true ||
+                 Mouse.current?.rightButton.wasPressedThisFrame == true))
+            {
+                picker?.Close();
+                ShowStatus(string.Empty);
+                if (menu != null)
+                {
+                    menu.RemoveFromHierarchy();
+                }
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (GameSession.Current != null)
+            {
+                GameSession.Current.EnvelopeReceived -= Observe;
             }
         }
     }

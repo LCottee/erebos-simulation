@@ -1,6 +1,6 @@
 # U11 — Time-lapse, interrupts, waiting states
 
-**Area:** client/Presentation · **Depends on:** U07; fixture store completed · **Size:** M
+**Area:** client/Presentation · **Depends on:** U07 (completed); fixture store completed · **Size:** M
 
 ## Goal
 
@@ -8,10 +8,11 @@ On action commit the CRT clock fast-forwards and the observable events scroll as
 
 ## Current status and remaining work
 
-The queue and a basic controller exist with queue tests. Connect them to
-fixture and live envelope delivery and the clock/feed UI. Implement and
-verify the interrupt, waiting and incapacitation presentation described below;
-the existing console warning and basic log overlay are placeholders.
+The queue and controller are connected to fixture and live envelope delivery,
+and a play-mode test sees fixture conversation/time-lapse lines. The clock
+continues to update through the shared PlayerView store. Replace the console
+warning/basic log overlay with the CRT interrupt, waiting and incapacitation
+presentation described below.
 
 ## Read first
 

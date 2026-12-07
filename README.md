@@ -171,6 +171,13 @@ Use the arrow keys to switch `LabB` shots. Both spaces are greybox placeholders.
 `Debrief` shows an empty state until a report is supplied; this preview is not
 wired to a live completed run.
 
+For a full sidecar-backed play test on Windows, close Unity and run
+`tools/run_unity_dev.ps1`. It starts the backend outside Unity's editor-process
+sandbox, waits for the model, launches this project with loopback credentials,
+then shuts the backend down when Unity exits. The default is the smaller
+packaged 1.5B model; pass `-Provider none` for rules-only testing or
+`-ModelId <manifest id>` for another packaged model.
+
 ## Tests and checks
 
 ```bash
@@ -191,10 +198,17 @@ Coding standards are in [`docs/11_code_standards.md`](docs/11_code_standards.md)
 
 ## Status
 
-The backend simulation, agent runtime, scenario generator, debrief and HTTP API are implemented and tested with a mock model. The Windows packaged backend and real-model cassette replay have also been exercised. Still to do, as listed in [`docs/tasks/README.md`](docs/tasks/README.md):
+The backend simulation, agent runtime, scenario generator, debrief and HTTP
+API are implemented and tested. Windows packaging, real 4B streaming/restart,
+a text-client conversation and live Unity HTTP/WebSocket commands have been
+exercised. Ruff, import-linter, tests and strict mypy are clean. Still to do,
+as listed in [`docs/tasks/README.md`](docs/tasks/README.md):
 
 - checking the packaged backend on other target operating systems;
-- correcting live-eval metrics and testing and tuning the model;
-- completing the Unity client's live integration, presentation and visual acceptance;
-- making Ruff and formatting checks pass.
+- tuning/replacing the 4B model policy because the corrected five-seed live
+  eval misses the repair and timeout targets despite zero leaks;
+- completing Unity presentation, final art, manual scene acceptance and Boot
+  hardware/error-path checks.
+- remaining non-prototype feed stages: the Control Room, Lab B and Mess feed
+  path is functional, while other camera locations need visual stages.
 

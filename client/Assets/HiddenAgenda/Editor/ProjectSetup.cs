@@ -34,10 +34,7 @@ namespace HiddenAgenda.Editor
 
         public static void EnableDevDefine()
         {
-            PlayerSettings.SetScriptingDefineSymbols(
-                NamedBuildTarget.Standalone,
-                "HA_DEV"
-            );
+            SetDevDefine(true);
             AssetDatabase.ImportAsset(
                 "Assets/HiddenAgenda/Dev/HA.Dev.asmdef",
                 ImportAssetOptions.ForceUpdate
@@ -47,15 +44,69 @@ namespace HiddenAgenda.Editor
 
         public static void DisableDevDefine()
         {
-            PlayerSettings.SetScriptingDefineSymbols(
-                NamedBuildTarget.Standalone,
-                string.Empty
-            );
+            SetDevDefine(false);
             AssetDatabase.ImportAsset(
                 "Assets/HiddenAgenda/Dev/HA.Dev.asmdef",
                 ImportAssetOptions.ForceUpdate
             );
             AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
+        }
+
+        public static void BuildRelease()
+        {
+            var target = NamedBuildTarget.Standalone;
+            var original = PlayerSettings.GetScriptingDefineSymbols(target);
+            try
+            {
+                SetDevDefine(false);
+                var scenes = EditorBuildSettings.scenes
+                    .Where(scene => scene.enabled)
+                    .Select(scene => scene.path)
+                    .ToArray();
+                var output = Path.Combine(
+                    Path.GetFullPath(Path.Combine(Application.dataPath, "../..")),
+                    "dist",
+                    "client-release",
+                    "HiddenAgenda.exe"
+                );
+                Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+                var options = new BuildPlayerOptions
+                {
+                    scenes = scenes,
+                    locationPathName = output,
+                    target = BuildTarget.StandaloneWindows64,
+                    options = BuildOptions.None
+                };
+                var report = BuildPipeline.BuildPlayer(options);
+                if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Release build failed: {report.summary.result}"
+                    );
+                }
+            }
+            finally
+            {
+                PlayerSettings.SetScriptingDefineSymbols(target, original);
+                AssetDatabase.Refresh();
+            }
+        }
+
+        private static void SetDevDefine(bool enabled)
+        {
+            var target = NamedBuildTarget.Standalone;
+            var defines = PlayerSettings.GetScriptingDefineSymbols(target)
+                .Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Where(value => value != "HA_DEV")
+                .ToList();
+            if (enabled)
+            {
+                defines.Add("HA_DEV");
+            }
+            PlayerSettings.SetScriptingDefineSymbols(
+                target,
+                string.Join(";", defines)
+            );
         }
 
         public static void WireLiveSessionScenes()
@@ -156,6 +207,15 @@ namespace HiddenAgenda.Editor
                 occupancy,
                 conversation,
                 timeLapse,
+                invoker
+            );
+            var radioRoot = GameObject.Find("Radio Desk Panel") ??
+                new GameObject("Radio Desk Panel");
+            var radio = radioRoot.GetComponent<RadioDeskPanel>() ??
+                radioRoot.AddComponent<RadioDeskPanel>();
+            radio.Configure(
+                UnityEngine.Object.FindAnyObjectByType<ControlRoomController>(),
+                host,
                 invoker
             );
             RefineControlRoom();

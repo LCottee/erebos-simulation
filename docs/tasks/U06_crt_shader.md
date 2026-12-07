@@ -9,9 +9,9 @@ One cheap URP fragment shader that makes a 320×240 RenderTexture look like a 19
 ## Current status and remaining work
 
 The shader and a rendered test-pattern preview exist. The user confirmed the
-preview and intensity slider work. The burned-in feed timestamp is not wired
-into the monitor display. Verify tracking behaviour in the Editor, add the
-timestamp, and measure pass count and GPU time on target hardware.
+preview and intensity slider work. Watched feeds and static screens now carry
+a burned-in label and timestamp, and the test asserts one shader pass. Verify
+tracking behaviour in the Editor and measure GPU time on target hardware.
 
 ## Read first
 

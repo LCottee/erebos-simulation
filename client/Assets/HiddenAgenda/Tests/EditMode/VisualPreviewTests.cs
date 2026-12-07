@@ -234,6 +234,7 @@ namespace HiddenAgenda.Tests.EditMode
             var conversation = GameObject.Find("Conversation Overlay")
                 .GetComponent<UIDocument>();
             var store = GameObject.Find("Store Host").GetComponent<StoreHost>().Store;
+            GameObject.Find("Store Host").GetComponent<FixturePlayback>().Replay();
             var deadline = Time.realtimeSinceStartup + 8f;
             while (store.View?.Conversation == null &&
                    Time.realtimeSinceStartup < deadline)

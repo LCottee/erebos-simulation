@@ -12,6 +12,7 @@ namespace HiddenAgenda.Presentation
         [SerializeField] private List<LookTarget> targets = new();
 
         public bool IsSeated => activeTarget == null;
+        public string ActiveTargetName => activeTarget?.TargetName;
         private LookTarget activeTarget;
 
         public void SetSeatedCamera(Camera source, CinemachineCamera seated)

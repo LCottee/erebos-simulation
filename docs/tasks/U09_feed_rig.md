@@ -12,12 +12,16 @@ Feed stages, camera pool, stand-ins and spot validator exist; a prior Lab B
 spot validation reported zero problems. The fixture never marks a feed as
 watched, so its monitor wall currently shows static. The pool now assigns
 watched, online feeds with available stages to their corresponding small
-monitors and clears obsolete assignments. Wire fixture and live feed cues to
-the occupancy driver, supply the required animation states, provide stages for
-the other locations, implement selected-feed handling and distinguish offline,
-unwatched and unavailable presentations. Verify visible movement and the
+monitors and clears obsolete assignments. CAMNET and selected-feed selection
+are connected, feed captions show timestamp/status, and live envelope cues are
+forwarded to the occupancy driver. Supply the required animation states,
+provide stages for the other locations, and verify visible movement and the
 offline presentation. A missing animator is currently tolerated, so stand-in
 existence does not demonstrate animations are working.
+The user confirmed CAM-02 Mess switches from static to live imagery after
+moving to the Control Room terminal. Only Lab B and Mess have visual stages;
+other online cameras intentionally remain no-stage/static until their scene
+placeholders or final locations are supplied.
 
 ## Read first
 

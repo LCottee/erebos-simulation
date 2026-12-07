@@ -8,10 +8,18 @@ One component turns an affordance into a `Command`: it renders a picker for each
 
 ## Current status and remaining work
 
-The builder, picker and invoker exist, with builder tests. Connect the invoker
-to the live session and to hotspots, terminal and conversation controls;
-ensure errors are shown to the player. Verify every required parameter kind
-and complete the live door-movement check below.
+The builder, picker and invoker connect to the live session, terminal controls,
+Lab B hotspots and conversation actions. Commands use a fresh client id and
+backend rejection text is surfaced. A live backend smoke test submitted a real
+command successfully. The invoker remains locked from `action.accepted` until
+the stream's completion/interrupt event, preventing normal clicks from
+creating `409 action_in_progress`; errors also render in the action panel.
+Verify every required parameter kind in the Editor,
+complete the live door-movement check and make the parameter UI fully
+diegetic.
+The user confirmed radio-desk conversation actions complete without 409,
+single-camera selection closes its picker, and a completed instant action
+unlocks the next control.
 
 ## Read first
 

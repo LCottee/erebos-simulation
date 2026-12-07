@@ -65,5 +65,8 @@ models/*.gguf
 /build/
 /client/Assets/StreamingAssets/backend/
 
-# eval results
-backend/eval/
+# Eval inputs and debug logs remain local; reviewed reports are tracked.
+backend/eval/*
+!backend/eval/live_qwen3-4b-corrected.json
+!backend/eval/prompt_cache.json
+!backend/eval/prompt_cache.md

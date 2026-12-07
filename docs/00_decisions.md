@@ -783,6 +783,14 @@ repair rate (26.0%) miss the locked targets. Can this model be used as
 an accessibility tier, or must local packaging wait for a more
 instruction-reliable quantization/model? | Measure a five-seed run on
 the final candidate; do not claim M6 certification yet |
+| Q-33 | The corrected five-seed Qwen 3 4B Q4_K_M evaluation is
+leak-free, but 69.3% of logical calls time out at the 4-second commit
+cap and 8.4% need schema repair. The headless seeds contain no P0
+conversation samples, and the 4B/8 GB target has not been certified.
+Can timeout-heavy 4B play be accepted as an accessibility tier, or
+must cognition cadence/slot allocation change before packaging it as
+the automatic local default? | Model behaviour needs a human tuning
+decision; do not claim L04/M6 certification |
 ## Known gaps
 Not decisions, just work not done yet. Each needs no owner input,
 only time.

@@ -8,10 +8,11 @@ A debug overlay, compiled only with the `HA_DEV` define, that shows the backend'
 
 ## Current status and remaining work
 
-The dev assembly, client and overlay code exist; a prior release build excluded
-the dev assembly and a non-dev backend returned 404 for truth. Wire the overlay
-to a dev session and verify F12, refresh and all three tabs against a running
-dev backend. Recheck release exclusion after integration.
+The dev assembly, client and a runtime bootstrap now connect the overlay to
+the live session; the overlay builds its UI without scene coupling. A Windows
+release build succeeded with no `HA.Dev.dll`, and the normal backend returns
+404 for truth. Manually verify F12, refresh and all three tabs against a
+running dev backend.
 
 ## Read first
 

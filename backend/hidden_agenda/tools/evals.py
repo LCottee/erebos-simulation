@@ -144,6 +144,14 @@ async def evaluate(content: ContentBundle, seed: int, gateway: Gateway | None) -
             surprise += 1
     npc_decisions = [record for record in records if record.profile == "strategist" and record.actor in npc_ids]
     repairs = sum(1 for record in records if record.repair)
+    logical_calls = {(record.request_hash, record.occurrence) for record in records}
+    fallbacks_by_call: dict[tuple[str, int], set[str]] = {}
+    for record in records:
+        if record.fallback is not None:
+            fallbacks_by_call.setdefault((record.request_hash, record.occurrence), set()).add(record.fallback)
+    schema_fallbacks = sum("schema" in reasons for reasons in fallbacks_by_call.values())
+    timeout_fallbacks = sum("timeout" in reasons for reasons in fallbacks_by_call.values())
+    provider_fallbacks = sum("provider_error" in reasons for reasons in fallbacks_by_call.values())
     return RunMetrics(
         seed=seed,
         ended=run_context.runtime.ended,
@@ -154,9 +162,14 @@ async def evaluate(content: ContentBundle, seed: int, gateway: Gateway | None) -
             for event in events
             if event.actor and event.actor != player_id and event.type not in {"wait", "perceived"}
         ),
+        player_actions=sum(1 for event in events if event.actor == player_id),
         intentions=sum(1 for event in events if event.type == "intention_set"),
         llm_calls=len(records),
-        fallbacks=sum(1 for record in records if record.fallback),
+        logical_llm_calls=len(logical_calls),
+        fallbacks=len(fallbacks_by_call),
+        schema_fallbacks=schema_fallbacks,
+        timeout_fallbacks=timeout_fallbacks,
+        provider_fallbacks=provider_fallbacks,
         p95_latency_ms=p95([float(record.latency_ms) for record in records]),
         prompt_leaks=prompt_leaks(records, held),
         view_leaks=leaks,
@@ -172,7 +185,11 @@ async def evaluate(content: ContentBundle, seed: int, gateway: Gateway | None) -
         player_involving_actions_by_act=player_events_by_act,
         surprise_proxy=surprise,
         schema_repairs=repairs,
-        p0_first_token_ms=[float(record.latency_ms) for record in records if record.priority == 0],
+        p0_first_token_ms=[
+            float(record.first_token_ms)
+            for record in records
+            if record.priority == 0 and record.first_token_ms is not None and not record.repair
+        ],
     )
 
 
@@ -201,16 +218,27 @@ async def run_evals(content: ContentBundle, seeds: list[int], use_provider: bool
         runs = [await evaluate(content, seed, gateway) for seed in seeds]
         if llm_setup is not None and llm_setup.server is not None:
             await llm_setup.server.stop()
-    total_calls = sum(run.llm_calls for run in runs)
+    total_calls = sum(run.logical_llm_calls for run in runs)
+    player_actions = sum(run.player_actions for run in runs)
     return EvalReport(
         runs=runs,
         leak_free=all(not run.prompt_leaks and not run.view_leaks for run in runs),
-        fallback_rate=sum(run.fallbacks for run in runs) / total_calls if total_calls else 0.0,
+        fallback_rate=(sum(run.schema_fallbacks for run in runs) / total_calls if total_calls else 0.0),
         p95_latency_ms=max((run.p95_latency_ms for run in runs), default=0.0),
         schema_repair_rate=(sum(run.schema_repairs for run in runs) / total_calls if total_calls else 0.0),
-        commit_cap_breach_rate=(sum(run.fallbacks for run in runs) / total_calls if total_calls else 0.0),
+        commit_cap_breach_rate=(
+            sum(run.timeout_fallbacks for run in runs) / player_actions if player_actions else None
+        ),
+        timeout_fallback_rate=(sum(run.timeout_fallbacks for run in runs) / total_calls if total_calls else 0.0),
         total_surprise_proxy=sum(run.surprise_proxy for run in runs),
         suite=suite,
+        provider=settings.provider if settings is not None else "none",
+        model_id=(
+            settings.local_model_id
+            if settings is not None and settings.provider == "local"
+            else (settings.remote_model if settings is not None else None)
+        ),
+        hardware_tier=(settings.hardware_tier if settings is not None and settings.provider == "local" else None),
     )
 
 

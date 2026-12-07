@@ -48,6 +48,19 @@ namespace HiddenAgenda.UI
             invoker = value;
         }
 
+        protected void Invoke(Affordance affordance)
+        {
+            invoker?.Invoke(affordance);
+        }
+
+        protected void Invoke(
+            Affordance affordance,
+            Dictionary<Name, object> values
+        )
+        {
+            invoker?.Invoke(affordance, values);
+        }
+
         protected void ReplaceActions(params string[] verbs)
         {
             if (Root == null)

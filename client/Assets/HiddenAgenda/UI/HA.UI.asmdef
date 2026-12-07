@@ -3,7 +3,8 @@
   "rootNamespace": "HiddenAgenda.UI",
   "references": [
     "HA.Core",
-    "HA.Net"
+    "HA.Net",
+    "Unity.InputSystem"
   ],
   "autoReferenced": true
 }

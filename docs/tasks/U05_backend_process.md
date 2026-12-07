@@ -8,11 +8,19 @@ Implement docs/07 §7 exactly: launch the packaged backend, pass the token throu
 
 ## Current status and remaining work
 
-The launcher and unit tests exist, and the packaged Windows backend was
-smoke-tested independently. The Boot-to-MainMenu path, visible failure
-states, integrity failure and process cleanup still need an end-to-end Unity
-check with the packaged sidecar. Verify any missing scene wiring or UI rather
-than treating the backend smoke test as this card's completion.
+The launcher is wired into Boot, and the packaged Windows sidecar and both
+models are installed under ignored `StreamingAssets/backend/`. A direct
+packaged smoke test reached health, created a run, projected a view and shut
+down with code 0; a standalone package launch with Qwen 3 4B reached `ready`.
+The package now selects the smallest eligible manifest model without hardcoding
+an id, and health becomes available while the model loads. On this machine the
+Unity Editor job prevents a child sidecar from accepting loopback connections.
+`tools/run_unity_dev.ps1` starts the backend outside that sandbox, launches
+Unity with dev loopback credentials and shuts it down after Unity exits; the
+same Boot/health path passes an opt-in Unity test against that process. The
+user confirmed the launcher reaches MainMenu and starts a run. Remaining work
+is the deliberate bad-GGUF/integrity-failure smoke check and equivalent checks
+on the other target operating systems.
 
 ## Read first
 

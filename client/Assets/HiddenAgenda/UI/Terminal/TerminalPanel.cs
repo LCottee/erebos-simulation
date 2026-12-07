@@ -60,6 +60,7 @@ namespace HiddenAgenda.UI
             BuildApps(root.Q<VisualElement>("launcher"));
             storeHost.Store.Changed += OnViewChanged;
             OnViewChanged(ViewSlice.Clock);
+            OnViewChanged(ViewSlice.Me);
         }
 
         private void OnViewChanged(ViewSlice slice)
@@ -76,6 +77,11 @@ namespace HiddenAgenda.UI
                     storeHost.Store.View?.SignalLog?.Count > 0
                         ? DisplayStyle.Flex
                         : DisplayStyle.None;
+            }
+            if (slice == ViewSlice.Me && storeHost.Store.View?.Me != null)
+            {
+                document.rootVisualElement.Q<Label>("location").text =
+                    $"LOC // {storeHost.Store.View.Me.Location}";
             }
         }
 

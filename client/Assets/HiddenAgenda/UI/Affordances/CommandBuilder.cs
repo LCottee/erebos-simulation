@@ -111,6 +111,16 @@ namespace HiddenAgenda.UI
                     );
                 }
             }
+
+            if (parameter.Kind == ParamSpecKind.IdList &&
+                parameter.MaxItems.HasValue &&
+                ((IEnumerable<object>)value).Count() > parameter.MaxItems.Value)
+            {
+                throw new ArgumentOutOfRangeException(
+                    parameter.Name.ToString(),
+                    $"Select at most {parameter.MaxItems.Value}."
+                );
+            }
         }
 
         private static void Apply(CommandParams parameters, Name name, object value)

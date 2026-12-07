@@ -76,6 +76,34 @@ namespace HiddenAgenda.Tests.EditMode
             }
         }
 
+        [Test]
+        public void CameraListHonoursMaxItems()
+        {
+            var affordance = new Affordance
+            {
+                Id = "aff:watch",
+                Params = new List<ParamSpec>
+                {
+                    new()
+                    {
+                        Name = Name.Cameras,
+                        Kind = ParamSpecKind.IdList,
+                        MaxItems = 1
+                    }
+                }
+            };
+
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                CommandBuilder.Build(
+                    affordance,
+                    new Dictionary<Name, object>
+                    {
+                        [Name.Cameras] = new List<string> { "cam:01", "cam:02" }
+                    }
+                )
+            );
+        }
+
         private static Affordance TextAffordance(long maximum)
         {
             return new Affordance

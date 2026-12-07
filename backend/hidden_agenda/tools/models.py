@@ -16,9 +16,14 @@ class RunMetrics(BaseModel):
     t: int
     events: int
     npc_actions: int
+    player_actions: int = 0
     intentions: int
     llm_calls: int
-    fallbacks: int
+    logical_llm_calls: int = 0
+    fallbacks: int = 0
+    schema_fallbacks: int = 0
+    timeout_fallbacks: int = 0
+    provider_fallbacks: int = 0
     p95_latency_ms: float
     prompt_leaks: list[str]
     view_leaks: list[str]
@@ -43,6 +48,10 @@ class EvalReport(BaseModel):
     fallback_rate: float
     p95_latency_ms: float
     schema_repair_rate: float
-    commit_cap_breach_rate: float
+    commit_cap_breach_rate: float | None
+    timeout_fallback_rate: float = 0.0
     total_surprise_proxy: int
     suite: str
+    provider: str = "none"
+    model_id: str | None = None
+    hardware_tier: str | None = None

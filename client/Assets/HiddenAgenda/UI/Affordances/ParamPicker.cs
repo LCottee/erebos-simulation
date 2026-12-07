@@ -38,17 +38,32 @@ namespace HiddenAgenda.UI
 
             root.Add(new Button(() =>
             {
-                var values = new Dictionary<Name, object>();
-                foreach (var reader in readers)
+                try
                 {
-                    values[reader.Key] = reader.Value();
+                    var values = new Dictionary<Name, object>();
+                    foreach (var reader in readers)
+                    {
+                        values[reader.Key] = reader.Value();
+                    }
+                    submitted(CommandBuilder.Build(
+                        affordance,
+                        values
+                    ).Params);
+                    root.style.display = DisplayStyle.None;
                 }
-                submitted(CommandBuilder.Build(
-                    affordance,
-                    values
-                ).Params);
-                root.style.display = DisplayStyle.None;
+                catch (ArgumentException error)
+                {
+                    root.Add(new Label(error.Message));
+                }
             }) { text = "CONFIRM" });
+            root.Add(new Button(Close) { text = "CANCEL" });
+        }
+
+        public void Close()
+        {
+            root.Clear();
+            readers.Clear();
+            root.style.display = DisplayStyle.None;
         }
 
         private VisualElement CreateInput(
@@ -84,6 +99,13 @@ namespace HiddenAgenda.UI
                     register(parameter.Name, () => text.value);
                     return text;
                 case ParamSpecKind.IdList:
+                    if (parameter.MaxItems == 1)
+                    {
+                        var single = new DropdownField(labels, 0);
+                        register(parameter.Name, () =>
+                            new List<string> { parameter.Options[single.index].Value });
+                        return single;
+                    }
                     var list = new ScrollView();
                     var toggles = new List<Toggle>();
                     foreach (var option in parameter.Options)

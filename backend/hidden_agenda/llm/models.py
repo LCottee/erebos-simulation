@@ -71,6 +71,7 @@ class CallState[T: BaseModel](BaseModel):
     request_hash: str
     occurrence: int
     started: float
+    first_token_ms: int | None = None
     output: type[T]
     check: Callable[[T], str | None] | None
     on_token: Callable[[str], None] | None
@@ -117,6 +118,7 @@ class CallRecord(BaseModel):
     tokens_in: int = 0
     tokens_out: int = 0
     latency_ms: int = 0
+    first_token_ms: int | None = None
     fallback: FallbackReason | None = None
     committed: bool = True
     repair: bool = False

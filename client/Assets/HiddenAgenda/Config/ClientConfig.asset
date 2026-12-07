@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: ClientConfig
   m_EditorClassIdentifier: HA.Core::HiddenAgenda.ClientConfig
   healthTimeoutS: 120
+  healthRequestTimeoutS: 2
+  healthPollS: 0.25
   modelLoadTimeoutS: 120
   shutdownGraceS: 5
   frameCapInteractive: 60

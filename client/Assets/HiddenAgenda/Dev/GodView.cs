@@ -42,14 +42,59 @@ namespace HiddenAgenda.Dev
         private void Awake()
         {
             var document = GetComponent<UIDocument>();
-            document.visualTreeAsset = tree;
+            if (tree != null)
+            {
+                document.visualTreeAsset = tree;
+            }
             root = document.rootVisualElement;
-            root.styleSheets.Add(styles);
+            if (styles != null)
+            {
+                root.styleSheets.Add(styles);
+            }
+            if (tree == null)
+            {
+                BuildFallback(root);
+            }
             root.style.display = DisplayStyle.None;
             root.Q<Button>("truth-tab").clicked += () => Select(Tab.Truth);
             root.Q<Button>("actors-tab").clicked += () => Select(Tab.Actors);
             root.Q<Button>("llm-tab").clicked += () => Select(Tab.Llm);
             root.Q<Button>("refresh").clicked += () => _ = Refresh();
+        }
+
+        private static void BuildFallback(VisualElement parent)
+        {
+            parent.style.position = Position.Absolute;
+            parent.style.left = 20f;
+            parent.style.right = 20f;
+            parent.style.top = 20f;
+            parent.style.bottom = 20f;
+            parent.style.backgroundColor = new Color(0.027f, 0.031f, 0.039f, 0.96f);
+            parent.style.paddingLeft = 16f;
+            parent.style.paddingRight = 16f;
+            parent.style.paddingTop = 16f;
+            parent.style.paddingBottom = 16f;
+            parent.Add(new Label("EREBUS // GOD VIEW [DEV]"));
+            var buttons = new VisualElement
+            {
+                style =
+                {
+                    flexDirection = FlexDirection.Row
+                }
+            };
+            buttons.Add(new Button { name = "truth-tab", text = "TRUTH" });
+            buttons.Add(new Button { name = "actors-tab", text = "ACTORS" });
+            buttons.Add(new Button { name = "llm-tab", text = "LLM" });
+            buttons.Add(new Button { name = "refresh", text = "REFRESH" });
+            parent.Add(buttons);
+            parent.Add(new ScrollView
+            {
+                name = "content",
+                style =
+                {
+                    flexGrow = 1
+                }
+            });
         }
 
         private void Update()
@@ -87,7 +132,8 @@ namespace HiddenAgenda.Dev
                 case Tab.Actors:
                     var actors = await client.Actors(
                         runId,
-                        storeHost.Store.View.Dossiers.Select(
+                        (storeHost?.Store ?? GameSession.Current.Store)
+                            .View.Dossiers.Select(
                             dossier => dossier.ActorId
                         ),
                         lifetime.Token

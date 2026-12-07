@@ -8,11 +8,11 @@ After `run.ended`, the Debrief scene shows the classified report on a CRT: fetch
 
 ## Current status and remaining work
 
-The viewer, section model and share-card exporter exist. The scene now shows
-an honest empty state, but it is not connected to a completed live run.
-Wire the run-ended transition and section-ready events, complete the report
-presentation, and validate every section and the exported PNG against an
-ended backend run.
+The scene is connected to `run.ended`, debrief section-ready events and the
+live `GameSession`. A packaged rules-only run reached the end, and all eight
+manifest sections were fetched successfully. Share-card export is now
+Windows-safe and has a PNG regression test. Verify the complete CRT rendering
+of those sections and portrait/timeline blocks against a live ended run.
 
 ## Read first
 

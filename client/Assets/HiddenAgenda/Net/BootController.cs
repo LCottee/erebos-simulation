@@ -1,7 +1,9 @@
 using System;
-using System.Threading;
+using System.Collections;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
+using HA.Core.Generated;
 
 namespace HiddenAgenda.Net
 {
@@ -11,11 +13,10 @@ namespace HiddenAgenda.Net
         [SerializeField] private string statusText = "INITIALISING STATION SYSTEMS";
 
         private BackendProcess backend;
-        private CancellationTokenSource lifetime;
 
         public string StatusText => statusText;
 
-        private async void Start()
+        private IEnumerator Start()
         {
             if (config == null)
             {
@@ -23,39 +24,79 @@ namespace HiddenAgenda.Net
             }
 
             backend = new BackendProcess(config);
-            lifetime = new CancellationTokenSource();
             try
             {
-                var failure = await backend.StartAsync(lifetime.Token);
-                if (failure != null)
-                {
-                    statusText = failure;
-                    return;
-                }
-
-                var session = GameObject.FindAnyObjectByType<GameSession>();
-                if (session == null)
-                {
-                    var root = new GameObject("Game Session");
-                    session = root.AddComponent<GameSession>();
-                }
-                session.Initialize(backend);
-                SceneManager.LoadScene("MainMenu");
+                backend.Launch();
             }
             catch (BackendBootException exception)
             {
                 statusText = exception.Message;
+                yield break;
             }
+
+            var healthDeadline = Time.realtimeSinceStartup + config.healthTimeoutS;
+            while (Time.realtimeSinceStartup < healthDeadline)
+            {
+                using var request = UnityWebRequest.Get(
+                    new Uri(backend.BaseUrl, "v1/health").ToString()
+                );
+                request.timeout = Mathf.Max(1, (int)config.healthRequestTimeoutS);
+                request.SetRequestHeader("Authorization", $"Bearer {backend.Token}");
+                request.SetRequestHeader("X-HA-Protocol", "1");
+                yield return request.SendWebRequest();
+                if (request.result == UnityWebRequest.Result.Success)
+                {
+                    var health = EnvelopeReader.Deserialize<Health>(
+                        request.downloadHandler.text
+                    );
+                    if (health.Status == HealthStatus.Ready)
+                    {
+                        if (health.Llama.Status == LlamaStatusStatus.Missing)
+                        {
+                            statusText = BackendProcess.PayloadMissing;
+                            yield break;
+                        }
+                        if (health.Llama.Status == LlamaStatusStatus.Error)
+                        {
+                            statusText = BackendProcess.PayloadFailedIntegrity;
+                            yield break;
+                        }
+                        if (health.Llama.Status == LlamaStatusStatus.Ready)
+                        {
+                            yield return StartSession();
+                            yield break;
+                        }
+                        statusText = BackendProcess.BringingSystemsOnline;
+                    }
+                }
+
+                yield return new WaitForSeconds(config.healthPollS);
+            }
+
+            statusText = "BACKEND START TIMED OUT";
+        }
+
+        private IEnumerator StartSession()
+        {
+            var session = GameObject.FindAnyObjectByType<GameSession>();
+            if (session == null)
+            {
+                var root = new GameObject("Game Session");
+                session = root.AddComponent<GameSession>();
+            }
+            session.Initialize(backend);
+            SceneManager.LoadScene("MainMenu");
+            yield break;
         }
 
         private async void OnApplicationQuit()
         {
-            lifetime?.Cancel();
             if (backend != null)
             {
                 await backend.ShutdownAsync();
             }
         }
+
 
         private void OnGUI()
         {

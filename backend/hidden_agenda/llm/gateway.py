@@ -201,7 +201,7 @@ class Gateway:
         appended, asking the model to fix it. Only the first attempt streams to `on_token`.
         """
         try:
-            reply = await self.complete(request, state.on_token)
+            reply = await self.complete(request, self.token_sink(request, state))
             value, error = parse_output(reply.text, state.output, state.check)
             if error is not None:
                 self.record(request, state, reply, None, repair=True)
@@ -222,6 +222,19 @@ class Gateway:
         fallback: FallbackReason | None = "schema" if error is not None else None
         self.record(request, state, reply, fallback)
         return CallResult[T](value=value, fallback=fallback, tokens_out=reply.tokens_out)
+
+    def token_sink[T: BaseModel](self, request: LlmRequest, state: CallState[T]) -> TokenSink | None:
+        """Wraps a P0 token callback and records the first-token delay."""
+        if request.priority != P0_CONVERSATION:
+            return state.on_token
+
+        def observe(token: str) -> None:
+            if state.first_token_ms is None:
+                state.first_token_ms = int((time.monotonic() - state.started) * MS_PER_SECOND)
+            if state.on_token is not None:
+                state.on_token(token)
+
+        return observe
 
     async def complete(self, request: LlmRequest, on_token: TokenSink | None) -> ProviderReply:
         """Sends one request to the provider once a slot is free (the P0 slot for conversation, else a shared one).
@@ -273,6 +286,7 @@ class Gateway:
                 tokens_in=reply.tokens_in if reply is not None else 0,
                 tokens_out=reply.tokens_out if reply is not None else 0,
                 latency_ms=int((time.monotonic() - state.started) * MS_PER_SECOND),
+                first_token_ms=state.first_token_ms,
                 fallback=fallback,
                 repair=repair,
                 committed=not request.speculative,

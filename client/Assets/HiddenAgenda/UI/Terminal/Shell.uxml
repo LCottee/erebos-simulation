@@ -2,6 +2,7 @@
   <ui:VisualElement name="terminal-root" class="terminal-root">
     <ui:VisualElement name="top-bar" class="top-bar">
       <ui:Label text="HTAS/OS // EREBUS DEEP FIELD STATION" />
+      <ui:Label name="location" text="NO LINK" />
       <ui:Label name="clock" text="00:00" />
     </ui:VisualElement>
     <ui:VisualElement class="terminal-body">

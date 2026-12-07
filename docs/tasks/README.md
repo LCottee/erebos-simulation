@@ -64,24 +64,19 @@ are not listed as outstanding dependencies below.
 | Card | Remaining work | Outstanding dependencies | Needs |
 |---|---|---|---|
 | **Live model** | | | |
-| [L01](L01_llama_server_verify.md) | Verify a text-client conversation | — | GPU, GGUF |
-| [L03](L03_prompt_cache.md) | Measure representative prompt caching | L01 | GPU, GGUF |
-| [L04](L04_live_evals.md) | Correct eval metrics and validate five-seed results | L01 | GPU, GGUF |
+| [L03](L03_prompt_cache.md) | Measure representative prompt caching | — | GPU, GGUF |
+| [L04](L04_live_evals.md) | Tune model performance and certify five seeds | — | GPU, GGUF |
 | **Unity client** | | | |
-| [U04](U04_backend_client.md) | Live HTTP and WebSocket integration | — | Unity 6, backend |
-| [U05](U05_backend_process.md) | Sidecar launcher | U04 | Unity 6 |
+| [U05](U05_backend_process.md) | Integrity failure and platform checks | — | Unity 6 |
 | [U06](U06_crt_shader.md) | CRT timestamp, effects and GPU validation | — | Unity 6 |
-| [U07](U07_control_room.md) | Control room and look targets | U06 | Unity 6 |
-| [U08](U08_terminal_os.md) | Finish and verify terminal apps | U07 | Unity 6 |
+| [U08](U08_terminal_os.md) | Finish and verify terminal apps | U06 | Unity 6 |
 | [U09](U09_feed_rig.md) | Connect and verify feed rigs | U06 | Unity 6 |
-| [U10](U10_conversation_view.md) | Wire and verify conversation view | U04 (live) | Unity 6 |
-| [U11](U11_timelapse.md) | Connect and complete time-lapse | U07 | Unity 6 |
+| [U10](U10_conversation_view.md) | Finish conversation presentation | — | Unity 6 |
+| [U11](U11_timelapse.md) | Connect and complete time-lapse | — | Unity 6 |
 | [U12](U12_lab_b_scene.md) | Lab B art and live hotspots | U14 (hotspots) | Unity 6, art |
-| [U13](U13_debrief_viewer.md) | Debrief viewer and share card | U04 | Unity 6 |
-| [U14](U14_affordance_params.md) | Connect affordances and parameter pickers | U04 | Unity 6 |
-| [U15](U15_dev_god_view.md) | Dev god view | U04 | Unity 6 |
-| **Quality** | | | |
-| [Q01](Q01_ruff_import_linter.md) | ruff and import-linter pass | — | ruff, import-linter |
+| [U13](U13_debrief_viewer.md) | Debrief visual acceptance | — | Unity 6 |
+| [U14](U14_affordance_params.md) | Finish live parameter UX checks | — | Unity 6 |
+| [U15](U15_dev_god_view.md) | Dev god view manual check | — | Unity 6 |
 
 ## What is already done (do not redo)
 
@@ -93,7 +88,14 @@ are not listed as outstanding dependencies below.
 - M6: `tools/evals.py` with prompt and view leak checks.
 - Windows packaged-backend build and smoke checks (B05); repeat for other target operating systems.
 - Real-model cassette recording and offline replay (L02).
+- Real-model server streaming/restart and a live 4B text-client conversation
+  (L01), plus Unity live HTTP/WebSocket run creation, catch-up and command
+  submission (U04).
+- Ruff formatting/lint, seven import contracts, 408 backend tests and strict
+  mypy pass (Q01).
 - Unity project and assemblies (U01), schema-to-C# codegen (U02), and the fixture-backed `PlayerViewStore` (U03).
+- Control-room greybox, five look targets, terminal/radio access, selected
+  feed, Door framing and return-to-seat flow were manually exercised (U07).
 - Decisions and open questions, including the live-eval gap, are in `docs/00_decisions.md`; see also its "Known gaps" list.
 - Client fixtures in `fixtures/client/` come from `tools/export_fixture.py` (MockProvider, seed 3).
 

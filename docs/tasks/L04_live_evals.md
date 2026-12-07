@@ -8,19 +8,16 @@ Finish and validate the docs/09 §6 eval suites and metrics, then evaluate the c
 
 ## Current status and remaining work
 
-The harness has suite and metric scaffolding and a tracked, leak-free 1.5B
-seed-0 report. The attempted five-seed 1.5B run did not finish in 40 minutes
-(Q-32). A local, ignored `backend/eval/live_qwen3-4b.json` contains five ended
-runs with no reported leaks, but its model/settings provenance has not been
-verified and it is not a committed certification report.
+The harness now distinguishes logical requests from repair records, schema
+fallbacks from timeouts and provider failures, and records real P0 first-token
+latency. A fresh five-seed Qwen 3 4B dev-tier run is leak-free, but records
+69.3% timeout fallback and 8.4% schema repair (Q-33). It is not a certification
+report because the locked thresholds are missed, no P0 conversation samples
+were produced, and actual 8 GB-min behaviour remains unmeasured.
 
-Before interpreting either report, fix and test metric definitions: cassette
-records are not necessarily logical requests; schema and timeout fallbacks
-must be separate; the current commit-cap breach value is a fallback ratio; and
-record latency is not a measurement of P0 first-token latency. The existing
-reports have no P0 first-token samples. Re-run or substantiate the five-seed
-report with the selected model and tier, include its configuration, and assess
-the specified thresholds without treating these proxy values as certification.
+Tune or replace the model/runtime policy, then re-run the five-seed report with
+P0 samples and verify an actual 8 GB machine. Preserve the human "I could retell
+this" notes; automated surprise proxies are not a substitute.
 
 ## Read first
 

@@ -8,11 +8,11 @@ The showcase in-person scene: 2–4 fixed Cinemachine shots, hotspots for items/
 
 ## Current status and remaining work
 
-The greybox, three shots and basic hotspots exist. Rendering and shot framing
-were repaired and checked with automated captures, but the user observed a
-bare scene and the art pass is not complete. Wire hotspots to the affordance
-invoker, finish the art and lighting pass, and replace the old review
-screenshots with captures of the finished scene.
+The three shots are framed, the basic hotspots share the live session invoker,
+and the procedural equipment/labels/screens are captured under
+`client/Screenshots/labb_*.png`. This remains a stylised blockout rather than
+final art. Finish the lighting/baked-light pass, validate every hotspot target
+against live/fixture affordances and obtain a "reads as a place" review.
 
 ## Read first
 

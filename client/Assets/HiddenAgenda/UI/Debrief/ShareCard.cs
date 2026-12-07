@@ -36,11 +36,18 @@ namespace HiddenAgenda.UI
             var output = Path.Combine(
                 Application.persistentDataPath,
                 "sharecards",
-                runId + ".png"
+                runId.Replace(':', '_') + ".png"
             );
             Directory.CreateDirectory(Path.GetDirectoryName(output)!);
             File.WriteAllBytes(output, image.EncodeToPNG());
-            Object.Destroy(image);
+            if (Application.isPlaying)
+            {
+                Object.Destroy(image);
+            }
+            else
+            {
+                Object.DestroyImmediate(image);
+            }
             return output;
         }
 

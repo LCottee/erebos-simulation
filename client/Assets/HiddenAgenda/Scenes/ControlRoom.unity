@@ -235,7 +235,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
   Priority:
     Enabled: 1
@@ -407,7 +407,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7f9672816a58f3a4b813c5fb83ac78a4, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.LiveControlRoom
   config: {fileID: 11400000, guid: 1c4ad35edd4615b4db32c60d1498b5bd, type: 2}
   storeHost: {fileID: 1477365572}
@@ -529,7 +529,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d614539acb56acc4bad90f92ed9bce3e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.CrtFeedMaterial
   feedTexture: {fileID: 0}
   intensity: 0.7
@@ -756,7 +756,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
   Priority:
     Enabled: 1
@@ -834,7 +834,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d614539acb56acc4bad90f92ed9bce3e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.CrtFeedMaterial
   feedTexture: {fileID: 0}
   intensity: 0.7
@@ -1035,7 +1035,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 29c79a247e3f9484e9b1736d51e08b88, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.StandIn
   actorId: char:hale
   animator: {fileID: 0}
@@ -1180,7 +1180,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d614539acb56acc4bad90f92ed9bce3e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.CrtFeedMaterial
   feedTexture: {fileID: 0}
   intensity: 0.7
@@ -1493,7 +1493,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 29c79a247e3f9484e9b1736d51e08b88, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.StandIn
   actorId: char:brandt
   animator: {fileID: 0}
@@ -1733,7 +1733,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5b3c04a4136838d4e832e6d702f1ef06, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.HeadParallax
   config: {fileID: 11400000, guid: 1c4ad35edd4615b4db32c60d1498b5bd, type: 2}
   controller: {fileID: 1669099365}
@@ -1747,7 +1747,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
   Priority:
     Enabled: 1
@@ -1790,6 +1790,53 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 1.7, z: -2.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &610943370
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 610943372}
+  - component: {fileID: 610943371}
+  m_Layer: 0
+  m_Name: Radio Desk Panel
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &610943371
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 610943370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26b2690f115b34f468f39348066cf69a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.RadioDeskPanel
+  controller: {fileID: 1669099365}
+  storeHost: {fileID: 1477365572}
+  invoker: {fileID: 1511826174}
+--- !u!4 &610943372
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 610943370}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1840,7 +1887,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d614539acb56acc4bad90f92ed9bce3e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.CrtFeedMaterial
   feedTexture: {fileID: 0}
   intensity: 0.7
@@ -2048,7 +2095,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02c882ccb7751b54aaf063c62044efe3, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.UI::HiddenAgenda.UI.ConversationView
   storeHost: {fileID: 1477365572}
   tree: {fileID: 9197481963319205126, guid: caf7580b0937ce046b9c2cbdc9a9a191, type: 3}
@@ -2064,7 +2111,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: 85bb42de6f89b564c8f215f551b06337, type: 2}
   m_ParentUI: {fileID: 0}
@@ -2122,7 +2169,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 29c79a247e3f9484e9b1736d51e08b88, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.StandIn
   actorId: char:vahl
   animator: {fileID: 0}
@@ -2545,7 +2592,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d614539acb56acc4bad90f92ed9bce3e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.CrtFeedMaterial
   feedTexture: {fileID: 0}
   intensity: 0.7
@@ -2663,7 +2710,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 29c79a247e3f9484e9b1736d51e08b88, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.StandIn
   actorId: char:reyes
   animator: {fileID: 0}
@@ -3225,7 +3272,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f74a46a704ccc5844bdc0a9d7be34eef, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.UI::HiddenAgenda.UI.TerminalPanel
   storeHost: {fileID: 1477365572}
   pointerCamera: {fileID: 1504650373}
@@ -3245,7 +3292,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: a60eb4bc7dcbb76478f10eb2c2107117, type: 2}
   m_ParentUI: {fileID: 0}
@@ -3397,7 +3444,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 19b3517c5fa6ff74c90561284fcfcadb, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.FeedStage
   locationId: loc:lab_b
   camera: {fileID: 456263742}
@@ -3452,7 +3499,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 19b3517c5fa6ff74c90561284fcfcadb, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.FeedStage
   locationId: loc:mess
   camera: {fileID: 889016745}
@@ -3522,7 +3569,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d614539acb56acc4bad90f92ed9bce3e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.CrtFeedMaterial
   feedTexture: {fileID: 0}
   intensity: 0.7
@@ -3655,7 +3702,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d614539acb56acc4bad90f92ed9bce3e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.CrtFeedMaterial
   feedTexture: {fileID: 0}
   intensity: 0.7
@@ -3773,7 +3820,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 29c79a247e3f9484e9b1736d51e08b88, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.StandIn
   actorId: char:player
   animator: {fileID: 0}
@@ -4169,7 +4216,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 29c79a247e3f9484e9b1736d51e08b88, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.StandIn
   actorId: char:okafor
   animator: {fileID: 0}
@@ -4297,7 +4344,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1af660fc7b2edc9428dbda939dce4c6f, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.FeedCameraPool
   config: {fileID: 11400000, guid: 1c4ad35edd4615b4db32c60d1498b5bd, type: 2}
   storeHost: {fileID: 1477365572}
@@ -4334,7 +4381,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e9ea6538ceefe164582363b7852627a4, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.OccupancyDriver
   storeHost: {fileID: 1477365572}
   stages:
@@ -4404,10 +4451,11 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0e43f12a5b52a7f44a59a18bf100da37, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Net::HiddenAgenda.Net.FixturePlayback
   storeHost: {fileID: 1477365572}
   secondsPerEnvelope: 0.5
+  autoReplay: 0
 --- !u!114 &1477365572
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4418,7 +4466,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cbc2dd295d404ca4d9a4cee9cb785d84, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Net::HiddenAgenda.Net.StoreHost
 --- !u!4 &1477365573
 Transform:
@@ -4523,7 +4571,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 72ece51f2901e7445ab60da3685d6b5f, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineBrain
   ShowDebugText: 0
   ShowCameraFrustum: 1
@@ -4701,7 +4749,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b373240cc6aee584aacfc9a67ef8bc26, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.UI::HiddenAgenda.UI.AffordanceInvoker
   storeHost: {fileID: 1477365572}
   document: {fileID: 1511826175}
@@ -4715,7 +4763,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: db76f50afdd50dc4c9fcb210acb23b51, type: 2}
   m_ParentUI: {fileID: 0}
@@ -5012,7 +5060,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d614539acb56acc4bad90f92ed9bce3e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.CrtFeedMaterial
   feedTexture: {fileID: 0}
   intensity: 0.7
@@ -5142,7 +5190,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
   Priority:
     Enabled: 1
@@ -5314,7 +5362,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 806e37beefcb9854faa3d760002c6926, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.ControlRoomController
   sourceCamera: {fileID: 1504650373}
   seatedCamera: {fileID: 601700123}
@@ -5638,7 +5686,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 647252e6d7965a64c8752d5c2af11daa, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.TimeLapseController
   config: {fileID: 0}
 --- !u!4 &1735456041
@@ -5760,7 +5808,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
   Priority:
     Enabled: 1
@@ -5835,7 +5883,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f9dfa5b682dcd46bda6128250e975f58, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineCamera
   Priority:
     Enabled: 1
@@ -5898,7 +5946,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 29c79a247e3f9484e9b1736d51e08b88, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.StandIn
   actorId: char:quinlan
   animator: {fileID: 0}
@@ -6163,7 +6211,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d614539acb56acc4bad90f92ed9bce3e, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: HA.Presentation::HiddenAgenda.Presentation.CrtFeedMaterial
   feedTexture: {fileID: 0}
   intensity: 0.7
@@ -6602,3 +6650,4 @@ SceneRoots:
   - {fileID: 1511826176}
   - {fileID: 1735456041}
   - {fileID: 219636728}
+  - {fileID: 610943372}

@@ -10,11 +10,10 @@ docs/09 §3.4: keep each actor's static prompt prefix (persona, rules) identical
 
 Local requests enable caching and stable actor slot selection, and the static
 strategist prefix and slot assignment have tests. `backend/eval/prompt_cache.md`
-records 50 calls per mode on the 1.5B model, with no measured latency win.
-That benchmark repeats a simplified prompt rather than exercising real
-strategist prompts across actors. Measure representative calls with and without
-pinning, document the setup and results, and investigate any regression; do not
-assume slot pinning helps based on the existing numbers.
+records 50 calls per mode on the selected Qwen 3 4B model. It shows no useful
+latency win, so pinning should be retained for deterministic slot reuse but
+must not be used as an M6 latency claim. Representative multi-actor prompts on
+the final hardware tier remain the next measurement if slot contention changes.
 
 ## Read first
 

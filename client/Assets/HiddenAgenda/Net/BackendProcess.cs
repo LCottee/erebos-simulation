@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -54,21 +55,8 @@ namespace HiddenAgenda.Net
 
         public async Task<string> StartAsync(CancellationToken cancellationToken)
         {
-            var usingDevBackend = TryUseDevBackend(
-                out var devUrl,
-                out var devToken
-            );
-            if (usingDevBackend)
-            {
-                BaseUrl = devUrl;
-                Token = devToken;
-                Client = new BackendClient(BaseUrl, Token, new HttpClient());
-            }
-            else
-            {
-                LaunchPackagedBackend();
-            }
-
+            Launch();
+            var usingDevBackend = TryUseDevBackend(out _, out _);
             var health = await WaitForHealth(cancellationToken);
             if (usingDevBackend && health.Llama.Status == LlamaStatusStatus.Missing)
             {
@@ -90,6 +78,24 @@ namespace HiddenAgenda.Net
             }
 
             return null;
+        }
+
+        public void Launch()
+        {
+            var usingDevBackend = TryUseDevBackend(
+                out var devUrl,
+                out var devToken
+            );
+            if (usingDevBackend)
+            {
+                BaseUrl = devUrl;
+                Token = devToken;
+                Client = CreateHttpClient();
+            }
+            else
+            {
+                LaunchPackagedBackend();
+            }
         }
 
         public async Task ShutdownAsync()
@@ -161,46 +167,105 @@ namespace HiddenAgenda.Net
             BaseUrl = new Uri($"http://127.0.0.1:{port}");
             Directory.CreateDirectory(dataDirectory);
             Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
-            var start = new ProcessStartInfo
+            var isWindows =
+                Application.platform == RuntimePlatform.WindowsPlayer ||
+                Application.platform == RuntimePlatform.WindowsEditor;
+            var arguments = BuildArguments(
+                port,
+                Process.GetCurrentProcess().Id,
+                dataDirectory,
+                modelsDirectory
+            );
+            var modelId = SmallestEligibleModel();
+            if (!isWindows || modelId == null)
             {
-                FileName = executable,
-                Arguments = BuildArguments(
-                    port,
-                    Process.GetCurrentProcess().Id,
-                    dataDirectory,
-                    modelsDirectory
-                ),
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true
-            };
-            start.Environment["HA_TOKEN"] = Token;
-            var modelId = LargestEligibleModel();
-            if (modelId != null)
-            {
-                start.Environment["HA_PROVIDER"] = "local";
-                start.Environment["HA_LOCAL_MODEL_ID"] = modelId;
-                start.Environment["HA_HARDWARE_TIER"] = "min";
+                var start = new ProcessStartInfo
+                {
+                    FileName = executable,
+                    Arguments = arguments,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+                start.Environment["HA_TOKEN"] = Token;
+                if (modelId != null)
+                {
+                    start.Environment["HA_PROVIDER"] = "local";
+                    start.Environment["HA_LOCAL_MODEL_ID"] = modelId;
+                    start.Environment["HA_HARDWARE_TIER"] = "min";
+                }
+                process = Process.Start(start);
             }
-            process = Process.Start(start);
+            else
+            {
+                var start = new ProcessStartInfo
+                {
+                    FileName = executable,
+                    Arguments = arguments,
+                    UseShellExecute = true,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                var previous = CaptureBackendEnvironment();
+                try
+                {
+                    Environment.SetEnvironmentVariable("HA_TOKEN", Token);
+                    Environment.SetEnvironmentVariable("HA_PROVIDER", "local");
+                    Environment.SetEnvironmentVariable("HA_LOCAL_MODEL_ID", modelId);
+                    Environment.SetEnvironmentVariable("HA_HARDWARE_TIER", "min");
+                    process = Process.Start(start);
+                }
+                finally
+                {
+                    RestoreBackendEnvironment(previous);
+                }
+            }
             if (process == null)
             {
                 throw new InvalidOperationException("The backend process did not start.");
             }
 
-            logStream = new FileStream(
-                logPath,
-                FileMode.Append,
-                FileAccess.Write,
-                FileShare.ReadWrite
-            );
-            logWriter = new StreamWriter(logStream, Encoding.UTF8) { AutoFlush = true };
-            process.OutputDataReceived += (_, args) => WriteLog(args.Data);
-            process.ErrorDataReceived += (_, args) => WriteLog(args.Data);
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
-            Client = new BackendClient(BaseUrl, Token, new HttpClient());
+            if (!isWindows)
+            {
+                logStream = new FileStream(
+                    logPath,
+                    FileMode.Append,
+                    FileAccess.Write,
+                    FileShare.ReadWrite
+                );
+                logWriter = new StreamWriter(logStream, Encoding.UTF8) { AutoFlush = true };
+                process.OutputDataReceived += (_, args) => WriteLog(args.Data);
+                process.ErrorDataReceived += (_, args) => WriteLog(args.Data);
+                process.BeginOutputReadLine();
+                process.BeginErrorReadLine();
+            }
+            Client = CreateHttpClient();
+        }
+
+        private static Dictionary<string, string> CaptureBackendEnvironment()
+        {
+            var values = new Dictionary<string, string>();
+            foreach (var name in new[]
+            {
+                "HA_TOKEN",
+                "HA_PROVIDER",
+                "HA_LOCAL_MODEL_ID",
+                "HA_HARDWARE_TIER"
+            })
+            {
+                values[name] = Environment.GetEnvironmentVariable(name);
+            }
+            return values;
+        }
+
+        private static void RestoreBackendEnvironment(
+            Dictionary<string, string> previous
+        )
+        {
+            foreach (var value in previous)
+            {
+                Environment.SetEnvironmentVariable(value.Key, value.Value);
+            }
         }
 
         private async Task<Health> WaitForHealth(
@@ -218,18 +283,24 @@ namespace HiddenAgenda.Net
 
                 try
                 {
-                    var health = await Client.Health(cancellationToken);
+                    var health = await ProbeHealth(cancellationToken);
                     if (health.Status == HealthStatus.Ready)
                     {
                         return health;
                     }
                 }
-                catch (HttpRequestException)
+                catch (WebException)
+                {
+                }
+                catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
                 {
                 }
 
-                await Task.Delay(TimeSpan.FromSeconds(0.25), cancellationToken);
-                elapsed += TimeSpan.FromSeconds(0.25);
+                await Task.Delay(
+                    TimeSpan.FromSeconds(config.healthPollS),
+                    cancellationToken
+                );
+                elapsed += TimeSpan.FromSeconds(config.healthPollS);
             }
 
             throw new BackendBootException("BACKEND START TIMED OUT");
@@ -243,7 +314,7 @@ namespace HiddenAgenda.Net
             var elapsed = TimeSpan.Zero;
             while (elapsed < deadline)
             {
-                var health = await Client.Health(cancellationToken);
+                var health = await ProbeHealth(cancellationToken);
                 if (health.Llama.Status == LlamaStatusStatus.Ready)
                 {
                     return null;
@@ -259,8 +330,11 @@ namespace HiddenAgenda.Net
                     return PayloadFailedIntegrity;
                 }
 
-                await Task.Delay(TimeSpan.FromSeconds(0.25), cancellationToken);
-                elapsed += TimeSpan.FromSeconds(0.25);
+                await Task.Delay(
+                    TimeSpan.FromSeconds(config.healthPollS),
+                    cancellationToken
+                );
+                elapsed += TimeSpan.FromSeconds(config.healthPollS);
             }
 
             return PayloadFailedIntegrity;
@@ -289,7 +363,7 @@ namespace HiddenAgenda.Net
             return hex.ToString();
         }
 
-        private string LargestEligibleModel()
+        private string SmallestEligibleModel()
         {
             var manifestPath = Path.Combine(modelsDirectory, "manifest.json");
             if (!File.Exists(manifestPath))
@@ -318,7 +392,7 @@ namespace HiddenAgenda.Net
                 : available.Min(model => model.min_vram_gb);
             var selected = available
                 .Where(model => model.min_vram_gb == minimumVram)
-                .OrderByDescending(model => model.size_bytes)
+                .OrderBy(model => model.size_bytes)
                 .FirstOrDefault();
             return selected?.model_id;
         }
@@ -326,6 +400,34 @@ namespace HiddenAgenda.Net
         private static string Quote(string value)
         {
             return "\"" + value.Replace("\"", "\\\"") + "\"";
+        }
+
+        private BackendClient CreateHttpClient()
+        {
+            return new BackendClient(
+                BaseUrl,
+                Token,
+                new HttpClient
+                {
+                    Timeout = TimeSpan.FromSeconds(config.healthRequestTimeoutS)
+                }
+            );
+        }
+
+        private Task<Health> ProbeHealth(CancellationToken cancellationToken)
+        {
+            return Task.Run(() =>
+            {
+                var request = WebRequest.CreateHttp(new Uri(BaseUrl, "v1/health"));
+                request.Headers["Authorization"] = $"Bearer {Token}";
+                request.Headers["X-HA-Protocol"] = "1";
+                request.Timeout = (int)TimeSpan
+                    .FromSeconds(config.healthRequestTimeoutS)
+                    .TotalMilliseconds;
+                using var response = (HttpWebResponse)request.GetResponse();
+                using var reader = new StreamReader(response.GetResponseStream());
+                return EnvelopeReader.Deserialize<Health>(reader.ReadToEnd());
+            }, cancellationToken);
         }
 
         private void WriteLog(string line)
