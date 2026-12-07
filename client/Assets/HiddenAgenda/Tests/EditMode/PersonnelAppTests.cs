@@ -65,5 +65,51 @@ namespace HiddenAgenda.Tests.EditMode
             Assert.That(root.Q<Label>("personnel-bio"), Is.Null);
             Assert.That(root.Query<Button>().ToList(), Has.Count.EqualTo(view.Dossiers.Count));
         }
+
+        [Test]
+        public void StatementsUseDisplayNames()
+        {
+            var view = LoadFixture();
+            var speaker = view.Dossiers[0];
+            view.Testimony.Add(new TestimonyEntry
+            {
+                Id = "claim:test",
+                SpeakerId = speaker.ActorId,
+                ClaimText = "The sample moved.",
+                Line = "I saw it moved.",
+                T = 420
+            });
+
+            var rows = StatementsApp.BuildRows(view);
+
+            Assert.That(rows, Has.Count.EqualTo(1));
+            Assert.That(rows[0], Does.Contain(speaker.Name));
+            Assert.That(rows[0], Does.Not.Contain(speaker.ActorId));
+        }
+
+        [Test]
+        public void CamnetShowsReelOverwriteCountdown()
+        {
+            var text = CamnetApp.FormatReel(
+                new ReelStatus
+                {
+                    TFrom = 300,
+                    TTo = 360,
+                    OverwritesT = 720
+                },
+                480
+            );
+
+            Assert.That(text, Does.Contain("REC 05:00-06:00"));
+            Assert.That(text, Does.Contain("OVERWRITE 240m"));
+        }
+
+        private static PlayerView LoadFixture()
+        {
+            var path = Path.GetFullPath(
+                Path.Combine(Application.dataPath, "../../fixtures/client/player_view_start.json")
+            );
+            return EnvelopeReader.Deserialize<PlayerView>(File.ReadAllText(path));
+        }
     }
 }

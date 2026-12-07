@@ -104,6 +104,65 @@ namespace HiddenAgenda.Tests.EditMode
             );
         }
 
+        [Test]
+        public void EveryParameterKindBuildsACommand()
+        {
+            var affordance = new Affordance
+            {
+                Id = "aff:all-kinds",
+                Params = new List<ParamSpec>
+                {
+                    new() { Name = Name.Target, Kind = ParamSpecKind.Id },
+                    new() { Name = Name.Choice, Kind = ParamSpecKind.Choice },
+                    new() { Name = Name.Minutes, Kind = ParamSpecKind.Int, MinValue = 15, MaxValue = 60 },
+                    new() { Name = Name.VoteYes, Kind = ParamSpecKind.Bool },
+                    new() { Name = Name.Text, Kind = ParamSpecKind.Text, MaxLength = 20 },
+                    new() { Name = Name.Cameras, Kind = ParamSpecKind.IdList, MaxItems = 2 },
+                    new()
+                    {
+                        Name = Name.Demand,
+                        Kind = ParamSpecKind.Demand,
+                        DemandKinds = new List<DemandSpec>
+                        {
+                            new()
+                            {
+                                Kind = "give_item",
+                                Label = "Give item",
+                                Fields = new List<ParamSpec>
+                                {
+                                    new() { Name = Name.Item, Kind = ParamSpecKind.Id }
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            var demand = CommandBuilder.BuildDemand(
+                affordance.Params[^1].DemandKinds[0],
+                new Dictionary<Name, object> { [Name.Item] = "item:key" }
+            );
+
+            var command = CommandBuilder.Build(
+                affordance,
+                new Dictionary<Name, object>
+                {
+                    [Name.Target] = "char:brandt",
+                    [Name.Choice] = "clear",
+                    [Name.Minutes] = 30,
+                    [Name.VoteYes] = true,
+                    [Name.Text] = "hello",
+                    [Name.Cameras] = new List<string> { "cam:02" },
+                    [Name.Demand] = demand
+                }
+            );
+
+            Assert.That(command.Params.Target, Is.EqualTo("char:brandt"));
+            Assert.That(command.Params.Minutes, Is.EqualTo(30));
+            Assert.That(command.Params.VoteYes, Is.True);
+            Assert.That(command.Params.Cameras, Has.Count.EqualTo(1));
+            Assert.That(command.Params.Demand.Item, Is.EqualTo("item:key"));
+        }
+
         private static Affordance TextAffordance(long maximum)
         {
             return new Affordance

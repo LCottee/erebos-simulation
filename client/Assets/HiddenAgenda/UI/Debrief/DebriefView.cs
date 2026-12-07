@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using HA.Core.Generated;
 using UnityEngine;
@@ -19,6 +21,7 @@ namespace HiddenAgenda.UI
         private VisualElement root;
         private string runId;
         private long seed;
+        private Id? selectedSection;
 
         public async void Open(
             BackendClient backend,
@@ -44,6 +47,7 @@ namespace HiddenAgenda.UI
                         await LoadSection(section.Id);
                     }
                 }
+                SelectFirstReadySection();
             }
             catch (BackendError error)
             {
@@ -93,6 +97,7 @@ namespace HiddenAgenda.UI
                 lifetime.Token
             );
             model.Add(section);
+            selectedSection = section.Id;
             DrawSection(section);
             if (section.Share != null)
             {
@@ -109,9 +114,12 @@ namespace HiddenAgenda.UI
             {
                 var button = new Button(() => _ = LoadSection(section.Id))
                 {
-                    text = section.Title,
+                    text = section.Ready
+                        ? section.Title
+                        : $"{section.Title}\nDECLASSIFYING...",
                     enabledSelf = section.Ready
                 };
+                button.name = $"section-{section.Id.ToString().ToLowerInvariant()}";
                 list.Add(button);
             }
         }
@@ -120,17 +128,58 @@ namespace HiddenAgenda.UI
         {
             var report = root.Q<ScrollView>("report");
             report.Clear();
+            report.Add(new Label(section.Title)
+            {
+                name = "report-title"
+            });
             foreach (var block in section.Blocks)
             {
-                report.Add(new Label(block.Title) { name = "block-title" });
-                report.Add(new Label(block.Prose) { name = "block-prose" });
+                var panel = new VisualElement();
+                panel.AddToClassList("debrief-block");
+                var title = new Label(block.Title);
+                title.AddToClassList("block-title");
+                panel.Add(title);
+                var prose = new Label(block.Prose);
+                prose.AddToClassList("block-prose");
+                panel.Add(prose);
+                if (block.PortraitIds != null && block.PortraitIds.Count > 0)
+                {
+                    var portraits = new VisualElement();
+                    portraits.AddToClassList("portrait-row");
+                    foreach (var actorId in block.PortraitIds)
+                    {
+                        var badge = new Label(actorId);
+                        badge.AddToClassList("portrait-badge");
+                        portraits.Add(badge);
+                    }
+                    panel.Add(portraits);
+                }
                 foreach (var timeline in block.Timeline)
                 {
-                    report.Add(new Label(
+                    var line = new Label(
                         $"{TimeFormat.Hhmm((int)timeline.T)}  {timeline.Text}"
-                    ) { name = "timeline" });
+                    );
+                    line.AddToClassList("timeline");
+                    panel.Add(line);
                 }
+                foreach (var mark in block.OutcomeMarks)
+                {
+                    var outcome = new Label(
+                        $"{mark.Status.ToString().ToUpperInvariant()} // {mark.Text}"
+                    );
+                    outcome.AddToClassList("outcome");
+                    outcome.AddToClassList(
+                        mark.Status == OutcomeMarkStatus.Succeeded
+                            ? "outcome-success"
+                            : "outcome-failed"
+                    );
+                    panel.Add(outcome);
+                }
+                panel.style.opacity = 0f;
+                report.Add(panel);
+                panel.schedule.Execute(() => panel.style.opacity = 1f).ExecuteLater(80);
             }
+            HighlightSectionButton(section.Id);
         }
 
         private void ExportShareCard()
@@ -139,10 +188,38 @@ namespace HiddenAgenda.UI
             {
                 if (section.Share != null)
                 {
-                    ShareCardExporter.Export(section.Share, runId, seed);
+                    var path = ShareCardExporter.Export(
+                        section.Share,
+                        runId,
+                        seed
+                    );
+                    root.Q<Label>("headline").text =
+                        $"SHARE CARD WRITTEN // {path}";
                     return;
                 }
             }
+        }
+
+        private void SelectFirstReadySection()
+        {
+            var ready = model.Manifest.FirstOrDefault(section => section.Ready);
+            if (ready != null)
+            {
+                _ = LoadSection(ready.Id);
+            }
+        }
+
+        private void HighlightSectionButton(Id id)
+        {
+            var value = id.ToString().ToLowerInvariant();
+            foreach (var button in root.Q<VisualElement>("sections").Children())
+            {
+                button.EnableInClassList(
+                    "active-section",
+                    button.name == $"section-{value}"
+                );
+            }
+            selectedSection = id;
         }
 
         private void OnDestroy()

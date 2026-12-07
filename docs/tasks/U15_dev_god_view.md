@@ -11,8 +11,9 @@ A debug overlay, compiled only with the `HA_DEV` define, that shows the backend'
 The dev assembly, client and a runtime bootstrap now connect the overlay to
 the live session; the overlay builds its UI without scene coupling. A Windows
 release build succeeded with no `HA.Dev.dll`, and the normal backend returns
-404 for truth. Manually verify F12, refresh and all three tabs against a
-running dev backend.
+404 for truth. DevClient tests cover Truth, Actors and LLM routes plus auth and
+protocol headers. Manually verify F12, refresh and all three tabs visually
+against a running dev backend.
 
 ## Read first
 

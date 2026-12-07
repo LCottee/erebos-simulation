@@ -319,7 +319,10 @@ namespace HiddenAgenda.Editor
             foreach (var hotspot in UnityEngine.Object
                 .FindObjectsByType<Hotspot>(FindObjectsInactive.Include))
             {
-                hotspot.Configure(hotspot.TargetId, host, invoker);
+                var targetId = hotspot.gameObject.name == "Lab Door"
+                    ? "loc:corridor_a"
+                    : hotspot.TargetId;
+                hotspot.Configure(targetId, host, invoker);
             }
 
             var timeLapseRoot = GameObject.Find("Live Time Lapse") ??

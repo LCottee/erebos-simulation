@@ -20,6 +20,9 @@ diegetic.
 The user confirmed radio-desk conversation actions complete without 409,
 single-camera selection closes its picker, and a completed instant action
 unlocks the next control.
+All parameter kinds now have command-builder coverage, and the Lab B door
+hotspot is bound to the actual `loc:corridor_a` move target. Only a physical
+click-through acceptance remains.
 
 ## Read first
 

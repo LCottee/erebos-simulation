@@ -15,6 +15,9 @@ portrait expressions and verify expression changes, exit messaging, the
 commitment stamp and intercom waveform presentation.
 The user confirmed a live LLM reply appears, END closes the conversation, and
 rapid stream/completion timing no longer leaves the action lock stuck.
+The final portrait set is asset-dependent and can be supplied from outside the
+codebase later; fallback portraits, emotion colour/body language and the
+waveform path are functional now.
 
 ## Read first
 

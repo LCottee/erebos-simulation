@@ -24,4 +24,7 @@ MonoBehaviour:
   feedHeight: 240
   timelapseMinS: 1
   timelapseMaxS: 3
+  timelapseHoldS: 1.5
+  interruptToneHz: 660
+  interruptToneS: 0.45
   playerTextMax: 400

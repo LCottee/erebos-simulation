@@ -1,4 +1,5 @@
 using System.Linq;
+using HA.Core.Generated;
 using UnityEngine.UIElements;
 
 namespace HiddenAgenda.UI
@@ -23,9 +24,19 @@ namespace HiddenAgenda.UI
                 $"{TimeFormat.Hhmm((int)message.T)}  " +
                 $"{HumanizeActorIds(message.FromId)}: {HumanizeActorIds(message.Text)}"
             );
-            ReplaceRows(rows.Concat(Store.View.RadioLog.Select(line =>
+            var radio = Store.View.RadioLog.Select(line =>
                 $"{TimeFormat.Hhmm((int)line.T)}  {line.Party}: {HumanizeActorIds(line.Text)}"
-            )).ToArray());
+            );
+            var commitments = Store.View.Me.Commitments.Select(commitment =>
+            {
+                var due = commitment.DueT.HasValue
+                    ? TimeFormat.Hhmm((int)commitment.DueT.Value)
+                    : "--:--";
+                return $"COMMITMENT  {HumanizeActorIds(commitment.DebtorId)} -> " +
+                    $"{HumanizeActorIds(commitment.CreditorId)}  {commitment.Text}  " +
+                    $"DUE {due}  {commitment.Status.ToString().ToUpperInvariant()}";
+            });
+            ReplaceRows(rows.Concat(radio).Concat(commitments).ToArray());
             ReplaceActions("converse", "public_statement");
         }
     }

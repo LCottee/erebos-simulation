@@ -7,6 +7,7 @@ using System.Reflection;
 using HA.Core.Generated;
 using HiddenAgenda.Net;
 using HiddenAgenda.Presentation;
+using HiddenAgenda.UI;
 using NUnit.Framework;
 using Unity.Cinemachine;
 using UnityEditor.SceneManagement;
@@ -154,6 +155,52 @@ namespace HiddenAgenda.Tests.EditMode
             Assert.That(debrief.panelSettings.targetTexture, Is.Null);
             Assert.That(debrief.rootVisualElement.Q<Label>("headline").text, Is.EqualTo("NO DEBRIEF LOADED"));
             Assert.That(debrief.rootVisualElement.Q<Button>("share").enabledSelf, Is.False);
+            var debriefView = GameObject.Find("DebriefView").GetComponent<DebriefView>();
+            typeof(DebriefView).GetMethod(
+                "DrawSection",
+                BindingFlags.Instance | BindingFlags.NonPublic
+            ).Invoke(debriefView, new object[]
+            {
+                new DebriefSection
+                {
+                    Id = Id.Outcome,
+                    Title = "Station Outcome",
+                    Blocks = new List<DebriefBlock>
+                    {
+                        new()
+                        {
+                            Title = "Relief",
+                            Prose = "The aircraft landed.",
+                            PortraitIds = new List<string> { "char:player" },
+                            Timeline = new List<TimelineEntry>
+                            {
+                                new() { T = 1080, Text = "Relief aircraft landed." }
+                            },
+                            OutcomeMarks = new List<OutcomeMark>
+                            {
+                                new()
+                                {
+                                    Status = OutcomeMarkStatus.Succeeded,
+                                    Text = "The player boarded."
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            Assert.That(
+                debrief.rootVisualElement.Query<Label>()
+                    .ToList().Any(label => label.text.Contains("Relief aircraft")),
+                Is.True
+            );
+            Assert.That(
+                debrief.rootVisualElement.Q(className: "portrait-badge"),
+                Is.Not.Null
+            );
+            Assert.That(
+                debrief.rootVisualElement.Q(className: "outcome-success"),
+                Is.Not.Null
+            );
             yield return new ExitPlayMode();
         }
 

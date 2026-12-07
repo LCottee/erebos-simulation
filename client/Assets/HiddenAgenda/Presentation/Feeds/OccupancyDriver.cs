@@ -62,6 +62,10 @@ namespace HiddenAgenda.Presentation
                 var stage = stages.FirstOrDefault(item =>
                     item.LocationId == presence.Location
                 );
+                if (actor != null)
+                {
+                    actor.gameObject.SetActive(stage != null && presence.Live);
+                }
                 if (actor != null && stage != null && presence.Live)
                 {
                     actor.MoveTo(stage.Spot(presence.Spot));

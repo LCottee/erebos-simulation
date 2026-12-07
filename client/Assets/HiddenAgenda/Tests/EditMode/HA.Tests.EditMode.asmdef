@@ -6,6 +6,7 @@
     "HA.Net",
     "HA.UI",
     "HA.Presentation",
+    "HA.Dev",
     "Unity.Cinemachine",
     "Newtonsoft.Json"
   ],

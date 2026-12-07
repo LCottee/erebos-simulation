@@ -7,3 +7,11 @@
 .report { flex-grow: 1; padding: 16px; }
 .block-title { color: #E0A040; font-size: 20px; margin-top: 10px; }
 .block-prose, .timeline { white-space: normal; margin: 6px 0; }
+.report-title { color: #C9D6CF; font-size: 26px; margin-bottom: 12px; -unity-font-style: bold; }
+.debrief-block { border-left-width: 4px; border-left-color: #3E5872; margin: 8px 0 14px 0; padding: 10px; background-color: rgba(16,18,22,0.84); }
+.portrait-row { flex-direction: row; flex-wrap: wrap; }
+.portrait-badge { width: 110px; min-height: 40px; margin: 4px; padding: 6px; white-space: normal; background-color: #3E5872; color: #C9D6CF; -unity-text-align: middle-center; }
+.outcome { padding: 5px; margin-top: 5px; color: #C9D6CF; }
+.outcome-success { border-left-width: 3px; border-left-color: #7FBF8E; }
+.outcome-failed { border-left-width: 3px; border-left-color: #C2302A; }
+.active-section { background-color: #3E5872; color: #FFFFFF; }

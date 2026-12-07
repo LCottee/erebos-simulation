@@ -69,13 +69,10 @@ are not listed as outstanding dependencies below.
 | **Unity client** | | | |
 | [U05](U05_backend_process.md) | Integrity failure and platform checks | — | Unity 6 |
 | [U06](U06_crt_shader.md) | CRT timestamp, effects and GPU validation | — | Unity 6 |
-| [U08](U08_terminal_os.md) | Finish and verify terminal apps | U06 | Unity 6 |
-| [U09](U09_feed_rig.md) | Connect and verify feed rigs | U06 | Unity 6 |
 | [U10](U10_conversation_view.md) | Finish conversation presentation | — | Unity 6 |
-| [U11](U11_timelapse.md) | Connect and complete time-lapse | — | Unity 6 |
 | [U12](U12_lab_b_scene.md) | Lab B art and live hotspots | U14 (hotspots) | Unity 6, art |
 | [U13](U13_debrief_viewer.md) | Debrief visual acceptance | — | Unity 6 |
-| [U14](U14_affordance_params.md) | Finish live parameter UX checks | — | Unity 6 |
+| [U14](U14_affordance_params.md) | Live location hotspot acceptance | — | Unity 6 |
 | [U15](U15_dev_god_view.md) | Dev god view manual check | — | Unity 6 |
 
 ## What is already done (do not redo)
@@ -96,6 +93,14 @@ are not listed as outstanding dependencies below.
 - Unity project and assemblies (U01), schema-to-C# codegen (U02), and the fixture-backed `PlayerViewStore` (U03).
 - Control-room greybox, five look targets, terminal/radio access, selected
   feed, Door framing and return-to-seat flow were manually exercised (U07).
+- The terminal apps, note persistence, statement comparison, commitment
+  display and reel countdowns are implemented and tested (U08).
+- Feed stages, stand-in placeholder animation states, occupancy handling,
+  selected feeds and live Mess rendering are implemented and tested (U09).
+- Time-lapse, interrupt, waiting, skip and incapacitation presentation are
+  implemented with fixture/play-mode coverage (U11).
+- Live dev-client route/header coverage exists for Truth, Actors and LLM;
+  the release build excludes `HA.Dev.dll` (U15 code path).
 - Decisions and open questions, including the live-eval gap, are in `docs/00_decisions.md`; see also its "Known gaps" list.
 - Client fixtures in `fixtures/client/` come from `tools/export_fixture.py` (MockProvider, seed 3).
 

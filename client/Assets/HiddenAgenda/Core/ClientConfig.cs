@@ -20,6 +20,9 @@ namespace HiddenAgenda
         [Min(1)] public int feedHeight = 240;
         [Min(0f)] public float timelapseMinS = 1f;
         [Min(0f)] public float timelapseMaxS = 3f;
+        [Min(0f)] public float timelapseHoldS = 1.5f;
+        [Min(1f)] public float interruptToneHz = 660f;
+        [Min(0f)] public float interruptToneS = 0.45f;
         [Min(1)] public int playerTextMax = 400;
         [Min(0f)] public float headYawMax = 3f;
         [Min(0f)] public float headPitchMax = 2f;

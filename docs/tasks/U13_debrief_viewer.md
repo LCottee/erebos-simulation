@@ -11,8 +11,10 @@ After `run.ended`, the Debrief scene shows the classified report on a CRT: fetch
 The scene is connected to `run.ended`, debrief section-ready events and the
 live `GameSession`. A packaged rules-only run reached the end, and all eight
 manifest sections were fetched successfully. Share-card export is now
-Windows-safe and has a PNG regression test. Verify the complete CRT rendering
-of those sections and portrait/timeline blocks against a live ended run.
+Windows-safe and has a PNG regression test. Automated visual tests now render
+timeline, portrait-badge and objective-outcome blocks. Verify the complete CRT
+composition and final portrait badges against a live ended run after art is
+available.
 
 ## Read first
 
